@@ -4,6 +4,11 @@ import { securityHeaders } from "./lib/security-headers";
 const nextConfig: NextConfig = {
   transpilePackages: ["@cofounderai/core", "@cofounderai/module-registry"],
 
+  // SEC-1: unzipper (pinned to 0.12.5 via exceljs for a Zip Slip advisory) has an optional
+  // require of @aws-sdk/client-s3 that the bundler can't resolve. Load it with Node's
+  // require instead of bundling it; that S3 path is never called.
+  serverExternalPackages: ["unzipper"],
+
   // PLATFORM-P1-08.1: when this build was made, shown on System Health. Inlined at build.
   env: { WONDERARK_BUILT_AT: new Date().toISOString() },
 

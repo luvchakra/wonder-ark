@@ -193,6 +193,9 @@ test("LOGO a business owner uploads a logo; disguised and oversized files are re
     // reset with the next setInputFiles is what an earlier draft of this test tripped on.
     await page.goto(`/${t.businesses.A.slug}/business`);
     await page.waitForLoadState("networkidle");
+    // The logo lives in the folded "Business details" section (#100); open it first.
+    await page.locator("details#details > summary").click();
+    await expect(page.locator("details#details")).toHaveAttribute("open", "");
     await page.getByLabel("Business logo image").setInputFiles(file);
     await page.getByRole("button", { name: /^(Upload|Replace) logo$/ }).click();
   };
