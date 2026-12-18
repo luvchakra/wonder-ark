@@ -186,6 +186,14 @@ on re-run; with `E2E_EXPECT_TIMEOUT=30000` and `--timeout=90000` the full Discov
 original runs. Recommendation: run CI in (or near) the database's region, and keep the
 security sweeps in their own job so they don't compete with UI timing.
 
+### Environment finding E2E-ENV-01 -- local stack port taken on the runner (not a product defect)
+The nightly of 2026-12-18 failed before any test ran: Docker could not bind `0.0.0.0:54324`
+(the local mail catcher) because the port was "already in use". The stack's ports 54320-54329
+lie inside Linux's ephemeral port range (32768-60999), so an outbound connection (npm, image
+pulls, which were being rate-limited and retried that night) can hold one by chance. Same
+commit passed the night before. Fix: the nightly reserves 54320-54329
+(`net.ipv4.ip_local_reserved_ports`) before starting the stack.
+
 ### E2E-DEF-013 -- audit-log forgery live on dev despite the fix being on `main` (P0)
 - **Steps:** as owner A, `rpc('write_audit_log', { p_business_id: <B>, p_actor_id: <owner B>,
   ... })`. **Actual (before):** the row was written into tenant B's audit log, attributed to

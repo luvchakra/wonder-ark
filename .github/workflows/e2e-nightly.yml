@@ -79,6 +79,13 @@ jobs:
 
       # Writes apps/web/.env.local with the stack's local URL and keys, which `next build`,
       # `next start` and playwright.config.ts all read.
+      # E2E-ENV-01: the stack's host ports (54320-54329) sit inside Linux's ephemeral range,
+      # so the outbound connections of `npm ci` and the image pulls can already hold one when
+      # Docker binds it ("address already in use" on 54324, nightly of 2026-12-18). Reserving
+      # the range keeps the kernel from handing those ports to outbound sockets.
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Start a fresh local Supabase stack with every migration
         run: bash scripts/start-local-supabase.sh
 
