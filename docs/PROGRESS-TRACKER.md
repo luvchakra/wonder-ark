@@ -19,14 +19,14 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 638 |
+| ✅ Done | 640 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 0 |
-| **Total** | **721** |
+| **Total** | **723** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ file is stale, so it cannot quietly drift out of date.
 | [WonderArk branding](./plan/16-BRANDING-BACKLOG.md) | 13 | 0 | 0 | 13 |
 | [Discovery — prospect data and consumer discovery](./plan/17-DISCOVERY-DATA-AND-CONSUMER.md) | 31 | 0 | 0 | 31 |
 | [Module menus](./plan/18-MODULE-MENUS.md) | 10 | 0 | 0 | 10 |
-| [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 20 | 0 | 0 | 20 |
+| [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 22 | 0 | 0 | 22 |
 
 ## What is left
 
@@ -1349,3 +1349,5 @@ Source: [`docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md`](./plan/19-DISCOVERY-OUT
 | `DISC-CAMP-P0-07.2` | Add new prospects automatically | ✅ Done | `packages/module-discovery/src/lib/campaigns/tick.ts` |
 | `DISC-LAUNCH-P0-01.1` | From a website address to a running campaign, one question at a time | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/page.tsx` +13 |
 | `DISC-LAUNCH-P0-01.2` | A company's published shared mailbox, read from its own website | ✅ Done | `packages/module-discovery/src/lib/launch/website-contact.test.ts` +1 |
+| `DISC-LAUNCH-P0-02.1` | From a website address to people signing up, for offerings sold to consumers | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/prospects/page.tsx` +13 |
+| `DISC-LAUNCH-P0-02.2` | Posts to share for a consumer offering, each with its own link | ✅ Done | `packages/module-discovery/src/components/launch/copy-and-open.tsx` +3 |

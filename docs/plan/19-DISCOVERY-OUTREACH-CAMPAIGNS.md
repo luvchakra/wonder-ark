@@ -229,6 +229,8 @@ messages a business starts.
 ### DISC-CAMP-P0-07.2 — Add new prospects automatically
 ### DISC-LAUNCH-P0-01.1 — From a website address to a running campaign, one question at a time
 ### DISC-LAUNCH-P0-01.2 — A company's published shared mailbox, read from its own website
+### DISC-LAUNCH-P0-02.1 — From a website address to people signing up, for offerings sold to consumers
+### DISC-LAUNCH-P0-02.2 — Posts to share for a consumer offering, each with its own link
 
 ## As built
 
@@ -448,3 +450,16 @@ From a website to a running campaign (`DISC-LAUNCH-P0-01.1/01.2`, owner request 
   only a shared mailbox on that site's domain, with its source page. Never a named person, never a guess.
 - **Runs only when asked.** The automatic steps start from `?go=1`, removed at once, so a reload shows Continue
   instead of spending credits again.
+
+From a website to people signing up (`DISC-LAUNCH-P0-02.1/02.2`, owner request 2026-12-23), as built:
+
+- **Consumers are brought in, never written to first** (`17-DISCOVERY-DATA-AND-CONSUMER.md`). The counterpart of a
+  campaign is the offering's sign-up page plus posts and places that lead to it. No new table.
+- **Same start.** After the site is read, a profile that speaks only of consumers (`suggestAudienceType`) goes on at
+  `start/<id>/people`; either confirm step has a link to switch. The person's answer is what is kept.
+- **Opening the page is the person's press**, also when AI approval mode is `auto`, because it is public.
+- **Posts (02.2):** one AI call (`launch_posts_v1`) writes three, kept as marketing content with
+  `source_refs.launch_post`. Code refuses any with a link, address or placeholder and adds the tracked link itself
+  (`utm_source`), so each sign-up's `utm` says where it came from.
+- **Places** come only from a source that lists channels. Without one the search says so and the rest still works.
+- **Not built:** one email to everyone who joined. It needs a per-person send record to be safe to retry.

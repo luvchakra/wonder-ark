@@ -39,7 +39,7 @@ export default async function OfferingsPage({ params }: { params: Promise<{ busi
   const root = `/${businessSlug}/discovery/offerings`;
   const cards = rows.map(({ offering, workspaceId, prospects }) => {
     const at = workspaceId ? progress.get(workspaceId) : undefined;
-    const unfinished = Boolean(at) && offering.audience_type !== "consumer" && resumesInLaunch({ website: offering.website, ...at! });
+    const unfinished = Boolean(at) && resumesInLaunch({ website: offering.website, ...at! });
     return { offering, prospects, unfinished, href: unfinished ? `${root}/start/${offering.id}` : `${root}/${offering.id}` };
   });
   // The business's own site, until it has an offering for it.

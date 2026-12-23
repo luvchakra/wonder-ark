@@ -18,11 +18,21 @@ const h = vi.hoisted(() => ({
 const f = vi.hoisted(() => ({
   requireModule: vi.fn(), requirePermission: vi.fn(), authorise: vi.fn(), understand: vi.fn(), generateIcp: vi.fn(), research: vi.fn(),
   createCampaign: vi.fn(), updateSettings: vi.fn(), write: vi.fn(), approveSuggestions: vi.fn(), fill: vi.fn(), firstSearch: vi.fn(),
-  approveIcp: vi.fn(), updateIcp: vi.fn(), audienceType: vi.fn(), createProduct: vi.fn(), updateProduct: vi.fn(), createProspect: vi.fn(), duplicate: vi.fn(),
+  update: vi.fn(), approveIcp: vi.fn(), updateIcp: vi.fn(), audienceType: vi.fn(), createProduct: vi.fn(), updateProduct: vi.fn(), createProspect: vi.fn(), duplicate: vi.fn(),
 }));
 vi.mock("@cofounderai/core/licensing/queries", () => ({ requireModule: f.requireModule }));
 vi.mock("@cofounderai/core/rbac/require-permission", () => ({ requirePermission: f.requirePermission }));
-vi.mock("../../db/server", () => ({ createClient: vi.fn() }));
+vi.mock("../../db/server", () => ({
+  createClient: async () => ({
+    from: (table: string) => ({
+      update: (row: unknown) => {
+        f.update(table, row);
+        const chain = { eq: () => chain, is: () => chain, error: null };
+        return chain;
+      },
+    }),
+  }),
+}));
 vi.mock("../ai/generate-icp", () => ({ generateIcp: f.generateIcp }));
 vi.mock("../ai/research-prospect", () => ({ researchProspect: f.research }));
 vi.mock("../ai/understand-product", () => ({ understandProduct: f.understand }));
@@ -55,7 +65,7 @@ vi.mock("../tenancy/queries", () => ({
 }));
 vi.mock("./website-contact", () => ({ isPublicWebsite: async (url: string) => !url.includes("nowhere"), readWebsiteContact: async () => h.contact }));
 
-const { addCompanyByWebsite, advanceLaunch, chooseCompanies, confirmLaunch, startFromWebsite } = await import("./launch");
+const { addCompanyByWebsite, advanceLaunch, chooseCompanies, confirmLaunch, startFromWebsite, switchBuyers } = await import("./launch");
 
 const icp = (over = {}) => ({
   id: "i1", name: "Shops", description: "Shops", status: "draft", industries: ["Retail"], geographies: ["India"], company_sizes: [], roles: [], pain_points: [],
@@ -150,6 +160,39 @@ describe("advanceLaunch", () => {
     h.prospects = [company("c1")];
     f.write.mockResolvedValueOnce({ status: "completed", written: [], kept: [], failed: [{ segment: "general", reason: "Provider down" }], modelCalls: 1 });
     await expect(advanceLaunch("p1")).rejects.toThrow("Provider down");
+  });
+});
+
+describe("who buys it (DISC-LAUNCH-P0-02.1)", () => {
+  it("works an offering whose profile speaks only of consumers as one, unless a person has said", async () => {
+    // The profile is stored by the reading, so the second read of the offering has it.
+    f.understand.mockImplementation(async () => {
+      h.product.product_profile = { description: "Meal kits for families" };
+    });
+    h.product.product_profile = null;
+    await advanceLaunch("p1");
+    expect(f.update).toHaveBeenCalledWith("products", { audience_type: "consumer" });
+    f.update.mockClear();
+    h.product = { ...h.product, product_profile: null, audience_type: "business", audience_confirmed_at: "2026-01-01" };
+    await advanceLaunch("p1");
+    expect(f.update).not.toHaveBeenCalled();
+    f.understand.mockReset();
+  });
+  it("drafts an ideal user and stops for the person, even when approvals are automatic", async () => {
+    h.mode = "auto";
+    h.product.audience_type = "consumer";
+    h.icp = null;
+    expect(await advanceLaunch("p1")).toEqual({ stage: "confirm", more: false });
+    expect(f.generateIcp).toHaveBeenCalledWith("p1");
+    expect(f.approveIcp).not.toHaveBeenCalled();
+  });
+  it("switching saves the person's answer and drops the draft about the other buyer", async () => {
+    await switchBuyers("p1", "consumer");
+    expect(f.audienceType).toHaveBeenCalledWith("p1", "consumer");
+    expect(f.update).toHaveBeenCalledWith("icp_profiles", { audience: null });
+    f.authorise.mockRejectedValueOnce(new Error("Not allowed"));
+    await expect(switchBuyers("p1", "business")).rejects.toThrow("Not allowed");
+    expect(f.audienceType).toHaveBeenCalledTimes(1);
   });
 });
 

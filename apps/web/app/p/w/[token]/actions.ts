@@ -21,7 +21,8 @@ export async function signupAction(
       answer: (index) => formData.get(`answer_${index}`),
       website: formData.get("website"),
       ref: params.ref,
-      utm: (key) => params.utm[key],
+      // Asked for as utm_source; the page keeps them as source.
+      utm: (key) => params.utm[key.replace(/^utm_/, "")],
     });
   } catch {
     return { status: "unavailable" };

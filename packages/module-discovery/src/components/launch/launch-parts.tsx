@@ -11,10 +11,13 @@ type FormAction = (state: AiActionState, formData: FormData) => Promise<AiAction
 
 /** Where the person is: four words, not links, since each step follows from the last. */
 export function LaunchSteps({ stage }: { stage: LaunchStage }) {
-  const at = launchStepIndex(stage);
+  return <StepList steps={LAUNCH_STEPS} at={launchStepIndex(stage)} />;
+}
+
+export function StepList({ steps, at }: { steps: readonly string[]; at: number }) {
   return (
     <ol aria-label="Steps" className="grid grid-cols-4 gap-2">
-      {LAUNCH_STEPS.map((step, index) => (
+      {steps.map((step, index) => (
         <li
           key={step}
           aria-current={index === at ? "step" : undefined}
@@ -28,7 +31,7 @@ export function LaunchSteps({ stage }: { stage: LaunchStage }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+export function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
