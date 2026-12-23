@@ -36,7 +36,10 @@ function under(pathname: string, href: string): boolean {
 export function offeringIdFromPath(base: string, pathname: string | null): string | null {
   const offeringsRoot = `${base}/discovery/offerings`;
   const path = pathname ?? "";
-  return path.startsWith(`${offeringsRoot}/`) ? path.slice(offeringsRoot.length + 1).split("/")[0] || null : null;
+  if (!path.startsWith(`${offeringsRoot}/`)) return null;
+  // DISC-LAUNCH-P0-01.1: the guided flow is at `offerings/start/<id>`.
+  const [first, second] = path.slice(offeringsRoot.length + 1).split("/");
+  return (first === "start" ? second : first) || null;
 }
 
 /** The Business page: the business's own details and its offerings. */
@@ -47,13 +50,12 @@ export function businessNavLink(base: string, pathname: string | null): { href: 
 
 /**
  * PLATFORM-NAV-P0-03.3 (owner, 2026-11-29): Acquisition opens the business's offerings,
- * for the person to choose one; it no longer jumps into the offering last worked in. With
- * no offering yet it opens the Business page, which is where one is added. Exactly one
- * link is active on any Discovery page.
+ * for the person to choose one; it no longer jumps into the offering last worked in.
+ * DISC-LAUNCH-P0-01.1: with no offering yet it opens the same page, which starts from a
+ * website address. Exactly one link is active on any Discovery page.
  */
 export function buildDiscoveryNav(
   base: string,
-  products: { id: string; name: string }[],
   pathname: string | null,
 ): DiscoveryNavLink[] {
   const path = pathname ?? "";
@@ -67,7 +69,7 @@ export function buildDiscoveryNav(
     {
       id: "customer-acquisition",
       label: "Acquisition",
-      href: products.length > 0 ? offeringsRoot : `${base}/business`,
+      href: offeringsRoot,
       icon: "Users",
       active: under(path, offeringsRoot),
     },

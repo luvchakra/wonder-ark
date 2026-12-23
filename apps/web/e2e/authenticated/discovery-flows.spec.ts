@@ -473,11 +473,13 @@ test.describe("Funding flows", () => {
     await acquisition.click();
     await expect(page).toHaveURL(new RegExp(`/${slug}/discovery/offerings$`));
     await expectNoAppCrash(page);
+    await expect(page.getByRole("textbox", { name: "Website address" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Choose an offering" })).toBeVisible();
     await page.locator(`main a[href^="/${slug}/discovery/offerings/"]`).first().click();
-    await expect(page).toHaveURL(new RegExp(`/${slug}/discovery/offerings/[0-9a-f-]{36}$`));
+    await expect(page).toHaveURL(new RegExp(`/${slug}/discovery/offerings/(start/)?[0-9a-f-]{36}$`));
     await expectNoAppCrash(page);
     // The offering's own navigation: its tabs once set up, its setup steps before.
-    await expect(page.locator('nav[aria-label="Offering sections"], nav[aria-label="Product sections"]').first()).toBeVisible();
+    // DISC-LAUNCH-P0-01.1: one with a website and no approved customer opens the guided flow.
+    await expect(page.locator('nav[aria-label="Offering sections"], nav[aria-label="Product sections"], ol[aria-label="Steps"]').first()).toBeVisible();
   });
 });

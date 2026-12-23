@@ -244,6 +244,14 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Day to day",
+    question: "What is the quickest way to start getting customers?",
+    answer:
+      "Open Discovery → Acquisition, type your website address and press Find customers. WonderArk reads the site, works out who buys from you, finds companies, looks on their websites for an address such as info@, and writes the emails. You check the profile, pick the companies, connect your mailbox and press Start sending. Nothing is sent before that. If you leave part-way, the offering's card says Not finished, carry on.",
+    guideSlug: "discovery",
+    sectionId: "from-a-website-to-a-running-campaign",
+  },
+  {
+    category: "Day to day",
     question: "What does activating a campaign do, and how do I stop it?",
     answer:
       "On an offering's Prospects tab, the Companies list's Campaigns section sends a short sequence of emails to your prospects from a mailbox you connect under Sending from. First open Preview: it shows who would be enrolled, the schedule, and the actual email for a real prospect in each line of work, and Send me a test sends that email to your own mailbox. Press This looks right, and Activate appears. Activate enrols those prospects and then sends without you approving each email, at most the daily limit (the mailbox's 30 a day unless you change it, or fewer if you set one for the campaign under Schedule), within the days and hours under Schedule. Follow-ups to a prospect stop when it replies, its email bounces, it unsubscribes, or you mark it won or lost. Pause stops all sending at once and Resume starts it again. Campaigns send only email; a call, WhatsApp or LinkedIn step is yours to do from the Prospects tab.",

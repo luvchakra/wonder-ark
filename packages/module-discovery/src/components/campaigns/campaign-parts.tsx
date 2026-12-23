@@ -480,7 +480,7 @@ export function activateLines(input: { campaign: Campaign; wouldEnrol: number; m
   const { campaign, wouldEnrol, mailbox, steps } = input;
   const emails = steps.filter((step) => !isTaskChannel(step.channel)).length;
   return [
-    `${wouldEnrol} ${wouldEnrol === 1 ? "prospect is" : "prospects are"} enrolled now${campaign.auto_enroll ? ", and new prospects that fit are added as they appear" : ""}.`,
+    `${wouldEnrol} ${wouldEnrol === 1 ? "prospect is" : "prospects are"} enrolled now${campaign.auto_enroll ? ", and companies you approve later are added too" : ""}.`,
     `Each gets the ${emails === 1 ? "email" : `${emails} emails`} you previewed, from ${mailbox.fromEmail}. Nobody approves each email first.`,
     ...scheduleLines({ campaign, steps, mailboxDailyLimit: mailbox.dailyLimit }),
     "A few go straight away if it is within those hours now; the rest at the daily check.",

@@ -249,7 +249,7 @@ function ModuleNav({
   if (module.key === "discovery") {
     // PLATFORM-NAV-P0-03.1: four plain links, nothing to unfold. Each section's pages are
     // the tabs on its own page -- see lib/discovery-nav.ts.
-    const links = buildDiscoveryNav(base, productsByBusiness?.[businessId] ?? [], pathname);
+    const links = buildDiscoveryNav(base, pathname);
     return (
       <div className="flex flex-col gap-0.5">
         {links.map((link) => (

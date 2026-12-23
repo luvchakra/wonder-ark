@@ -292,7 +292,7 @@ export async function findContactsForProspect(prospectId: string, requestKey: st
 
 /** Writes a generic mailbox as the prospect's general email only if that is still empty,
  * and notes where it came from. Returns the address when it was written. */
-async function fillGeneralEmail(
+export async function fillGeneralEmail(
   prospect: Prospect,
   mailbox: ReturnType<typeof readGenericMailbox>,
 ): Promise<string | null> {

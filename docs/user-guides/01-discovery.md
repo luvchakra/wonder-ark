@@ -11,7 +11,7 @@ offerings and data:
 - **Funding** — your funding profile, investor readiness, rounds, investors,
   outreach, data room and due diligence.
 
-Last updated: 2026-11-28
+Last updated: 2026-12-23
 
 
 ## How Discovery is organised
@@ -21,7 +21,7 @@ Discovery's menu in the sidebar is four links, with nothing to unfold:
 | Item | What it opens |
 |---|---|
 | **Overview** | The Discovery dashboard (below) |
-| **Acquisition** | Your offerings, one card each: choose the one to work on. Its tabs — Search, Prospects, Results — are across the top of its pages |
+| **Acquisition** | A website field to start from ([below](#from-a-website-to-a-running-campaign)), then your offerings, one card each: choose the one to work on. Its tabs — Search, Prospects, Results — are across the top of its pages |
 | **Marketing** | The Marketing overview. Overview, Campaigns, Content and Website & SEO are tabs across the top |
 | **Funding** | The Funding overview. Overview, Profile, Investors and Data room are tabs across the top |
 
@@ -34,15 +34,16 @@ lists your offerings first, where you add and edit them; the business's own deta
 header of every offering page has an **Offering** selector. Switching keeps
 you on the same section — from Ideal customer to the other offering's Ideal customer,
 from Prospects to its Prospects. **Acquisition** in the sidebar always opens the list of
-your offerings, so you choose which one to work on. With no offering yet, it opens
-the Business page, where you add one.
+your offerings, so you choose which one to work on. With no offering yet, it shows the
+website field alone.
 
 ## Before you start: business offerings
 
 Discovery works **per offering** — each product or service line you market
 gets its own ideal customer profile, prospect list, and AI usage allowance.
-Set up your business's offerings first, from the **Business** page (at the top of the
-sidebar):
+The quickest way to add one is to type its website under **Acquisition**
+([below](#from-a-website-to-a-running-campaign)). To add several, or one without a website, use
+the **Business** page (at the top of the sidebar):
 
 1. Enter your business name and website (the description is under **Business details**).
 2. Add offerings one of three ways, from the **Offerings** list at the top of the page:
@@ -57,6 +58,37 @@ import** section (open while it is reading your site or has results to use; one 
 it has finished or failed) with the website review: each profile field is marked as stated on the site, the AI's interpretation, or not
 found, and each suggested offering shows how confident the AI is. **Apply name &
 description**, **Merge N selected** or **Create N Offerings** — again, only what you choose.
+
+## From a website to a running campaign
+
+Open **Acquisition**, type your website address and press **Find customers**. WonderArk takes
+you through four steps, one question at a time. Leave whenever you like: the offering's card
+says **Not finished, carry on**, and opens where you stopped.
+
+1. **Website.** WonderArk reads the site.
+2. **Customer.** It works out what you sell and who buys it
+   (AI-generated). Correct the name, the kinds of company or the places if they are off, then
+   press **Looks right, find companies**. If your business's AI approvals are set to approve
+   automatically, this step passes by itself.
+3. **Companies.** Untick any you don't want and press **Write to these companies**. WonderArk
+   looks on each company's own website for a shared address such as info@ or sales@. It never
+   guesses an address or takes a named person's; a company with none is left out of the emails
+   until you add one on **Prospects**. To add one yourself, open **Add a company you know** and
+   type its website: WonderArk adds it, looks for its address and researches it.
+4. **Emails.** WonderArk writes the first email and the follow-ups (AI-generated). Connect the
+   mailbox to send from, read the real emails, and press **Start sending**. A window says exactly what will happen, and nothing is sent before you
+   confirm it there.
+
+After that the campaign runs by itself: emails go out at the daily check within your mailbox's
+daily limit, and follow-ups to a company stop when it replies. The page shows how many
+companies, emails sent and replies there are. **Edit the emails** and **All options** open the
+full pages described below, where everything can be changed.
+
+The website field is for something you sell to companies. An offering sold only to consumers
+is worked from its own pages.
+
+If you reload while WonderArk is reading or writing, press **Continue**; it doesn't start
+again by itself, so AI credits aren't spent twice.
 
 ## Connecting an AI provider
 

@@ -19,14 +19,14 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 636 |
+| ✅ Done | 638 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 0 |
-| **Total** | **719** |
+| **Total** | **721** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ file is stale, so it cannot quietly drift out of date.
 | [WonderArk branding](./plan/16-BRANDING-BACKLOG.md) | 13 | 0 | 0 | 13 |
 | [Discovery — prospect data and consumer discovery](./plan/17-DISCOVERY-DATA-AND-CONSUMER.md) | 31 | 0 | 0 | 31 |
 | [Module menus](./plan/18-MODULE-MENUS.md) | 10 | 0 | 0 | 10 |
-| [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 18 | 0 | 0 | 18 |
+| [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 20 | 0 | 0 | 20 |
 
 ## What is left
 
@@ -1042,7 +1042,7 @@ Source: [`docs/plan/12-DISCOVERY-MARKETING-FUNDING-BACKLOG.md`](./plan/12-DISCOV
 
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
-| `DISC-AI-APPROVAL-01` | Per-business AI approvals setting for Auto-Populate and Run AI Discovery | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/actions.ts` +23 |
+| `DISC-AI-APPROVAL-01` | Per-business AI approvals setting for Auto-Populate and Run AI Discovery | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/actions.ts` +24 |
 
 ## CSV / Excel export
 
@@ -1347,3 +1347,5 @@ Source: [`docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md`](./plan/19-DISCOVERY-OUT
 | `DISC-CAMP-P0-06.1` | Call, WhatsApp and LinkedIn steps as Today rows with drafts | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/campaigns/[campaignId]/page.tsx` +22 |
 | `DISC-CAMP-P0-07.1` | Cron route, daily schedule, hourly workflow | ✅ Done | `.github/workflows/discovery-campaign-tick.yml` +5 |
 | `DISC-CAMP-P0-07.2` | Add new prospects automatically | ✅ Done | `packages/module-discovery/src/lib/campaigns/tick.ts` |
+| `DISC-LAUNCH-P0-01.1` | From a website address to a running campaign, one question at a time | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/page.tsx` +13 |
+| `DISC-LAUNCH-P0-01.2` | A company's published shared mailbox, read from its own website | ✅ Done | `packages/module-discovery/src/lib/launch/website-contact.test.ts` +1 |

@@ -20,7 +20,7 @@ function pagePath(href: string): string {
 
 describe("every Discovery sidebar link resolves to a real page", () => {
   const links = [
-    ...buildDiscoveryNav("/acme", [{ id: "p1", name: "Offering" }], "/acme/discovery/dashboard"),
+    ...buildDiscoveryNav("/acme", "/acme/discovery/dashboard"),
     { label: "Business", href: businessNavLink("/acme", null).href },
   ];
   for (const link of links) {

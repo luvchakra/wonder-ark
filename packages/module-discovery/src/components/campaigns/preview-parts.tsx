@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import { AiActionForm } from "../ai/ai-action-form";
@@ -33,11 +34,15 @@ export function CampaignPreviewView({
   campaignPath,
   confirmAction,
   testAction,
+  footer,
 }: {
   preview: CampaignPreview;
   campaignPath: string;
-  confirmAction: () => Promise<AiActionState>;
+  confirmAction?: () => Promise<AiActionState>;
   testAction: (segment: string, step: number, index: number) => () => Promise<TestSendState>;
+  /** DISC-LAUNCH-P0-01.1: what ends the page instead of "This looks right": the guided flow's
+   * Start, which confirms the preview and activates in one press. */
+  footer?: ReactNode;
 }) {
   const here = (step: number, index: number) => `${campaignPath}?preview=1&step=${step}&n=${index}`;
   const leftOut = leftOutText(preview.leftOut);
@@ -151,7 +156,9 @@ export function CampaignPreviewView({
       </section>
 
       <section className="flex flex-col gap-2 border-t pt-4">
-        {preview.confirmed ? (
+        {footer ? (
+          footer
+        ) : preview.confirmed ? (
           <p className="text-sm">
             You confirmed this preview.{" "}
             <Link href={campaignPath} className="underline underline-offset-2">
@@ -163,7 +170,7 @@ export function CampaignPreviewView({
             <p className="text-sm text-muted-foreground">
               Confirming records that you checked this preview. If the audience, the schedule, a step or a message changes afterwards, you will be asked to preview again.
             </p>
-            <AiActionForm action={confirmAction} buttonLabel="This looks right" pendingText="Confirming..." />
+            {confirmAction ? <AiActionForm action={confirmAction} buttonLabel="This looks right" pendingText="Confirming..." /> : null}
           </>
         )}
       </section>
