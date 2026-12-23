@@ -28,7 +28,7 @@ const CHAT_POINTS = [
 
 const SECURITY_POINTS = [
   { icon: Lock, label: "Secure authentication" },
-  { icon: Database, label: "Row-level tenant isolation, per business" },
+  { icon: Database, label: "Every business's data kept separate, enforced in the database" },
   { icon: ShieldCheck, label: "A module's data is only visible while it's licensed" },
   { icon: KeyRound, label: "Encrypted provider credentials" },
   { icon: Eye, label: "No API keys exposed in the browser" },
