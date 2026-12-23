@@ -128,6 +128,15 @@ export function siteNameOf(html: string): string | null {
   return null;
 }
 
+/** What a website calls itself, or null when it can't be read. */
+export async function readSiteName(website: string, deps: PageDeps = {}): Promise<string | null> {
+  if (!(await isPublicWebsite(website, deps))) return null;
+  const { origin, pathname } = new URL(website);
+  if (!isPathAllowed(await fetchRobotsRules(origin), pathname || "/")) return null;
+  const page = await fetchPublicPage(website, deps);
+  return page ? siteNameOf(page.html) : null;
+}
+
 export type WebsiteContact = { mailbox: { email: string; foundOn: string } | null; siteName: string | null; reachable: boolean };
 
 /** Reads a company's home page and, if need be, its contact pages for its general mailbox. */

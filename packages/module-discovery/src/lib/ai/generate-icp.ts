@@ -17,7 +17,7 @@ import { resolveAiModel, toAiProviderError } from "./router";
 import {
   generateConsumerIcpPrompt,
   GENERATE_CONSUMER_ICP_PROMPT_VERSION,
-} from "../../prompts/icp/generate_consumer_icp_v1";
+} from "../../prompts/icp/generate_consumer_icp_v2";
 import {
   audienceTypeOf,
   IdealUserDraftSchema,
@@ -95,7 +95,7 @@ async function requestCompanyDraft(
 }
 
 /**
- * DISC-CONS-P0-01.2: asks for the Ideal user through `generate_consumer_icp_v1`, the
+ * DISC-CONS-P0-01.2: asks for the Ideal user through `generate_consumer_icp_v2`, the
  * same AI layer, usage check and ledger as the company ICP. Cached by input: the stored
  * Ideal user names the input hash and prompt version it was written from, so a request
  * whose input (prompt, prompt version and model) has not changed is answered from the

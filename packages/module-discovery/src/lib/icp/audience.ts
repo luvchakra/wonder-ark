@@ -27,7 +27,7 @@ export function hasIdealUser(audienceType: AudienceType): boolean {
   return audienceType !== "business";
 }
 
-const CONSUMER_WORDS = /\b(b2c|d2c|dtc|direct[- ]to[- ]consumers?|consumers?|individuals|households?|families|parents|students|shoppers|home ?owners|patients|learners|people)\b/i;
+const CONSUMER_WORDS = /\b(b2c|d2c|dtc|direct[- ]to[- ]consumers?|consumers?|individuals|households?|families|family|parents?|mothers?|fathers?|moms?|dads?|mums?|guardians?|grown-?ups|caregivers|child|children|kids|toddlers|teens?|teenagers|students|shoppers|home ?owners|patients|learners|people)\b/i;
 const BUSINESS_WORDS = /\b(b2b|businesses|companies|enterprises?|smbs?|smes?|teams|organi[sz]ations|agencies|firms|saas)\b/i;
 
 /**
@@ -179,7 +179,7 @@ export function idealUserContent(user: IdealUser | null): Omit<IdealUser, "gener
   return content;
 }
 
-/** DISC-CONS-P0-01.2: what `generate_consumer_icp_v1` must answer, checked by Zod
+/** DISC-CONS-P0-01.2: what `generate_consumer_icp_v2` must answer, checked by Zod
  * before anything is stored (CLAUDE.md principle 6). */
 export const IdealUserDraftSchema = z.object({
   name: z.string().min(1).max(200).describe("A short label for this ideal user, e.g. 'Parents of school-age children in Pune'"),

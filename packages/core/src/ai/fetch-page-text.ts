@@ -63,9 +63,11 @@ export async function fetchPageText(url: string): Promise<string> {
     })
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
+    .replace(/&(?:quot|ldquo|rdquo);/gi, '"')
+    .replace(/&(?:lsquo|rsquo|apos);/gi, "'")
+    .replace(/&[mn]dash;/gi, "-")
+    .replace(/&#(\d{1,7});/g, (_match, code: string) => (Number(code) > 0 && Number(code) <= 0x10ffff ? String.fromCodePoint(Number(code)) : " "))
     .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
     .replace(/\s+/g, " ")
     .trim();
 

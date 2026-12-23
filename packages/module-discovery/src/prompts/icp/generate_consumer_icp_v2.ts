@@ -10,7 +10,7 @@ import { untrusted, UNTRUSTED_RULES } from "../shared/untrusted";
  * (`IdealUserDraftSchema`) and tidied by `readIdealUser` before it is stored as a draft
  * for a person to approve.
  */
-export const GENERATE_CONSUMER_ICP_PROMPT_VERSION = "generate_consumer_icp_v1";
+export const GENERATE_CONSUMER_ICP_PROMPT_VERSION = "generate_consumer_icp_v2";
 
 export function generateConsumerIcpPrompt(input: { productName: string; profile: unknown; targetMarket: string | null }): string {
   return `You are describing the ideal user of a product or service that people buy for themselves or their household. The offering is named in the first block below; its profile and its stated target market follow.
@@ -20,6 +20,8 @@ ${UNTRUSTED_RULES}
 ${untrusted("offering_name", input.productName, 200)}
 ${untrusted("offering_profile", JSON.stringify(input.profile ?? {}, null, 2), 8_000)}
 ${untrusted("target_market", input.targetMarket, 1_000)}
+
+If it is made for children or teenagers, describe the adult who chooses it for them (a parent, guardian or teacher), never the child: a child is not someone to market to.
 
 Describe one specific kind of person, not a whole market:
 - who: their life stage, household or work situation, in one or two sentences.

@@ -88,7 +88,7 @@ const CATEGORY_KEYWORDS: Record<Exclude<WebsitePageCategory, "home" | "other">, 
   use_cases: ["use-case", "use-cases", "usecase", "usecases", "use cases"],
   pricing: ["pricing", "plans", "cost"],
   case_studies: ["case-stud", "case stud", "success-stor", "success stor", "casestudy", "casestudies"],
-  customers: ["customer", "customers", "clients"],
+  customers: ["customer", "customers", "clients", "parents", "families"],
   resources: ["resource", "resources", "blog", "insights"],
   faq: ["faq", "faqs", "frequently-asked"],
   contact: ["contact", "contact-us", "get-in-touch"],
@@ -171,6 +171,14 @@ export type CrawlPlanEntry = { url: string; category: WebsitePageCategory };
 
 const DEFAULT_MAX_ADDITIONAL_PAGES = 8;
 
+/** Pages with no category of their own that are still read, first linked first: on a small
+ * site they are often where the offering is described (a story site's series pages). */
+const MAX_OTHER_PAGES = 3;
+
+/** Sign-in, basket and legal pages: they say nothing about what is sold or to whom, and
+ * "Terms of Service" would otherwise be taken for the Services page. */
+const UTILITY_PATH = /(^|[/_-])(account|log-?in|sign-?in|sign-?up|register|cart|basket|checkout|terms|privacy|cookies?|legal|disclaimer|refunds?|refund-policy|privacy-policy|terms-of-service|terms-and-conditions)(\/|\.[a-z]+$|$)/i;
+
 /**
  * Builds the bounded set of additional pages to crawl beyond the homepage (already
  * fetched by the caller before this runs).
@@ -178,7 +186,8 @@ const DEFAULT_MAX_ADDITIONAL_PAGES = 8;
  * - "Stay within the supplied domain by default": links to a different hostname are
  *   dropped outright.
  * - "Deduplicate pages": the homepage itself and repeat links (including a link back to
- *   the homepage) are dropped; at most one URL is kept per category, so multiple links
+ *   the homepage) are dropped; at most one URL is kept per category (up to three for
+ *   "other"), so multiple links
  *   that all land in the same category (e.g. three separate "Products" nav links) don't
  *   crowd out other categories.
  * - "Prevent infinite crawling": capped at `maxPages` (default 8) and ordered by
@@ -198,7 +207,7 @@ export function buildCrawlPlan(
     return [];
   }
 
-  const byCategory = new Map<WebsitePageCategory, string>();
+  const byCategory = new Map<WebsitePageCategory, string[]>();
   const seenKeys = new Set<string>(homepageKey ? [homepageKey] : []);
 
   for (const link of links) {
@@ -214,19 +223,18 @@ export function buildCrawlPlan(
     if (!key || seenKeys.has(key)) continue;
     seenKeys.add(key);
 
+    if (UTILITY_PATH.test(parsed.pathname)) continue;
     const category = categorizeLink(link);
     if (category === "home") continue;
-    if (!byCategory.has(category)) {
-      byCategory.set(category, link.url);
-    }
+    const kept = byCategory.get(category) ?? [];
+    if (kept.length < (category === "other" ? MAX_OTHER_PAGES : 1)) byCategory.set(category, [...kept, link.url]);
   }
 
   const plan: CrawlPlanEntry[] = [];
   for (const category of CATEGORY_PRIORITY) {
-    const url = byCategory.get(category);
-    if (!url) continue;
-    plan.push({ url, category });
-    if (plan.length >= maxPages) break;
+    for (const url of byCategory.get(category) ?? []) {
+      if (plan.length < maxPages) plan.push({ url, category });
+    }
   }
   return plan;
 }

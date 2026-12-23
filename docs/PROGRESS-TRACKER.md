@@ -1349,5 +1349,5 @@ Source: [`docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md`](./plan/19-DISCOVERY-OUT
 | `DISC-CAMP-P0-07.2` | Add new prospects automatically | ✅ Done | `packages/module-discovery/src/lib/campaigns/tick.ts` |
 | `DISC-LAUNCH-P0-01.1` | From a website address to a running campaign, one question at a time | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/page.tsx` +13 |
 | `DISC-LAUNCH-P0-01.2` | A company's published shared mailbox, read from its own website | ✅ Done | `packages/module-discovery/src/lib/launch/website-contact.test.ts` +1 |
-| `DISC-LAUNCH-P0-02.1` | From a website address to people signing up, for offerings sold to consumers | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/prospects/page.tsx` +13 |
-| `DISC-LAUNCH-P0-02.2` | Posts to share for a consumer offering, each with its own link | ✅ Done | `packages/module-discovery/src/components/launch/copy-and-open.tsx` +3 |
+| `DISC-LAUNCH-P0-02.1` | From a website address to people signing up, for offerings sold to consumers | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/prospects/page.tsx` +16 |
+| `DISC-LAUNCH-P0-02.2` | Posts to share for a consumer offering, each with its own link | ✅ Done | `packages/module-discovery/src/components/launch/copy-and-open.tsx` +4 |

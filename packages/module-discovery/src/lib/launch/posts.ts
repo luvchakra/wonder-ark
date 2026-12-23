@@ -2,7 +2,7 @@ import { generateObject } from "ai";
 import { z } from "zod";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { createClient } from "../../db/server";
-import { LAUNCH_POSTS_PROMPT_VERSION, launchPostsPrompt } from "../../prompts/marketing/launch_posts_v1";
+import { LAUNCH_POSTS_PROMPT_VERSION, launchPostsPrompt } from "../../prompts/marketing/launch_posts_v2";
 import { hashInput } from "../ai/hash";
 import { resolveAiModel, toAiProviderError } from "../ai/router";
 import { recordAiRun } from "../ai/usage";

@@ -34,7 +34,7 @@ import { getBusiness, getProduct, getWorkspaceForProduct, listProducts } from ".
 import type { Product, Workspace } from "../tenancy/types";
 import { normalizeWebsiteUrl } from "../website-onboarding/url";
 import { editedList, launchStage, type LaunchStage } from "./stage";
-import { isPublicWebsite, readWebsiteContact } from "./website-contact";
+import { isPublicWebsite, readSiteName, readWebsiteContact } from "./website-contact";
 
 /**
  * DISC-LAUNCH-P0-01.1: from a website address to a running campaign, as one short flow
@@ -65,7 +65,7 @@ const addressKey = (url: string | null | undefined): string | null => {
 export type StartOutcome = { status: "started"; productId: string } | { status: "refused"; message: string };
 
 /** The box: finds the offering this website already has, or adds one named after the business
- * (when it is the business's own site) or the address. The person can rename it next. */
+ * (when it is the business's own site), what the site calls itself, or the address. The person can rename it next. */
 export async function startFromWebsite(businessId: string, rawUrl: string): Promise<StartOutcome> {
   await requireModule(businessId, "discovery");
   await requirePermission(businessId, "discovery.manage");
@@ -81,7 +81,7 @@ export async function startFromWebsite(businessId: string, rawUrl: string): Prom
   const host = hostOf(normal.url)!;
   const ownSite = business.website ? normalizeWebsiteUrl(business.website) : null;
   const isOwnSite = ownSite?.ok === true && hostOf(ownSite.url) === host;
-  const product = await createProduct(businessId, { name: isOwnSite ? business.name : host, website: normal.url });
+  const product = await createProduct(businessId, { name: isOwnSite ? business.name : ((await readSiteName(normal.url)) ?? host), website: normal.url });
   return { status: "started", productId: product.id };
 }
 

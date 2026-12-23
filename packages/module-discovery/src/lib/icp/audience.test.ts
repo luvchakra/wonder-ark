@@ -28,6 +28,7 @@ describe("suggestAudienceType", () => {
   it("suggests consumers from the profile's own words", () => {
     expect(suggestAudienceType({ product_profile: { category: "D2C skincare subscription" } })).toBe("consumer");
     expect(suggestAudienceType({ target_market: "Parents of school-age children" })).toBe("consumer");
+    expect(suggestAudienceType({ category: "Animated stories for children aged 2 to 16" })).toBe("consumer");
   });
 
   it("suggests companies, or both when the profile names both", () => {

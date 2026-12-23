@@ -1,6 +1,6 @@
 /** DISC-LAUNCH-P0-02.2: the posts are drafts, fenced, checked and never stored with a link the model wrote. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { launchPostsPrompt } from "../../prompts/marketing/launch_posts_v1";
+import { launchPostsPrompt } from "../../prompts/marketing/launch_posts_v2";
 
 const f = vi.hoisted(() => ({ permission: vi.fn(), limit: vi.fn(), generate: vi.fn(), record: vi.fn(), create: vi.fn() }));
 vi.mock("ai", () => ({ generateObject: f.generate }));
