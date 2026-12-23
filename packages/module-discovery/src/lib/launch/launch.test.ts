@@ -63,7 +63,7 @@ vi.mock("../tenancy/queries", () => ({
   getWorkspaceForProduct: async () => ({ id: "w1" }),
   listProducts: async () => h.products,
 }));
-vi.mock("./website-contact", () => ({ isPublicWebsite: async (url: string) => !url.includes("nowhere"), readWebsiteContact: async () => h.contact }));
+vi.mock("./website-contact", () => ({ isPublicWebsite: async (url: string) => !url.includes("nowhere"), readWebsiteContact: async () => h.contact, readSiteName: async () => h.contact.siteName }));
 
 const { addCompanyByWebsite, advanceLaunch, chooseCompanies, confirmLaunch, startFromWebsite, switchBuyers } = await import("./launch");
 
@@ -102,11 +102,14 @@ describe("startFromWebsite", () => {
     await expect(startFromWebsite("b1", "acme.com")).rejects.toThrow("Not allowed");
     expect(f.createProduct).not.toHaveBeenCalled();
   });
-  it("names the business's own site after the business, any other after its address", async () => {
+  it("names the business's own site after the business, any other after what it calls itself, else its address", async () => {
     await startFromWebsite("b1", "acme.com");
     expect(f.createProduct).toHaveBeenCalledWith("b1", { name: "Acme", website: "https://acme.com" });
     await startFromWebsite("b1", "https://www.other.io/tools/");
     expect(f.createProduct).toHaveBeenLastCalledWith("b1", { name: "other.io", website: "https://www.other.io/tools" });
+    h.contact = { mailbox: null, siteName: "Other Tools", reachable: true };
+    await startFromWebsite("b1", "https://www.other.io/tools/");
+    expect(f.createProduct).toHaveBeenLastCalledWith("b1", { name: "Other Tools", website: "https://www.other.io/tools" });
   });
   it("carries on with the offering a website already has", async () => {
     h.products = [{ id: "p3", status: "active", website: "http://www.acme.com/" }];
@@ -228,6 +231,11 @@ describe("where to write to", () => {
     await chooseCompanies("p1", ["s1", "s2"]);
     expect(f.fill).toHaveBeenCalledTimes(1);
     expect(f.fill).toHaveBeenCalledWith(expect.objectContaining({ id: "c1" }), expect.objectContaining({ email: "info@c1.com", source: expect.objectContaining({ url: "https://c1.com/contact" }) }));
+  });
+  it("refuses the person's own website as a company to sell to", async () => {
+    h.icp = icp({ status: "approved" });
+    for (const url of ["acme.com", "https://www.acme.com/about"]) expect(await addCompanyByWebsite("p1", url)).toMatchObject({ status: "refused", message: expect.stringMatching(/your own website/) });
+    expect(f.createProspect).not.toHaveBeenCalled();
   });
   it("adds and researches a company from its website, and keeps it when research fails", async () => {
     h.contact = { mailbox: null, siteName: "Beta", reachable: true };

@@ -3,7 +3,7 @@ import { BRAND_NAME } from "@cofounderai/core/lib/brand";
 import { chatSystemPrompt, CHAT_PROMPT_VERSION } from "./chat/chat_v1";
 import { generateIcpPrompt, GENERATE_ICP_PROMPT_VERSION } from "./icp/generate_icp_v1";
 import { classifyReplyPrompt, CLASSIFY_REPLY_PROMPT_VERSION } from "./outreach/classify_reply_v1";
-import { understandProductPrompt, UNDERSTAND_PRODUCT_PROMPT_VERSION } from "./product/understand_product_v1";
+import { understandProductPrompt, UNDERSTAND_PRODUCT_PROMPT_VERSION } from "./product/understand_product_v2";
 import type { ProductProfile } from "../lib/ai/schemas";
 
 const productProfile: ProductProfile = {

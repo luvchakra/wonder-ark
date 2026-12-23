@@ -64,6 +64,19 @@ describe("buildCrawlPlan", () => {
     expect(buildCrawlPlan(homepage, links)).toEqual([{ url: "https://example.com/products", category: "products" }]);
   });
 
+  // DISC-LAUNCH-P0-02.1: a children's story site had its terms and sign-in pages read, and its page for parents left out.
+  it("skips sign-in and legal pages, and reads the page for parents and a few of the rest", () => {
+    const at = (path: string, label = path) => ({ label, url: `https://example.com/${path}` });
+    const links = [at("account?mode=login", "Sign in"), at("terms", "Terms of Service"), at("legal/privacy-policy"), at("whisker"), at("vedas"), at("science"), at("money"), at("parents", "Our promises")];
+    expect(buildCrawlPlan(homepage, links)).toEqual([
+      { url: "https://example.com/parents", category: "customers" },
+      { url: "https://example.com/whisker", category: "other" },
+      { url: "https://example.com/vedas", category: "other" },
+      { url: "https://example.com/science", category: "other" },
+    ]);
+    expect(buildCrawlPlan(homepage, [at("accounting-services"), at("terminals")]).map((p) => p.category)).toEqual(["services", "other"]);
+  });
+
   it("deduplicates a query-string/trailing-slash variant of an already-planned URL", () => {
     const links = [
       { label: "About", url: "https://example.com/about" },

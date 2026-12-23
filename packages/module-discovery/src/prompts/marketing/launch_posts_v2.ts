@@ -6,7 +6,7 @@ import { UNTRUSTED_RULES, untrusted } from "../shared/untrusted";
  * fenced as untrusted material (CLAUDE.md AI rule 1). Zod and code check the answer before
  * it is stored as a draft, code adds the sign-up link, and nothing here is ever posted.
  */
-export const LAUNCH_POSTS_PROMPT_VERSION = "launch_posts_v1";
+export const LAUNCH_POSTS_PROMPT_VERSION = "launch_posts_v2";
 
 export function launchPostsPrompt(input: {
   businessName: string;
@@ -32,6 +32,7 @@ Write three posts, each for the ideal user and in their own words:
 
 Rules:
 - Each ends by inviting people to sign up. The sign-up link is added after your text, so do not write a link or say where it is.
+- Write to adults. If the offering is for children or teenagers, speak to their parents, guardians or teachers, never to the child, and never invite a child to sign up.
 - Use only facts from the material above. No statistics, prices, discounts, reviews, results or claims the material does not support.
 - At most two emojis in each. Plain, honest and friendly.
 - No links, phone numbers or email addresses, and no placeholders in brackets.

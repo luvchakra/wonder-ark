@@ -34,7 +34,7 @@ import { getBusiness, getProduct, getWorkspaceForProduct, listProducts } from ".
 import type { Product, Workspace } from "../tenancy/types";
 import { normalizeWebsiteUrl } from "../website-onboarding/url";
 import { editedList, launchStage, type LaunchStage } from "./stage";
-import { isPublicWebsite, readWebsiteContact } from "./website-contact";
+import { isPublicWebsite, readSiteName, readWebsiteContact } from "./website-contact";
 
 /**
  * DISC-LAUNCH-P0-01.1: from a website address to a running campaign, as one short flow
@@ -65,7 +65,7 @@ const addressKey = (url: string | null | undefined): string | null => {
 export type StartOutcome = { status: "started"; productId: string } | { status: "refused"; message: string };
 
 /** The box: finds the offering this website already has, or adds one named after the business
- * (when it is the business's own site) or the address. The person can rename it next. */
+ * (when it is the business's own site), what the site calls itself, or the address. The person can rename it next. */
 export async function startFromWebsite(businessId: string, rawUrl: string): Promise<StartOutcome> {
   await requireModule(businessId, "discovery");
   await requirePermission(businessId, "discovery.manage");
@@ -81,7 +81,7 @@ export async function startFromWebsite(businessId: string, rawUrl: string): Prom
   const host = hostOf(normal.url)!;
   const ownSite = business.website ? normalizeWebsiteUrl(business.website) : null;
   const isOwnSite = ownSite?.ok === true && hostOf(ownSite.url) === host;
-  const product = await createProduct(businessId, { name: isOwnSite ? business.name : host, website: normal.url });
+  const product = await createProduct(businessId, { name: isOwnSite ? business.name : ((await readSiteName(normal.url)) ?? host), website: normal.url });
   return { status: "started", productId: product.id };
 }
 
@@ -328,10 +328,11 @@ export type AddCompanyOutcome =
 /** A company the person already has in mind, from its website: its name and mailbox are read
  * from the site, then it is researched (AI) so its page has a full profile. */
 export async function addCompanyByWebsite(productId: string, rawUrl: string): Promise<AddCompanyOutcome> {
-  const { workspace } = await loadToChange(productId);
+  const { workspace, product } = await loadToChange(productId);
   const website = normalizeWebsiteUrl(rawUrl);
   if (!website.ok) return { status: "refused", message: website.error };
   const host = hostOf(website.url)!;
+  if (product.website && host === hostOf(product.website)) return { status: "refused", message: "That is your own website. Enter the website of a company you want to sell to." };
   const duplicate = await findDuplicateProspect(workspace.id, { companyName: host, website: website.url });
   if (duplicate) return { status: "already_here", prospectId: duplicate.id, name: duplicate.company_name, hasEmail: true, researchError: null };
 

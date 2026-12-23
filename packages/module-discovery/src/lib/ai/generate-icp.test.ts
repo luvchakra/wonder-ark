@@ -295,9 +295,9 @@ describe("generateIcp — Ideal user (DISC-CONS-P0-01.2)", () => {
     expect(row).toMatchObject({ name: USER_DRAFT.name, status: "draft" });
     expect(row).not.toHaveProperty("industries");
     expect(row.audience).toMatchObject({ who: USER_DRAFT.who, interests: USER_DRAFT.interests });
-    expect((row.audience as { generated_from: { prompt_version: string } }).generated_from.prompt_version).toBe("generate_consumer_icp_v1");
+    expect((row.audience as { generated_from: { prompt_version: string } }).generated_from.prompt_version).toBe("generate_consumer_icp_v2");
     expect(h.recordAiRun).toHaveBeenCalledWith(
-      expect.objectContaining({ operation: "generate_consumer_icp", status: "succeeded", promptVersion: "generate_consumer_icp_v1" }),
+      expect.objectContaining({ operation: "generate_consumer_icp", status: "succeeded", promptVersion: "generate_consumer_icp_v2" }),
     );
   });
 

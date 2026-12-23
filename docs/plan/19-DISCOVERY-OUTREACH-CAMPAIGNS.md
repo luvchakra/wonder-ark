@@ -458,7 +458,15 @@ From a website to people signing up (`DISC-LAUNCH-P0-02.1/02.2`, owner request 2
 - **Same start.** After the site is read, a profile that speaks only of consumers (`suggestAudienceType`) goes on at
   `start/<id>/people`; either confirm step has a link to switch. The person's answer is what is kept.
 - **Opening the page is the person's press**, also when AI approval mode is `auto`, because it is public.
-- **Posts (02.2):** one AI call (`launch_posts_v1`) writes three, kept as marketing content with
+- **Reading a website someone typed:** `packages/core/src/ai/public-page.ts` is the only way the
+  readers open one: public hosts only, checked on every redirect, size capped. `html-text.ts`
+  holds the page readers whose work is bounded by the page's length. Pinned by
+  `lib/launch/hostile-website.test.ts`.
+- **Tried on a real children's site (2026-12-23):** the reader skips sign-in, basket and legal
+  pages, reads a page for parents or families and up to three pages with no category of their own;
+  an offering for children counts as sold to consumers, and its ideal user and posts address the
+  adult who chooses it. A new offering takes the name the website gives itself.
+- **Posts (02.2):** one AI call (`launch_posts_v2`) writes three, kept as marketing content with
   `source_refs.launch_post`. Code refuses any with a link, address or placeholder and adds the tracked link itself
   (`utm_source`), so each sign-up's `utm` says where it came from.
 - **Places** come only from a source that lists channels. Without one the search says so and the rest still works.

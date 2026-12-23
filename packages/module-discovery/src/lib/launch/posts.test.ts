@@ -1,6 +1,6 @@
 /** DISC-LAUNCH-P0-02.2: the posts are drafts, fenced, checked and never stored with a link the model wrote. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { launchPostsPrompt } from "../../prompts/marketing/launch_posts_v1";
+import { launchPostsPrompt } from "../../prompts/marketing/launch_posts_v2";
 
 const f = vi.hoisted(() => ({ permission: vi.fn(), limit: vi.fn(), generate: vi.fn(), record: vi.fn(), create: vi.fn() }));
 vi.mock("ai", () => ({ generateObject: f.generate }));
@@ -39,6 +39,19 @@ describe("writeLaunchPosts", () => {
     expect(await writeLaunchPosts(input)).toBe(2);
     f.generate.mockResolvedValueOnce(answer({ whatsapp: "www.evil.test", instagram: "Hi [name]", facebook: "me@evil.test" }));
     await expect(writeLaunchPosts(input)).rejects.toThrow("Try again");
+  });
+  it("spends nothing over the usage limit", async () => {
+    f.limit.mockRejectedValueOnce(new Error("Limit reached"));
+    await expect(writeLaunchPosts(input)).rejects.toThrow("Limit reached");
+    expect(f.generate).not.toHaveBeenCalled();
+  });
+  it("works for an offering named after its website, and refuses blank posts", async () => {
+    f.generate.mockResolvedValueOnce(answer({ whatsapp: "Try mealbox.com", instagram: "   ", facebook: "\n" }));
+    expect(await writeLaunchPosts({ ...input, product: { id: "p1", business_id: "b1", name: "mealbox.com", product_profile: {} } as never })).toBe(1);
+  });
+  it("reports a failed save instead of counting it", async () => {
+    f.create.mockRejectedValueOnce(new Error("Save failed"));
+    await expect(writeLaunchPosts(input)).rejects.toThrow("Save failed");
   });
   it("records a provider failure and stores nothing", async () => {
     f.generate.mockRejectedValueOnce(new Error("Provider down"));

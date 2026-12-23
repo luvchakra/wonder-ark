@@ -215,6 +215,10 @@ describe("refuseDraft", () => {
     expect(refuseDraft({ subject: "Hi", body: "Hello {{name}}" })).toMatch(/placeholder/);
     expect(refuseDraft({ subject: " ", body: "x" })).toMatch(/empty/);
     expect(refuseDraft({ subject: "Hi", body: "A plain note." })).toBeNull();
+    for (const body of ["See bit.ly/free-box", "Go to evil.shop now", "t.me/dealz", "Call +91 98765 43210", "Call 9876543210", "(415) 555-0100 any time", "Hi [your name], join us", "Hello {{ first name }}", "Dear <customer name>"]) expect(refuseDraft({ subject: "Hi", body }), body).not.toBeNull();
+    for (const body of ["Dinner, sorted.In 20 minutes.", "Over 10,000 meals since 2019, from 7 to 9.30 pm", "I <3 this", "Open 24/7, e.g. on Sundays", "On 2026-12-23 at 10:30"]) expect(refuseDraft({ subject: "Hi", body }), body).toBeNull();
+    expect(refuseDraft({ subject: "Hi", body: "Try Booking.com today" }, "Booking.com")).toBeNull();
+    expect(refuseDraft({ subject: "Hi", body: "Try booking.com/deal today" }, "Booking.com")).not.toBeNull();
   });
 });
 

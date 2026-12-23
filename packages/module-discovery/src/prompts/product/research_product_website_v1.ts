@@ -1,7 +1,7 @@
 export const RESEARCH_PRODUCT_WEBSITE_PROMPT_VERSION = "research_product_website_v1";
 
 export function researchProductWebsitePrompt(input: { productName: string; website: string }): string {
-  return `Research the product "${input.productName}" by visiting and reading its website: ${input.website}
+  return `Research the product "${input.productName.replace(/[\s"<>]+/g, " ").trim().slice(0, 200)}" by visiting and reading its website: ${input.website}
 
 Find and report everything the website says about:
 1. What the product/category is (what kind of product this is).

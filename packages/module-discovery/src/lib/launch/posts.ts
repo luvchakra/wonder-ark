@@ -2,7 +2,7 @@ import { generateObject } from "ai";
 import { z } from "zod";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { createClient } from "../../db/server";
-import { LAUNCH_POSTS_PROMPT_VERSION, launchPostsPrompt } from "../../prompts/marketing/launch_posts_v1";
+import { LAUNCH_POSTS_PROMPT_VERSION, launchPostsPrompt } from "../../prompts/marketing/launch_posts_v2";
 import { hashInput } from "../ai/hash";
 import { resolveAiModel, toAiProviderError } from "../ai/router";
 import { recordAiRun } from "../ai/usage";
@@ -96,7 +96,7 @@ export async function writeLaunchPosts(input: { product: Product; workspaceId: s
   for (const platform of POST_PLATFORMS) {
     const title = `${POST_PLATFORM_LABEL[platform]} post: ${product.name}`.slice(0, 300);
     const body = posts[platform].trim();
-    const refused = refuseDraft({ subject: title, body });
+    const refused = refuseDraft({ subject: POST_PLATFORM_LABEL[platform], body }, product.name);
     if (refused) {
       refusal = refused;
       continue;

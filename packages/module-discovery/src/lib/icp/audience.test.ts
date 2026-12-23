@@ -28,6 +28,10 @@ describe("suggestAudienceType", () => {
   it("suggests consumers from the profile's own words", () => {
     expect(suggestAudienceType({ product_profile: { category: "D2C skincare subscription" } })).toBe("consumer");
     expect(suggestAudienceType({ target_market: "Parents of school-age children" })).toBe("consumer");
+    expect(suggestAudienceType({ category: "Animated stories for children aged 2 to 16" })).toBe("consumer");
+    // Words about families that sell to companies.
+    for (const target_market of ["Family offices", "Parent company groups", "Child safety compliance officers"]) expect(suggestAudienceType({ target_market }), target_market).not.toBe("consumer");
+    expect(suggestAudienceType({ target_market: "Children's hospitals" })).toBe("both");
   });
 
   it("suggests companies, or both when the profile names both", () => {

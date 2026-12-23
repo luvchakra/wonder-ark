@@ -1,4 +1,5 @@
-import { resolveSafeHost, type HostLookup } from "@cofounderai/core/email/host-guard";
+import { decodeEntities, linksIn, wellFormedLine, withoutHiddenBlocks, withoutTags } from "@cofounderai/core/ai/html-text";
+import { isPublicWebsite, openPublicPage, type PageDeps } from "@cofounderai/core/ai/public-page";
 import { isOrganisationMailbox } from "../campaigns/audience";
 import { fetchRobotsRules, isPathAllowed } from "../website-onboarding/robots";
 
@@ -15,62 +16,30 @@ import { fetchRobotsRules, isPathAllowed } from "../website-onboarding/robots";
  * and robots.txt is respected.
  */
 const TIMEOUT_MS = 6_000;
-const MAX_REDIRECTS = 3;
-const MAX_BYTES = 1_500_000;
 const USER_AGENT = "Mozilla/5.0 (compatible; CofounderAI-Onboarding/1.0)";
 
-export type PageDeps = { lookup?: HostLookup; fetch?: typeof fetch };
+export { isPublicWebsite };
 export type FetchedPage = { url: string; html: string };
 
-/** Whether this server may open the address: a normal web port on a public host. */
-export async function isPublicWebsite(url: string, deps: PageDeps = {}): Promise<boolean> {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  if (!["http:", "https:"].includes(parsed.protocol) || parsed.port || parsed.username || parsed.password) return false;
-  // The port argument only satisfies the shared guard; the host check is what is used.
-  return (await resolveSafeHost(parsed.hostname, 465, [465], deps.lookup)).ok;
-}
-
 export async function fetchPublicPage(url: string, deps: PageDeps = {}): Promise<FetchedPage | null> {
-  const get = deps.fetch ?? fetch;
-  let current = url;
   try {
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      if (!(await isPublicWebsite(current, deps))) return null;
-      const response = await get(current, {
-        redirect: "manual",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
-      });
-      const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
-      if (location) {
-        current = new URL(location, current).toString();
-        continue;
-      }
-      if (!response.ok || !/html/i.test(response.headers.get("content-type") ?? "")) return null;
-      return { url: current, html: (await response.text()).slice(0, MAX_BYTES) };
-    }
+    const page = await openPublicPage(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" }, timeoutMs: TIMEOUT_MS }, deps);
+    if (page.status < 200 || page.status > 299 || !/html/i.test(page.contentType)) return null;
+    return { url: page.url, html: page.text };
   } catch {
     return null;
   }
-  return null;
 }
 
 const bareHost = (host: string) => host.toLowerCase().replace(/^www\./, "");
 
-function decode(html: string): string {
-  return html
-    .replace(/&#(\d{1,6});/g, (_m, code: string) => String.fromCodePoint(Math.min(Number(code), 0x10ffff)))
-    .replace(/&#x([0-9a-f]{1,5});/gi, (_m, code: string) => String.fromCodePoint(parseInt(code, 16)))
-    .replace(/&commat;/gi, "@")
-    .replace(/&period;/gi, ".")
-    .replace(/&amp;/gi, "&")
-    .replace(/%40/g, "@");
-}
+const decode = (html: string) => decodeEntities(html).replace(/%40/g, "@");
+
+/** Whether an address on `domain` belongs to the site at `host`: the same domain or one below
+ * it, or the parent of a plain "shop." or "www." style name. Never the parent of anything
+ * else, which may be a hosting platform (soap.myshopify.com) or a public suffix (co.uk). */
+const SECTION = /^(www\d?|shop|store|blog|app|web|site|home|go|get|m|en|in|uk|us|eu)\./;
+const ownDomain = (domain: string, host: string) => domain === host || domain.endsWith(`.${host}`) || (SECTION.test(host) && domain.includes(".") && host.replace(SECTION, "") === domain);
 
 /** Which shared mailbox to prefer when a site publishes several. */
 const PREFERRED = ["sales", "info", "contact", "hello", "enquiries", "enquiry", "inquiries", "inquiry", "office", "business"];
@@ -83,12 +52,12 @@ export function mailboxIn(html: string, siteUrl: string): string | null {
   } catch {
     return null;
   }
-  const text = decode(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " "));
+  const text = decode(withoutHiddenBlocks(html));
   const found = new Set<string>();
   for (const [match] of text.matchAll(/[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?@(?:[a-z0-9-]{1,63}\.){1,5}[a-z]{2,24}/gi)) {
     const email = match.toLowerCase();
     const domain = email.split("@")[1]!;
-    if (domain !== host && !host.endsWith(`.${domain}`) && !domain.endsWith(`.${host}`)) continue;
+    if (!ownDomain(domain, host)) continue;
     if (isOrganisationMailbox(email)) found.add(email);
   }
   const rank = (email: string) => {
@@ -102,10 +71,10 @@ export function mailboxIn(html: string, siteUrl: string): string | null {
 export function contactPagesOf(page: FetchedPage): string[] {
   const home = new URL(page.url);
   const links: string[] = [];
-  for (const [, href, label] of page.html.matchAll(/<a\b[^>]*?href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    if (!/contact|get[-\s]?in[-\s]?touch|reach[-\s]?us/i.test(`${href} ${label!.replace(/<[^>]+>/g, " ")}`)) continue;
+  for (const { href, label } of linksIn(page.html)) {
+    if (!/contact|get[-\s]?in[-\s]?touch|reach[-\s]?us/i.test(`${href} ${withoutTags(label)}`)) continue;
     try {
-      const url = new URL(href!, home);
+      const url = new URL(href, home);
       if (!/^https?:$/.test(url.protocol) || bareHost(url.hostname) !== bareHost(home.hostname)) continue;
       url.hash = "";
       if (url.toString() !== page.url && !links.includes(url.toString())) links.push(url.toString());
@@ -118,14 +87,23 @@ export function contactPagesOf(page: FetchedPage): string[] {
 
 /** What the site calls itself, or null: its declared site name, else its title's first part. Pure. */
 export function siteNameOf(html: string): string | null {
-  const meta = (html.match(/<meta\b[^>]*>/gi) ?? []).find((tag) => /property=["']og:site_name["']/i.test(tag));
+  const meta = (html.match(/<meta\b[^<>]*>/gi) ?? []).find((tag) => /property=["']og:site_name["']/i.test(tag));
   const declared = meta ? /content=(["'])(.*?)\1/i.exec(meta)?.[2] : undefined;
-  const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.split(/\s[|–—-]\s|[|:]/)[0];
+  const title = /<title[^<>]*>([\s\S]{0,1000}?)<\/title>/i.exec(html)?.[1]?.split(/\s[|–—-]\s|[|:]/)[0];
   for (const candidate of [declared, title]) {
-    const name = decode(candidate ?? "").replace(/<[^>]*>/g, " ").replace(/[\s\u0000-\u001f]+/g, " ").trim();
+    const name = wellFormedLine(withoutTags(decode(candidate ?? "")));
     if (name.length >= 2 && name.length <= 80 && !/^(home|welcome|index)$/i.test(name)) return name;
   }
   return null;
+}
+
+/** What a website calls itself, or null when it can't be read. */
+export async function readSiteName(website: string, deps: PageDeps = {}): Promise<string | null> {
+  if (!(await isPublicWebsite(website, deps))) return null;
+  const { origin, pathname } = new URL(website);
+  if (!isPathAllowed(await fetchRobotsRules(origin, { lookup: deps.lookup }), pathname || "/")) return null;
+  const page = await fetchPublicPage(website, deps);
+  return page ? siteNameOf(page.html) : null;
 }
 
 export type WebsiteContact = { mailbox: { email: string; foundOn: string } | null; siteName: string | null; reachable: boolean };
@@ -134,7 +112,7 @@ export type WebsiteContact = { mailbox: { email: string; foundOn: string } | nul
 export async function readWebsiteContact(website: string, deps: PageDeps = {}): Promise<WebsiteContact> {
   const nothing: WebsiteContact = { mailbox: null, siteName: null, reachable: false };
   if (!(await isPublicWebsite(website, deps))) return nothing;
-  const robots = await fetchRobotsRules(new URL(website).origin);
+  const robots = await fetchRobotsRules(new URL(website).origin, { lookup: deps.lookup });
   const allowed = (url: string) => isPathAllowed(robots, new URL(url).pathname || "/");
   if (!allowed(website)) return nothing;
   const home = await fetchPublicPage(website, deps);
