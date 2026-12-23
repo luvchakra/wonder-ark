@@ -18,7 +18,7 @@ const link = (links: ReturnType<typeof buildDiscoveryNav>, id: string) => links.
 
 describe("buildDiscoveryNav", () => {
   it("is four links, in order, with no Business and no list of offerings", () => {
-    const links = buildDiscoveryNav(BASE, PRODUCTS, "/acme/discovery/dashboard");
+    const links = buildDiscoveryNav(BASE, "/acme/discovery/dashboard");
     expect(links.map((l) => [l.label, l.href])).toEqual([
       ["Overview", "/acme/discovery/dashboard"],
       ["Acquisition", "/acme/discovery/offerings"],
@@ -30,30 +30,30 @@ describe("buildDiscoveryNav", () => {
   });
 
   it("highlights Marketing on its dashboard and on any page under it", () => {
-    expect(activeIds(buildDiscoveryNav(BASE, PRODUCTS, "/acme/discovery/marketing"))).toEqual(["marketing"]);
-    expect(activeIds(buildDiscoveryNav(BASE, PRODUCTS, "/acme/discovery/marketing/campaigns/c1"))).toEqual(["marketing"]);
+    expect(activeIds(buildDiscoveryNav(BASE, "/acme/discovery/marketing"))).toEqual(["marketing"]);
+    expect(activeIds(buildDiscoveryNav(BASE, "/acme/discovery/marketing/campaigns/c1"))).toEqual(["marketing"]);
   });
 
   it("highlights Funding on a funding page", () => {
-    expect(activeIds(buildDiscoveryNav(BASE, PRODUCTS, "/acme/discovery/funding/data-room"))).toEqual(["funding"]);
+    expect(activeIds(buildDiscoveryNav(BASE, "/acme/discovery/funding/data-room"))).toEqual(["funding"]);
   });
 
   // PLATFORM-NAV-P0-03.3: Acquisition opens the list of offerings, for the person to choose.
   it("highlights Acquisition on the offerings list and every page of an offering, and always opens the list", () => {
     for (const path of ["", "/p2", "/p2/icp", "/p2/prospects/discover", "/p2/prospects/x9", "/p2/campaigns/c1", "/p2/usage"]) {
-      const links = buildDiscoveryNav(BASE, PRODUCTS, `/acme/discovery/offerings${path}`);
+      const links = buildDiscoveryNav(BASE, `/acme/discovery/offerings${path}`);
       expect(activeIds(links), path).toEqual(["customer-acquisition"]);
       expect(link(links, "customer-acquisition").href).toBe("/acme/discovery/offerings");
     }
   });
 
   it("highlights nothing in Discovery on the Business page", () => {
-    expect(activeIds(buildDiscoveryNav(BASE, PRODUCTS, "/acme/business"))).toEqual([]);
+    expect(activeIds(buildDiscoveryNav(BASE, "/acme/business"))).toEqual([]);
   });
 
-  it("opens the Business page from Acquisition when there is no offering yet", () => {
-    const links = buildDiscoveryNav(BASE, [], "/acme/discovery/dashboard");
-    expect(link(links, "customer-acquisition").href).toBe("/acme/business");
+  it("opens the website field from Acquisition when there is no offering yet", () => {
+    const links = buildDiscoveryNav(BASE, "/acme/discovery/dashboard");
+    expect(link(links, "customer-acquisition").href).toBe("/acme/discovery/offerings");
     expect(links).toHaveLength(4);
   });
 });
@@ -71,6 +71,8 @@ describe("businessNavLink", () => {
 describe("remembered offering focus", () => {
   it("reads the offering id out of a path", () => {
     expect(offeringIdFromPath(BASE, "/acme/discovery/offerings/p2/prospects/x")).toBe("p2");
+    expect(offeringIdFromPath(BASE, "/acme/discovery/offerings/start/p2")).toBe("p2");
+    expect(offeringIdFromPath(BASE, "/acme/discovery/offerings/start")).toBeNull();
     expect(offeringIdFromPath(BASE, "/acme/discovery/offerings")).toBeNull();
     expect(offeringIdFromPath(BASE, "/other/discovery/offerings/p2")).toBeNull();
   });

@@ -56,14 +56,19 @@ export function SuggestionReviewList({
   discardAction,
   title = "To review",
   returnTo,
+  approveLabel = "Approve selected",
+  approvePending,
 }: {
   suggestions: ProspectSuggestion[];
   approveAction: (formData: FormData) => Promise<void>;
-  discardAction: (formData: FormData) => Promise<void>;
+  /** Left out, there is no Discard: what isn't approved stays waiting on Search. */
+  discardAction?: (formData: FormData) => Promise<void>;
   /** The heading. */
   title?: string;
   /** DISC-NAV-P0-02.5: where approving or discarding returns ("search": the offering's Search tab). */
   returnTo?: "search";
+  approveLabel?: string;
+  approvePending?: string;
 }) {
   return (
     <section aria-labelledby="to-review-heading" className="flex flex-col gap-3">
@@ -161,10 +166,12 @@ export function SuggestionReviewList({
             })}
           </ul>
           <div className="flex flex-wrap items-center gap-2">
-            <SubmitButton>Approve selected</SubmitButton>
-            <SubmitButton variant="ghost" formAction={discardAction}>
-              Discard selected
-            </SubmitButton>
+            <SubmitButton pendingText={approvePending}>{approveLabel}</SubmitButton>
+            {discardAction ? (
+              <SubmitButton variant="ghost" formAction={discardAction}>
+                Discard selected
+              </SubmitButton>
+            ) : null}
           </div>
         </form>
       )}

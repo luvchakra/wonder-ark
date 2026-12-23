@@ -230,7 +230,7 @@ describe("the Activate dialog's lines", () => {
       "3 steps for each prospect: step 2 (an email) 3 days after step 1, step 3 (a call for you to make) 2 days after step 2. WonderArk sends the emails. A step for you appears on the Today list when it is due; nothing is sent or dialled for it, and the steps after it wait until you mark it done.",
     );
     expect(activateLines({ campaign: { ...campaign, auto_enroll: true }, wouldEnrol: 1, mailbox, steps: [steps[0]!] }).slice(0, 2)).toEqual([
-      "1 prospect is enrolled now, and new prospects that fit are added as they appear.",
+      "1 prospect is enrolled now, and companies you approve later are added too.",
       "Each gets the email you previewed, from asha@acme.example. Nobody approves each email first.",
     ]);
   });

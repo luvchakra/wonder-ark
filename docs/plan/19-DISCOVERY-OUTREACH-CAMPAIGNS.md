@@ -227,6 +227,8 @@ messages a business starts.
 ### DISC-CAMP-P0-06.1 — Call, WhatsApp and LinkedIn steps as Today rows with drafts
 ### DISC-CAMP-P0-07.1 — Cron route, daily schedule, hourly workflow (off until secrets exist)
 ### DISC-CAMP-P0-07.2 — Add new prospects automatically
+### DISC-LAUNCH-P0-01.1 — From a website address to a running campaign, one question at a time
+### DISC-LAUNCH-P0-01.2 — A company's published shared mailbox, read from its own website
 
 ## As built
 
@@ -431,3 +433,18 @@ Personal opening line (`03.2`), as built:
   as AI-generated. The preview shows the actual
   sentence for the prospects it lists; every other prospect's sentence passes the same checks.
 
+From a website to a running campaign (`DISC-LAUNCH-P0-01.1/01.2`, owner request 2026-12-23), as built:
+
+- **A path over what exists, not a second engine.** `lib/launch/launch.ts` calls the same product understanding,
+  ideal customer, first search, suggestion approval, campaign and mailbox functions as the full pages. There is no
+  new table: `launchStage` works the step out from the offering's own rows, so it can be left and resumed.
+- **Pages:** the website field on `/discovery/offerings`, then `/discovery/offerings/start/<offering id>`.
+  Acquisition opens the first even with no offering (it used to open the Business page).
+- **The person still decides** the profile (unless AI approval mode is `auto`), the companies, the mailbox and
+  Start. Sending is the campaign's own preview, confirmation and activation, unchanged. The campaign it creates
+  takes every approved company, not only qualified ones, because the person has just picked them.
+- **Email addresses (01.2).** Companies found by web search arrive with none, so `readWebsiteContact` opens the
+  company's own home and contact pages (robots.txt respected, public hosts only, redirects re-checked) and keeps
+  only a shared mailbox on that site's domain, with its source page. Never a named person, never a guess.
+- **Runs only when asked.** The automatic steps start from `?go=1`, removed at once, so a reload shows Continue
+  instead of spending credits again.

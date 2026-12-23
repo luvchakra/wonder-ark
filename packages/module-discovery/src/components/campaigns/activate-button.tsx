@@ -22,7 +22,17 @@ import { SubmitButton } from "@cofounderai/core/ui/submit-button";
  * built by the server from the campaign's rows, so the dialog cannot promise something
  * the code does not do.
  */
-export function ActivateButton({ action, lines }: { action: () => Promise<AiActionState>; lines: string[] }) {
+export function ActivateButton({
+  action,
+  lines,
+  label = "Activate",
+  title = "Activate this campaign?",
+}: {
+  action: () => Promise<AiActionState>;
+  lines: string[];
+  label?: string;
+  title?: string;
+}) {
   const [state, formAction] = useActionState<AiActionState, FormData>(async () => action(), null);
   const [open, setOpen] = useState(false);
 
@@ -30,11 +40,11 @@ export function ActivateButton({ action, lines }: { action: () => Promise<AiActi
     <div className="flex flex-col items-start gap-2">
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogTrigger asChild>
-          <Button size="sm">Activate</Button>
+          <Button size="sm">{label}</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Activate this campaign?</AlertDialogTitle>
+            <AlertDialogTitle>{title}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <ul className="flex list-disc flex-col gap-1.5 pl-5 text-left text-sm text-muted-foreground">
                 {lines.map((line) => (
@@ -51,7 +61,7 @@ export function ActivateButton({ action, lines }: { action: () => Promise<AiActi
                 formAction(formData);
               }}
             >
-              <SubmitButton pendingText="Activating...">Activate</SubmitButton>
+              <SubmitButton pendingText="Starting...">{label}</SubmitButton>
             </form>
           </AlertDialogFooter>
         </AlertDialogContent>
