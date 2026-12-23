@@ -10,7 +10,7 @@ import { CONTACT_EMAIL, WEBSITE_URL } from "./legal";
  * Everything stated here is meant to be true of the product as built — the data-retention
  * wording follows ADR-9 (cancelling a module never deletes data), the security wording
  * follows the RLS/AES-256-GCM implementation, the service-provider list follows the
- * integrations that actually exist. Change the product, change this file; and bump
+ * integrations that actually exist, by type of service rather than by name. Change the product, change this file; and bump
  * LEGAL_LAST_UPDATED in lib/legal.ts whenever the wording here changes.
  */
 export type LegalSection = { id: string; title: string; body: string };
@@ -171,7 +171,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
 - **Business details:** your business name, address, contact details and registration details such as a GSTIN, and the team members you invite.
 - **Content you add:** the records, messages and files you and your team enter or upload — for example prospects, contacts, inventory, jobs, invoices, marketing content, investor records and data-room documents.
 - **Messages sent through the Service:** emails you send from ${BRAND_NAME} and the replies they receive, and — if you connect them — messages from channels such as WhatsApp, Instagram or Facebook.
-- **Payment details:** when you buy something, our payment provider (Razorpay) collects your card or bank details. We receive only the payment status, amount and reference numbers — never your full card number.
+- **Payment details:** when you buy something, our payment provider collects your card or bank details. We receive only the payment status, amount and reference numbers — never your full card number.
 - **AI provider keys:** if you connect your own AI provider API key, we store it encrypted.
 - **Technical information:** your IP address, browser and device type, and logs of requests and errors, which our hosting providers record so the Service can run securely.`,
   },
@@ -193,18 +193,18 @@ We do not sell personal data, we do not show advertising in the Service, and we 
   {
     id: "ai",
     title: "AI features",
-    body: `When you use an AI feature, the content that request needs (for example your product description, a prospect's company details or a draft) is sent to the AI provider that serves it — OpenAI, Anthropic or Google — to generate the result. If you connect your own API key, the request is made under your account with that provider and its terms apply. Some Discovery features search the public web for information about companies. AI results are stored in your account so you do not pay for the same request twice.`,
+    body: `When you use an AI feature, the content that request needs (for example your product description, a prospect's company details or a draft) is sent to the AI provider that serves it to generate the result. If you connect your own API key, the request is made under your account with that provider and its terms apply. Some Discovery features search the public web for information about companies. AI results are stored in your account so you do not pay for the same request twice.`,
   },
   {
     id: "sharing",
     title: "Who we share it with",
     body: `We share personal data only with service providers who help us run the Service, under contracts that require them to protect it and use it only for that purpose:
 
-- **Supabase** — database, authentication and file storage (hosted in Mumbai, India)
-- **Vercel** — application hosting and content delivery
-- **GoDaddy** — sending email
-- **Razorpay** — payment processing
-- **OpenAI, Anthropic and Google** — AI features, only when you use them
+- **Database and storage provider** — database, authentication and file storage (hosted in Mumbai, India)
+- **Hosting provider** — application hosting and content delivery
+- **Email provider** — sending email
+- **Payment provider** — payment processing
+- **AI providers** — AI features, only when you use them
 - **Google** — sign-in, only if you choose to sign in with Google
 - **Meta (WhatsApp, Instagram, Facebook)** — only if your business connects those channels
 
