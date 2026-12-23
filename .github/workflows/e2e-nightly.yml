@@ -138,7 +138,7 @@ jobs:
             apps/web/playwright-report/
             apps/web/test-results/
             apps/web/next.log
-          retention-days: 14
+          retention-days: 3
 
   # A scheduled run has nobody watching it: a failure, or a test that passed only on retry,
   # opens one issue (or comments on the one already open) with the run link.
