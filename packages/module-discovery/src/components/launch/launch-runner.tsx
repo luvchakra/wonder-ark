@@ -6,10 +6,10 @@ import { Check, Circle, Loader2 } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
 import { isAiProviderFailure } from "@cofounderai/core/ai-providers/is-provider-failure";
 import { AiErrorOptions } from "../errors/ai-error-options";
-import type { LaunchStage } from "../../lib/launch/stage";
 
-export type LaunchStep = { stage: LaunchStage; label: string };
-type StepResult = { more: boolean; stage: LaunchStage; error?: string };
+/** `stage` is one of the flow's own (LaunchStage or PeopleStage). */
+export type LaunchStep = { stage: string; label: string };
+type StepResult = { more: boolean; stage: string; error?: string };
 
 /**
  * DISC-LAUNCH-P0-01.1: runs the steps that need nobody, one short server call at a time, and
@@ -25,7 +25,7 @@ export function LaunchRunner({
   advance,
 }: {
   steps: LaunchStep[];
-  stage: LaunchStage;
+  stage: string;
   autoStart: boolean;
   /** This page's own address, without what started the run. */
   path: string;

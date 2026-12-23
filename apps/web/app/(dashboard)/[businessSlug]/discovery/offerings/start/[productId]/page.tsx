@@ -10,6 +10,7 @@ import { MailboxForm, TemplateList, activateLines } from "@cofounderai/module-di
 import { CampaignPreviewView } from "@cofounderai/module-discovery/components/campaigns/preview-parts";
 import { ConfirmProfile, LaunchSteps, approvedLine } from "@cofounderai/module-discovery/components/launch/launch-parts";
 import { LaunchRunner } from "@cofounderai/module-discovery/components/launch/launch-runner";
+import { SwitchBuyers } from "@cofounderai/module-discovery/components/launch/switch-buyers";
 import { SuggestionReviewList } from "@cofounderai/module-discovery/components/prospects/suggestion-review-list";
 import { getAiApprovalMode } from "@cofounderai/module-discovery/lib/ai-approval/queries";
 import { getCampaignResults } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
@@ -29,6 +30,7 @@ import {
   searchAgainAction,
   startCampaignAction,
 } from "../actions";
+import { switchBuyersAction } from "../people-actions";
 
 /**
  * DISC-LAUNCH-P0-01.1: from a website address to a running campaign.
@@ -63,10 +65,10 @@ export default async function StartPage({
   const state = await loadLaunch(productId);
   if (!state || state.product.business_id !== businessId) notFound();
   const offeringPath = `/${businessSlug}/discovery/offerings/${productId}`;
-  // Campaign emails go to companies; an offering sold only to consumers works on its own pages.
-  if (audienceTypeOf(state.product) === "consumer") redirect(offeringPath);
-
   const path = `/${businessSlug}/discovery/offerings/start/${productId}`;
+  // Campaign emails go to companies. Once its website is read, an offering sold to consumers
+  // goes on with people signing up (DISC-LAUNCH-P0-02.1).
+  if (audienceTypeOf(state.product) === "consumer" && state.product.product_profile) redirect(`${path}/people${query.go === "1" ? "?go=1" : ""}`);
   const choosing = state.stage === "choose" || (query.choose === "1" && (state.stage === "write" || state.stage === "start"));
   const stage = choosing ? "choose" : state.stage;
   // With "Approve automatically" the search follows without a stop.
@@ -114,18 +116,23 @@ export default async function StartPage({
       ) : null}
 
       {stage === "confirm" && state.product.product_profile && state.icp ? (
-        <ConfirmProfile
-          name={state.product.name}
-          website={state.product.website ?? "your website"}
-          profile={state.product.product_profile}
-          icp={state.icp}
-          action={confirmLaunchAction.bind(null, businessId, productId)}
-        />
+        <>
+          <ConfirmProfile
+            name={state.product.name}
+            website={state.product.website ?? "your website"}
+            profile={state.product.product_profile}
+            icp={state.icp}
+            action={confirmLaunchAction.bind(null, businessId, productId)}
+          />
+          {audienceTypeOf(state.product) === "business" ? (
+            <SwitchBuyers label="It sells to consumers instead" action={switchBuyersAction.bind(null, businessId, productId, "consumer")} />
+          ) : null}
+        </>
       ) : null}
 
       {stage === "choose" ? <Choose businessId={businessId} state={state} path={path} offeringPath={offeringPath} /> : null}
       {stage === "start" ? <Start businessId={businessId} state={state} path={path} offeringPath={offeringPath} query={query} /> : null}
-      {stage === "running" ? <Running state={state} offeringPath={offeringPath} /> : null}
+      {stage === "running" ? <Running state={state} path={path} offeringPath={offeringPath} /> : null}
     </main>
   );
 }
@@ -260,7 +267,7 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
   );
 }
 
-async function Running({ state, offeringPath }: { state: LaunchState; offeringPath: string }) {
+async function Running({ state, path, offeringPath }: { state: LaunchState; path: string; offeringPath: string }) {
   const { campaign } = state.campaign!;
   const results = await getCampaignResults(campaign.id);
   const counts = [
@@ -289,6 +296,11 @@ async function Running({ state, offeringPath }: { state: LaunchState; offeringPa
         <Link href={`${offeringPath}/campaigns/${campaign.id}`} className="text-sm font-medium text-primary hover:underline">
           {campaign.status === "active" ? "Pause or change it" : "Open the campaign"}
         </Link>
+        {audienceTypeOf(state.product) === "both" ? (
+          <Link href={`${path}/people`} className="text-sm font-medium text-primary hover:underline">
+            Reach consumers too
+          </Link>
+        ) : null}
       </div>
     </section>
   );

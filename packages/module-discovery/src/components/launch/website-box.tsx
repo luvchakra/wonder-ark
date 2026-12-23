@@ -14,7 +14,7 @@ export function WebsiteBox({ action, defaultWebsite }: { action: (state: AiActio
         <h1 id="website-box" className="text-xl font-semibold">
           Get customers from a website address
         </h1>
-        <p className="text-sm text-muted-foreground">We read the site, find companies likely to buy, and write the emails. Nothing is sent until you press Start.</p>
+        <p className="text-sm text-muted-foreground">We read the site, work out who buys, find where to reach them, and write the messages. Nothing is sent until you press Start.</p>
       </div>
       <form action={formAction} className="flex flex-col gap-2 sm:flex-row">
         <Input name="website" aria-label="Website address" placeholder="yourcompany.com" defaultValue={defaultWebsite} inputMode="url" autoComplete="url" autoCapitalize="none" required className="sm:flex-1" />

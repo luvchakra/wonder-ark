@@ -236,6 +236,10 @@ export default async function ProspectsPage({
             saveAction={saveSignupPageAction.bind(null, businessId, productId, workspace.id)}
             defaultConsent={defaultConsentText(business?.name ?? "this business")}
           />
+          {/* DISC-LAUNCH-P0-02.1: the posts and places that bring people to that page. */}
+          <Link href={`/${businessSlug}/discovery/offerings/start/${productId}/people`} className="self-start text-sm font-medium text-primary hover:underline">
+            Share it and see where people join from
+          </Link>
           <PeopleList leads={leads} basePath={`${basePath}/people`} />
         </div>
       ) : (

@@ -21,7 +21,7 @@ import { approveSuggestionsAndQueueEnrichment } from "../data-sources/approval";
 import { fillGeneralEmail } from "../data-sources/contacts";
 import { runQueuedEnrichmentNow } from "../data-sources/enrichment";
 import { runFirstSearch, type FirstSearchResult } from "../data-sources/first-search";
-import { audienceTypeOf } from "../icp/audience";
+import { audienceTypeOf, readIdealUser, suggestAudienceType, type AudienceType } from "../icp/audience";
 import { approveIcpProfile, updateIcpProfile } from "../icp/mutations";
 import { getIcpProfile } from "../icp/queries";
 import type { IcpProfile } from "../icp/types";
@@ -122,7 +122,8 @@ export async function loadLaunch(productId: string): Promise<LaunchState | null>
     approved,
     stage: launchStage({
       hasProfile: Boolean(product.product_profile),
-      icpStatus: icp?.status ?? null,
+      // A profile drafted for consumers says nothing about companies yet (DISC-LAUNCH-P0-02.1).
+      icpStatus: icp && !(icp.industries.length === 0 && (icp.status === "draft" || readIdealUser(icp.audience))) ? icp.status : null,
       approvedCompanies: approved.length,
       campaign: campaign ? { status: campaign.campaign.status, written, audience: audience?.enrol.length ?? 0 } : null,
     }),
@@ -144,10 +145,16 @@ export async function advanceLaunch(productId: string): Promise<AdvanceResult> {
   const { stage, product, workspace, icp, ...rest } = await loadToChange(productId);
   if (stage === "read") {
     await understandProduct(productId);
+    await suggestBuyers(productId);
     return { stage: "customer", more: true };
   }
+  // Sold to consumers: the rest of the way is `people.ts`, which the person confirms.
+  if (audienceTypeOf(product) === "consumer") {
+    if (!readIdealUser(icp?.audience)) await generateIcp(productId);
+    return { stage: "confirm", more: false };
+  }
   if (stage === "customer") {
-    await generateIcp(productId);
+    await generateIcp(productId, { force: icp?.status === "approved" });
     return { stage: "confirm", more: (await getAiApprovalMode(product.business_id)) === "auto" };
   }
   if (stage === "confirm" && icp && (await getAiApprovalMode(product.business_id)) === "auto") {
@@ -161,6 +168,32 @@ export async function advanceLaunch(productId: string): Promise<AdvanceResult> {
     return { stage: "start", more: false };
   }
   return { stage, more: false };
+}
+
+/** Until a person has said who buys it, an offering whose profile speaks only of consumers is
+ * worked as one. A plain word match, shown on the next screen with a way to change it. */
+async function suggestBuyers(productId: string): Promise<void> {
+  const product = await getProduct(productId);
+  if (!product || product.audience_confirmed_at || suggestAudienceType(product) !== "consumer") return;
+  const supabase = await createClient();
+  const { error } = await supabase.from("products").update({ audience_type: "consumer" }).eq("id", productId).is("audience_confirmed_at", null);
+  if (error) throw error;
+}
+
+/** "It sells to consumers instead" (or to companies): the person's own answer, which decides
+ * the rest of the flow. */
+export async function switchBuyers(productId: string, to: Exclude<AudienceType, "both">): Promise<void> {
+  const { icp } = await loadToChange(productId);
+  await setAudienceType(productId, to);
+  if (icp?.status !== "draft") return;
+  // The draft describes the other kind of buyer, so it is written again rather than shown.
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("icp_profiles")
+    .update(to === "consumer" ? { audience: null } : { industries: [] })
+    .eq("id", icp.id)
+    .eq("status", "draft");
+  if (error) throw error;
 }
 
 /** A draft campaign to the approved companies, then its three emails. Nothing is sent. */

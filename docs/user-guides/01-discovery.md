@@ -84,11 +84,40 @@ daily limit, and follow-ups to a company stop when it replies. The page shows ho
 companies, emails sent and replies there are. **Edit the emails** and **All options** open the
 full pages described below, where everything can be changed.
 
-The website field is for something you sell to companies. An offering sold only to consumers
-is worked from its own pages.
+If what you sell is for people rather than companies, press **It sells to consumers instead**
+under the Customer step (WonderArk often works this out from the site by itself), and carry on
+with the next section.
 
 If you reload while WonderArk is reading or writing, press **Continue**; it doesn't start
 again by itself, so AI credits aren't spent twice.
+
+## From a website to people signing up (selling to consumers)
+
+WonderArk never looks up or emails private people who haven't asked to hear from you. For
+something sold to consumers, it brings them to you. Start the same way: **Acquisition**, your
+website address, **Find customers**.
+
+1. **Customer.** Check who buys it (AI-generated), the name and line for your sign-up page, what
+   your customers follow, and where they are. Press **Looks right, open my sign-up page**: the
+   page is then open to anyone with its link.
+2. **Posts.** WonderArk writes a WhatsApp message, an Instagram caption and a Facebook group post
+   (AI-generated).
+3. **Share.** Press **Open in WhatsApp**, or **Copy and open Instagram** or **Facebook**, and
+   post it yourself: WonderArk never posts for you. **Edit** changes the text. Every post carries
+   its own link, so you see how many people joined from it.
+
+**Places your customers gather** goes further. If your business has a source that lists places, such as
+groups, newsletters, podcasts and creators, WonderArk looks for them; choose up to ten at a time and press
+**Write something for these**. You get a post for a community's members, a direct message to an
+owner on Instagram, Facebook or LinkedIn, or an email to its owner that you check and send. With
+no such source connected, **Find places your customers gather** says so.
+
+The top of the page counts the people who joined, how many in the last 7 days, and how many came
+through a friend: everyone who joins gets a confirmation email with their own link to pass on. If
+no mailbox can send that email, the page says **Needs setup**. To come back later, open the
+offering's **Prospects**, then **People**, then **Share it and see where people join from**.
+
+For an offering sold to both, **Reach consumers too** appears once its campaign has been started.
 
 ## Connecting an AI provider
 
