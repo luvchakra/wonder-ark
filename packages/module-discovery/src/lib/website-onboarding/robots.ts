@@ -1,3 +1,5 @@
+import { openPublicPage, type PageDeps } from "@cofounderai/core/ai/public-page";
+
 /**
  * DISC-OFFER-P0-09.2's own "Respect access/robots restrictions." A minimal, standards-
  * enough robots.txt reader -- no new dependency (CLAUDE.md dev principle #2): one
@@ -68,12 +70,20 @@ export function parseRobotsTxt(text: string, agentToken: string = AGENT_TOKEN): 
  * is how the most specific rule is chosen. */
 function matchLength(rule: string, path: string): number {
   const anchored = rule.endsWith("$");
-  const body = anchored ? rule.slice(0, -1) : rule;
-  const pattern = body
-    .split("*")
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${pattern}${anchored ? "$" : ""}`).test(path) ? rule.length : -1;
+  const parts = (anchored ? rule.slice(0, -1) : rule).split("*");
+  // Piece by piece, each at its earliest place: the rule is the website's, and as a regular
+  // expression a rule full of wildcards could hold the server for minutes.
+  const first = parts[0]!;
+  if (!path.startsWith(first)) return -1;
+  if (parts.length === 1) return anchored && path !== first ? -1 : rule.length;
+  let at = first.length;
+  const last = anchored ? parts.pop()! : "";
+  for (const part of parts.slice(1)) {
+    const found = path.indexOf(part, at);
+    if (found < 0) return -1;
+    at = found + part.length;
+  }
+  return anchored && (path.length - last.length < at || !path.endsWith(last)) ? -1 : rule.length;
 }
 
 /** RFC 9309: the matching rule with the longest path wins, and an Allow wins a tie. No
@@ -93,14 +103,15 @@ export function isPathAllowed(rules: RobotsRules, path: string): boolean {
  * robots.txt, and consistent with this feature's own bias (09.1) toward a direct fetch
  * failing open rather than blocking the whole run over a secondary concern.
  */
-export async function fetchRobotsRules(origin: string): Promise<RobotsRules> {
+export async function fetchRobotsRules(origin: string, deps: PageDeps = {}): Promise<RobotsRules> {
   try {
-    const response = await fetch(new URL("/robots.txt", origin).toString(), {
-      signal: AbortSignal.timeout(5000),
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; CofounderAI-Onboarding/1.0)" },
-    });
-    if (!response.ok) return { allow: [], disallow: [] };
-    return parseRobotsTxt(await response.text());
+    const page = await openPublicPage(
+      new URL("/robots.txt", origin).toString(),
+      { headers: { "User-Agent": "Mozilla/5.0 (compatible; CofounderAI-Onboarding/1.0)" }, timeoutMs: 5000 },
+      deps,
+    );
+    if (page.status < 200 || page.status > 299) return { allow: [], disallow: [] };
+    return parseRobotsTxt(page.text);
   } catch {
     return { allow: [], disallow: [] };
   }

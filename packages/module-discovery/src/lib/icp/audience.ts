@@ -27,8 +27,8 @@ export function hasIdealUser(audienceType: AudienceType): boolean {
   return audienceType !== "business";
 }
 
-const CONSUMER_WORDS = /\b(b2c|d2c|dtc|direct[- ]to[- ]consumers?|consumers?|individuals|households?|families|family|parents?|mothers?|fathers?|moms?|dads?|mums?|guardians?|grown-?ups|caregivers|child|children|kids|toddlers|teens?|teenagers|students|shoppers|home ?owners|patients|learners|people)\b/i;
-const BUSINESS_WORDS = /\b(b2b|businesses|companies|enterprises?|smbs?|smes?|teams|organi[sz]ations|agencies|firms|saas)\b/i;
+const CONSUMER_WORDS = /\b(b2c|d2c|dtc|direct[- ]to[- ]consumers?|consumers?|individuals|households?|families|parents|mothers|fathers|moms|dads|mums|guardians|grown-?ups|caregivers|children|kids|toddlers|teens|teenagers|students|shoppers|home ?owners|patients|learners|people)\b/i;
+const BUSINESS_WORDS = /\b(b2b|businesses|companies|enterprises?|smbs?|smes?|teams|organi[sz]ations|agencies|firms|hospitals|clinics|saas)\b/i;
 
 /**
  * DISC-CONS-P0-01.1: the answer to "Who buys this?" that the offering's own profile

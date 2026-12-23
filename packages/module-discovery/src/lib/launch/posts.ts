@@ -96,7 +96,7 @@ export async function writeLaunchPosts(input: { product: Product; workspaceId: s
   for (const platform of POST_PLATFORMS) {
     const title = `${POST_PLATFORM_LABEL[platform]} post: ${product.name}`.slice(0, 300);
     const body = posts[platform].trim();
-    const refused = refuseDraft({ subject: title, body });
+    const refused = refuseDraft({ subject: POST_PLATFORM_LABEL[platform], body }, product.name);
     if (refused) {
       refusal = refused;
       continue;

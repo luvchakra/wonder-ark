@@ -40,6 +40,19 @@ describe("writeLaunchPosts", () => {
     f.generate.mockResolvedValueOnce(answer({ whatsapp: "www.evil.test", instagram: "Hi [name]", facebook: "me@evil.test" }));
     await expect(writeLaunchPosts(input)).rejects.toThrow("Try again");
   });
+  it("spends nothing over the usage limit", async () => {
+    f.limit.mockRejectedValueOnce(new Error("Limit reached"));
+    await expect(writeLaunchPosts(input)).rejects.toThrow("Limit reached");
+    expect(f.generate).not.toHaveBeenCalled();
+  });
+  it("works for an offering named after its website, and refuses blank posts", async () => {
+    f.generate.mockResolvedValueOnce(answer({ whatsapp: "Try mealbox.com", instagram: "   ", facebook: "\n" }));
+    expect(await writeLaunchPosts({ ...input, product: { id: "p1", business_id: "b1", name: "mealbox.com", product_profile: {} } as never })).toBe(1);
+  });
+  it("reports a failed save instead of counting it", async () => {
+    f.create.mockRejectedValueOnce(new Error("Save failed"));
+    await expect(writeLaunchPosts(input)).rejects.toThrow("Save failed");
+  });
   it("records a provider failure and stores nothing", async () => {
     f.generate.mockRejectedValueOnce(new Error("Provider down"));
     await expect(writeLaunchPosts(input)).rejects.toThrow("Provider down");

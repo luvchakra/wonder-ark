@@ -328,10 +328,11 @@ export type AddCompanyOutcome =
 /** A company the person already has in mind, from its website: its name and mailbox are read
  * from the site, then it is researched (AI) so its page has a full profile. */
 export async function addCompanyByWebsite(productId: string, rawUrl: string): Promise<AddCompanyOutcome> {
-  const { workspace } = await loadToChange(productId);
+  const { workspace, product } = await loadToChange(productId);
   const website = normalizeWebsiteUrl(rawUrl);
   if (!website.ok) return { status: "refused", message: website.error };
   const host = hostOf(website.url)!;
+  if (product.website && host === hostOf(product.website)) return { status: "refused", message: "That is your own website. Enter the website of a company you want to sell to." };
   const duplicate = await findDuplicateProspect(workspace.id, { companyName: host, website: website.url });
   if (duplicate) return { status: "already_here", prospectId: duplicate.id, name: duplicate.company_name, hasEmail: true, researchError: null };
 

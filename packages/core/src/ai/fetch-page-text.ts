@@ -1,3 +1,6 @@
+import { decodeEntities, linksIn, wellFormedLine, withoutHiddenBlocks, withoutTags } from "./html-text";
+import { openPublicPage, type OpenedPage, type PageDeps } from "./public-page";
+
 /**
  * A plain server-side fetch of one page, with every link preserved as an inline
  * "label [absolute-url]" annotation. module-discovery/lib/ai/research-website.ts tries
@@ -18,58 +21,57 @@
  * runs; callers should word their own error message for that case, same as they already
  * do for the provider-tool path.
  */
-export async function fetchPageText(url: string): Promise<string> {
-  let response: Response;
+export async function fetchPageText(url: string, deps: PageDeps = {}): Promise<string> {
+  let page: OpenedPage;
   try {
-    response = await fetch(url, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    page = await openPublicPage(
+      url,
+      {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        },
+        timeoutMs: 15_000,
       },
-      redirect: "follow",
-      signal: AbortSignal.timeout(15000),
-    });
+      deps,
+    );
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error(`Direct fetch of ${url} failed (${detail}).`);
   }
 
-  if (!response.ok) {
-    throw new Error(`Direct fetch of ${url} returned HTTP ${response.status}.`);
+  if (page.status < 200 || page.status > 299) {
+    throw new Error(`Direct fetch of ${url} returned HTTP ${page.status}.`);
+  }
+  if (page.contentType && !/html|xml|text\/plain/i.test(page.contentType)) {
+    throw new Error(`Direct fetch of ${url} returned a file, not a web page.`);
   }
 
-  const html = await response.text();
-  const text = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    // Rewrites every anchor to "label [absolute-url]" *before* the generic tag-strip
-    // below discards it -- a plain-text dump with every href thrown away is useless for
-    // discover-products.ts's per-product page URLs (its whole point is finding each
-    // product's own link), which is exactly what stripping tags outright used to do.
-    // Resolved against `url` so a relative href (the overwhelmingly common case for an
-    // internal product link) still becomes a real, usable URL.
-    .replace(/<a\s+(?:[^>]*?\s)?href=["']([^"'#][^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi, (_match, href: string, inner: string) => {
-      if (/^(javascript|mailto|tel):/i.test(href)) return inner;
-      let absolute: string;
+  const html = withoutHiddenBlocks(page.text);
+  // Rewrites every anchor to "label [absolute-url]" *before* the tag-strip below discards
+  // it -- a plain-text dump with every href thrown away is useless for
+  // discover-products.ts's per-product page URLs (its whole point is finding each
+  // product's own link). Resolved against the page's address so a relative href (the
+  // overwhelmingly common case) still becomes a real, usable URL.
+  let marked = "";
+  let from = 0;
+  for (const link of linksIn(html)) {
+    marked += html.slice(from, link.start);
+    from = link.end;
+    let absolute: string | null = null;
+    if (!/^(javascript|mailto|tel):/i.test(link.href)) {
       try {
-        absolute = new URL(href, url).toString();
+        absolute = new URL(decodeEntities(link.href), page.url).toString();
       } catch {
-        return inner;
+        // Not an address: its label is kept as text.
       }
-      const label = inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      return label ? `${label} [${absolute}]` : ` ${absolute} `;
-    })
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&(?:quot|ldquo|rdquo);/gi, '"')
-    .replace(/&(?:lsquo|rsquo|apos);/gi, "'")
-    .replace(/&[mn]dash;/gi, "-")
-    .replace(/&#(\d{1,7});/g, (_match, code: string) => (Number(code) > 0 && Number(code) <= 0x10ffff ? String.fromCodePoint(Number(code)) : " "))
-    .replace(/&amp;/gi, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+    }
+    const label = withoutTags(link.label).replace(/\s+/g, " ").trim();
+    marked += absolute === null ? link.label : label ? `${label} [${absolute}]` : ` ${absolute} `;
+  }
+  marked += html.slice(from);
+  const text = wellFormedLine(decodeEntities(withoutTags(marked)));
 
   if (!text) {
     throw new Error(`Direct fetch of ${url} succeeded but the page had no extractable text (likely rendered by client-side JavaScript).`);
@@ -79,6 +81,6 @@ export async function fetchPageText(url: string): Promise<string> {
   // not every byte of it, and an unbounded page could otherwise blow past the model's
   // context window on a large/JS-bundle-heavy site. Raised from the original 20000 to
   // give the now-inline "[url]" annotations room without crowding out the surrounding
-  // product text that makes them identifiable.
-  return text.slice(0, 30000);
+  // product text that makes them identifiable. Tidied again: the cut can halve an emoji.
+  return wellFormedLine(text.slice(0, 30000));
 }

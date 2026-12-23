@@ -232,6 +232,11 @@ describe("where to write to", () => {
     expect(f.fill).toHaveBeenCalledTimes(1);
     expect(f.fill).toHaveBeenCalledWith(expect.objectContaining({ id: "c1" }), expect.objectContaining({ email: "info@c1.com", source: expect.objectContaining({ url: "https://c1.com/contact" }) }));
   });
+  it("refuses the person's own website as a company to sell to", async () => {
+    h.icp = icp({ status: "approved" });
+    for (const url of ["acme.com", "https://www.acme.com/about"]) expect(await addCompanyByWebsite("p1", url)).toMatchObject({ status: "refused", message: expect.stringMatching(/your own website/) });
+    expect(f.createProspect).not.toHaveBeenCalled();
+  });
   it("adds and researches a company from its website, and keeps it when research fails", async () => {
     h.contact = { mailbox: null, siteName: "Beta", reachable: true };
     f.research.mockRejectedValueOnce(new Error("No credits"));

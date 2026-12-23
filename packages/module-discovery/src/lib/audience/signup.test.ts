@@ -110,6 +110,38 @@ describe("submitSignup", () => {
     expect(db.calls).toEqual([]);
   });
 
+  it("keeps hostile answers as plain, capped text and adds no field of the visitor's", async () => {
+    const db = mockDb();
+    await submitSignup(TOKEN, input({
+      name: "Asha\u0000\r\nBcc: all@evil.test",
+      answer: (i: number) => (i === 0 ? "x".repeat(5_000) : "not asked"),
+      ref: { $ne: null },
+      utm: (key: string) => ({ utm_source: "<script>alert(1)</script>", utm_medium: ["a"], utm_campaign: "c".repeat(500), utm_admin: "1" })[key],
+      status: "interviewed", source: "import", consent_at: null,
+    }), db as never);
+    const row = inserted(db)!;
+    expect(row).toMatchObject({ name: "Asha Bcc: all@evil.test", source: "waitlist", referrer_lead_id: null, consent_text: PAGE.consent_text });
+    expect(row.status).toBeUndefined();
+    expect(row.answers).toEqual({ "Where do you live?": "x".repeat(1_000) });
+    expect(row.utm).toEqual({ source: "<script>alert(1)</script>", campaign: "c".repeat(100) });
+  });
+
+  it("refuses addresses that would reach someone else or break the email's headers", async () => {
+    const db = mockDb();
+    for (const email of ["a@x.com,b@y.com", "a@x.com\nBcc: b@y.com", "<a@x.com>", "a@x", "a@-x.com", "a@x..com", "a@@x.com", "a b@x.com", "@x.com", "", null, 5, ["a@x.com"], { toString: () => "a@x.com" }]) {
+      await expect(submitSignup(TOKEN, input({ email }), db as never), JSON.stringify(email)).resolves.toMatchObject({ status: "invalid" });
+    }
+    expect(db.calls).toEqual([]);
+  });
+
+  it("opens nothing for a token that isn't one", async () => {
+    const db = mockDb();
+    for (const token of ["", "../admin", "A".repeat(32), "a".repeat(31), "a".repeat(65), `${"a".repeat(32)}\n`, "a' or 1=1--"]) {
+      await expect(submitSignup(token, input(), db as never), token).resolves.toEqual({ status: "unavailable" });
+    }
+    expect(db.calls).toEqual([]);
+  });
+
   it("is rate limited per page and per address", async () => {
     let db = mockDb({ attempts: [false] });
     await expect(submitSignup(TOKEN, input(), db as never)).resolves.toEqual({ status: "rate_limited" });

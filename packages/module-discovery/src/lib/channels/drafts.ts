@@ -57,14 +57,21 @@ const ChannelDraftSchema = z.object({
 });
 
 const LINK_OR_ADDRESS = /(https?:\/\/|www\.|[\w.+-]+@[\w-]+\.[\w.]+)/i;
+/** A link written without its scheme: apps still make it one. Lower-case endings only, so a
+ * missing space after a full stop ("sorted.In") is not taken for one. */
+const BARE_LINK = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|in|org|net|io|co|ly|me|app|shop|store|link|biz|info|xyz|gg|gl|cc|site|online|dev|ai)\b(\/\S*)?/g;
+const PHONE = /\+\d{1,3}[\s-]?\d{4,}|\b\d{10,12}\b|\b\d{5}[\s-]\d{5}\b|\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/;
 
-/** Code's check on a draft before it is stored. Null when it may be kept. */
-export function refuseDraft(draft: { subject: string; body: string }): string | null {
+/** Code's check on a draft before it is stored. Null when it may be kept. `ownName`: what the
+ * offering is called, which may itself read like a link ("booking.com"). */
+export function refuseDraft(draft: { subject: string; body: string }, ownName = ""): string | null {
   if (!draft.subject.trim() || !draft.body.trim()) return "The draft came back empty.";
   if (LINK_OR_ADDRESS.test(draft.subject) || LINK_OR_ADDRESS.test(draft.body)) {
     return "The draft contained a link or an address, so it was not saved.";
   }
-  if (/[{[]{1,2}\s*\w+\s*[}\]]{1,2}/.test(draft.body)) return "The draft contained a placeholder, so it was not saved.";
+  const bare = [...draft.body.matchAll(BARE_LINK)].some(([link, path]) => path || !ownName.toLowerCase().includes(link.toLowerCase()));
+  if (bare || PHONE.test(draft.body)) return "The draft contained a link or a phone number, so it was not saved.";
+  if (/[{[]{1,2}[^{}[\]\n]{1,60}[}\]]{1,2}|<[a-z][a-z _-]{1,40}>/i.test(draft.body)) return "The draft contained a placeholder, so it was not saved.";
   return null;
 }
 
@@ -185,7 +192,7 @@ export async function generateChannelDraft(
     throw aiError;
   }
 
-  const refusal = refuseDraft(draft);
+  const refusal = refuseDraft(draft, product.name);
   if (refusal) return { status: "failed", message: refusal };
   const subject = draft.subject.trim();
   const body = variant === "dm" ? tidyDirectMessage(draft.body, platform === "linkedin" ? 0 : 2) : draft.body.trim();

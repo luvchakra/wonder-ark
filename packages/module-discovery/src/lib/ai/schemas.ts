@@ -4,7 +4,7 @@ import { OFFERING_TYPE_VALUES } from "../offerings/types";
 /**
  * Structured product understanding output (blueprint §12, §17). Every field must be
  * traceable to the source material the model was given -- see
- * prompts/product/understand_product_v1.ts for the anti-hallucination instructions.
+ * prompts/product/understand_product_v2.ts for the anti-hallucination instructions.
  */
 export const ProductProfileSchema = z.object({
   description: z

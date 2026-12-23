@@ -25,6 +25,16 @@ describe("signupCounts", () => {
   });
 });
 
+describe("signupCounts with odd rows", () => {
+  it("survives missing or unexpected marks, and counts none of them as a source", () => {
+    const row = (over: object) => ({ source: "waitlist", referrer_lead_id: null, utm: {}, created_at: "2026-12-22T00:00:00Z", ...over }) as never;
+    const counts = signupCounts([row({ utm: null }), row({ utm: { source: "" } }), row({ utm: { source: "__proto__" } }), row({ created_at: "not a date" })], new Date("2026-12-23T00:00:00Z"));
+    expect(counts).toMatchObject({ total: 4, lastWeek: 3 });
+    expect([...counts.bySource]).toEqual([["__proto__", 1]]);
+    expect(signupCounts([])).toMatchObject({ total: 0, throughFriends: 0, lastWeek: 0 });
+  });
+});
+
 describe("what is shared", () => {
   it("ends in the page's own link, marked with where it is shared", () => {
     expect(withLink("Join us ", trackedLink("https://x.test/p/w/abc", "place-1 2"))).toBe("Join us\n\nhttps://x.test/p/w/abc?utm_source=place-1%202");
