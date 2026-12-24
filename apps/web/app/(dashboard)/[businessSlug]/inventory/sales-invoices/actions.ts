@@ -24,16 +24,25 @@ async function invoicesPath(businessId: string) {
   return `${await businessPath(businessId)}/inventory/sales-invoices`;
 }
 
-export async function generateSalesInvoiceAction(businessId: string, salesOrderId: string): Promise<string> {
-  await requirePermission(businessId, "invoices.create");
-  const invoiceId = await generateSalesInvoice(salesOrderId);
+/** Returns the reason it was refused: a thrown message is hidden from the user in production. */
+export async function generateSalesInvoiceAction(
+  businessId: string,
+  salesOrderId: string,
+): Promise<{ error: string } | { invoiceId: string }> {
+  let invoiceId: string;
+  try {
+    await requirePermission(businessId, "invoices.create");
+    invoiceId = await generateSalesInvoice(salesOrderId);
+  } catch (error) {
+    return actionError(error, "Could not generate the invoice.");
+  }
   revalidatePath(await invoicesPath(businessId));
-  return invoiceId;
+  return { invoiceId };
 }
 
 type PaymentActionResult = { error: string } | { success: true };
 
-function paymentError(error: unknown, fallback: string): { error: string } {
+function actionError(error: unknown, fallback: string): { error: string } {
   const message = (error as { message?: unknown } | null)?.message;
   return { error: typeof message === "string" && message ? message : fallback };
 }
@@ -47,7 +56,7 @@ export async function recordInvoicePaymentAction(
     await requirePermission(businessId, "invoices.edit");
     await recordInvoicePayment(businessId, invoiceId, input);
   } catch (error) {
-    return paymentError(error, "Could not record the payment.");
+    return actionError(error, "Could not record the payment.");
   }
   revalidatePath(await invoicesPath(businessId));
   return { success: true };
@@ -63,7 +72,7 @@ export async function voidInvoicePaymentAction(
     await requirePermission(businessId, "payments.void");
     await voidSalesInvoicePayment(businessId, invoiceId, paymentId, reason);
   } catch (error) {
-    return paymentError(error, "Could not void the payment.");
+    return actionError(error, "Could not void the payment.");
   }
   revalidatePath(await invoicesPath(businessId));
   return { success: true };

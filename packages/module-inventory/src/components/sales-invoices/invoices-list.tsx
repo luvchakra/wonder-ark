@@ -63,7 +63,7 @@ export function InvoicesList({
   canEdit: boolean;
   canCancel: boolean;
   canVoidPayment: boolean;
-  generateAction: (salesOrderId: string) => Promise<string>;
+  generateAction: (salesOrderId: string) => Promise<{ error: string } | { invoiceId: string }>;
   recordPaymentAction: (invoiceId: string, input: RecordInvoicePaymentInput) => Promise<PaymentActionResult>;
   voidPaymentAction: (invoiceId: string, paymentId: string, reason: string) => Promise<PaymentActionResult>;
   fetchPayments: (invoiceId: string) => Promise<InvoicePayments>;
@@ -168,9 +168,10 @@ export function InvoicesList({
         <GenerateInvoiceModal
           eligibleSalesOrders={eligibleSalesOrders}
           onGenerate={async (soId) => {
-            const invoiceId = await generateAction(soId);
+            const result = await generateAction(soId);
+            if ("error" in result) throw new Error(result.error);
             setGenerateOpen(false);
-            const invoice = invoices.find((i) => i.id === invoiceId);
+            const invoice = invoices.find((i) => i.id === result.invoiceId);
             if (invoice) await openDetail(invoice);
           }}
           onClose={() => setGenerateOpen(false)}

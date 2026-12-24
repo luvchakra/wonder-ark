@@ -372,6 +372,14 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Day to day",
+    question: "How do I change an invoice I've already sent?",
+    answer:
+      "You can't edit a Service invoice once it's issued. Choose More, then Void, then go back to the job and click Invoice: you get a new draft with the same charges to correct and issue. If a payment was recorded on the old invoice, void the payment first and record it again on the new one. The void adds a credit note and, if you use Finance, reverses the sale in the ledger.",
+    guideSlug: "service-fsm",
+    sectionId: "correcting-an-issued-invoice",
+  },
+  {
+    category: "Day to day",
     question: "How do I print a GST invoice or save it as a PDF?",
     answer:
       "On a Service invoice choose More, then View and print. On an Inventory sales invoice choose Print or email. Print or save as PDF opens your browser's print window. Details you haven't recorded yet, such as your GSTIN, an address or an HSN/SAC code, are listed above the invoice for you to add; your customer never sees that list.",

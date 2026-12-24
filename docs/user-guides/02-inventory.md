@@ -53,7 +53,8 @@ or charged as IGST.
   isn't enough); shipping takes it out of stock and releases the reservation. You can cancel
   until the order ships. Confirming and shipping are separate permissions.
 - **Sales Invoices** — **New invoice**, pick a confirmed or shipped order, then **Generate
-  invoice**. Open an invoice to see its lines, totals and what is **Still owed**. When the
+  invoice**. If the order charges GST, your state and the customer's must be filled in first; an
+  order saved without them gets its GST now. Open an invoice to see its lines, totals and what is **Still owed**. When the
   customer pays, click **Record payment** (needs the invoice-edit permission) and enter the
   amount, date and method; part payments are fine. The invoice becomes Partially paid or
   Paid by itself, and Finance's **Receivables** drops the same amount. A payment entered
