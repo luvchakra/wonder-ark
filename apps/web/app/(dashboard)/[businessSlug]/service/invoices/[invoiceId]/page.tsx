@@ -17,8 +17,6 @@ import {
   deleteInvoiceChargeLineAction,
   generateInvoiceEinvoiceAction,
   generateInvoiceEwayBillAction,
-  markInvoicePaidAction,
-  markInvoiceUnpaidAction,
   recordInvoicePaymentAction,
   reorderInvoiceChargeLinesAction,
   sendInvoiceAction,
@@ -69,8 +67,6 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         reorderAction={reorderInvoiceChargeLinesAction.bind(null, businessId, invoiceId)}
         sendAction={sendInvoiceAction.bind(null, businessId, invoiceId)}
         recordPaymentAction={recordInvoicePaymentAction.bind(null, businessId, invoiceId)}
-        markPaidAction={markInvoicePaidAction.bind(null, businessId, invoiceId)}
-        markUnpaidAction={markInvoiceUnpaidAction.bind(null, businessId, invoiceId)}
         voidAction={voidInvoiceAction.bind(null, businessId, invoiceId)}
         canVoidPayment={canVoidPayment}
         voidPaymentAction={voidInvoicePaymentAction.bind(null, businessId, invoiceId)}
