@@ -90,8 +90,9 @@ export function selectAffected(changedFiles, dbScripts = allDbTestScripts(), { e
       for (const script of dbScripts) {
         if (areas.some((area) => script.startsWith(`test-${area}-`))) db.add(script);
       }
-      // Every migration can add a view; this one checks they are all security_invoker.
-      for (const script of dbScripts) if (script.startsWith("test-views-")) db.add(script);
+      // Every migration can add a view or a function; these check that each view is
+      // security_invoker and that each function refuses another customer's data.
+      for (const script of dbScripts) if (/^test-(views|function)-/.test(script)) db.add(script);
       // ... and every migration changes what the live database is compared with.
       if (dbScripts.includes("test-platform-schema-manifest.mjs")) db.add("test-platform-schema-manifest.mjs");
       continue;
