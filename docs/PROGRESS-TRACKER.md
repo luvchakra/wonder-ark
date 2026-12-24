@@ -268,7 +268,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 |---|---|---|---|
 | `PLATFORM-P0-09.1` | Internal AI Provider Registry | ✅ Done | `apps/web/app/platform/(protected)/ai-providers/actions.ts` +10 |
 | `PLATFORM-P0-09.2` | Secure API Key Storage | ✅ Done | `apps/web/app/platform/(protected)/ai-providers/actions.ts` +11 |
-| `PLATFORM-P0-09.3` | Provider Routing | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/page.tsx` +11 |
+| `PLATFORM-P0-09.3` | Provider Routing | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/page.tsx` +12 |
 | `PLATFORM-P0-09.4` | AI Feature Policies | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/actions.ts` +8 |
 | `PLATFORM-P0-09.5` | AI Usage | ✅ Done | `apps/web/app/platform/(protected)/ai-usage/page.tsx` +2 |
 
@@ -279,7 +279,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P0-10.1` | Platform AI Budget | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/page.tsx` +8 |
 | `PLATFORM-P0-10.2` | AI Circuit Breaker | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/page.tsx` +3 |
 | `PLATFORM-P0-10.3` | Provider Failure Fallback | ✅ Done | `supabase/migrations/20260912400000_platform_email_provider.sql` |
-| `PLATFORM-P0-10.4` | AI Feature Kill Switch | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/actions.ts` +13 |
+| `PLATFORM-P0-10.4` | AI Feature Kill Switch | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/actions.ts` +14 |
 
 ### Global Email / Notification Configuration
 
@@ -422,7 +422,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
-| `PLATFORM-P0-18.1` | MFA Required for SUPERADMIN | ✅ Done | `apps/web/app/platform/(protected)/layout.tsx` +3 |
+| `PLATFORM-P0-18.1` | MFA Required for SUPERADMIN | ✅ Done | `apps/web/app/platform/(protected)/layout.tsx` +4 |
 | `PLATFORM-P0-18.2` | Reauthentication for High-Risk Actions | ✅ Done | `apps/web/app/platform/impact-banner.tsx` +1 |
 | `PLATFORM-P0-18.3` | Least Privilege | ✅ Done | `packages/core/src/rbac/platform-admin.ts` |
 | `PLATFORM-P0-18.4` | Destructive Action Protection | ✅ Done | `apps/web/app/platform/impact-banner.tsx` +2 |
@@ -491,7 +491,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-15.1` | Live Database Matches the Code | ✅ Done | `apps/web/e2e/multi-user/background-work.spec.ts` +8 |
 | `PLATFORM-P1-16.1` | Launch Lean | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/crm/dashboard/page.tsx` +30 |
 | `PLATFORM-P1-17.1` | Website claims match the app | ✅ Done | `apps/web/components/marketing/claims.test.ts` +2 |
-| `PLATFORM-P1-18.1` | The portal is tested as its admin uses it | ✅ Done | `packages/core/src/admin/platform-audit-log.test.ts` |
+| `PLATFORM-P1-18.1` | The portal is tested as its admin uses it | ✅ Done | `apps/web/e2e/platform.setup.ts` +1 |
 
 ## Discovery — offering-centric upgrade
 
@@ -1157,9 +1157,9 @@ Source: [`docs/plan/14-SUBSCRIPTION-BILLING-BACKLOG.md`](./plan/14-SUBSCRIPTION-
 
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
-| `BILL-01` | Inspect existing plans, licenses, payments, platform schema and background jobs | ✅ Done | `packages/core/src/licensing/event-handlers.test.ts` +4 |
-| `BILL-02` | Create provider abstraction | ✅ Done | `packages/core/src/billing/providers/http.ts` +1 |
-| `BILL-03` | Create platform billing tables/migrations | ✅ Done | `supabase/migrations/20260926130000_platform_billing.sql` |
+| `BILL-01` | Inspect existing plans, licenses, payments, platform schema and background jobs | ✅ Done | `apps/web/e2e/platform/billing.spec.ts` +5 |
+| `BILL-02` | Create provider abstraction | ✅ Done | `apps/web/e2e/platform/billing.spec.ts` +2 |
+| `BILL-03` | Create platform billing tables/migrations | ✅ Done | `apps/web/e2e/platform/billing.spec.ts` +1 |
 | `BILL-04` | Create Razorpay adapter | ✅ Done | `packages/core/src/billing/providers/razorpay.test.ts` +1 |
 | `BILL-05` | Create Stripe adapter | ✅ Done | `packages/core/src/billing/providers/stripe.test.ts` +1 |
 | `BILL-06` | Create provider configuration | ✅ Done | `packages/core/src/admin/config-history.test.ts` +7 |
@@ -1182,13 +1182,13 @@ Source: [`docs/plan/14-SUBSCRIPTION-BILLING-BACKLOG.md`](./plan/14-SUBSCRIPTION-
 | `BILL-23` | Downgrade | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/actions.ts` +2 |
 | `BILL-24` | Cancellation | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/actions.ts` +2 |
 | `BILL-25` | Failed payment recovery | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/billing-ui.tsx` +1 |
-| `BILL-26` | Billing Overview | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +7 |
-| `BILL-27` | Subscriptions | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +6 |
-| `BILL-28` | Payments | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +6 |
-| `BILL-29` | Providers | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +9 |
-| `BILL-30` | Billing Events | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +6 |
-| `BILL-31` | Plan provider mappings | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +6 |
-| `BILL-32` | Subscription reconciliation | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +11 |
+| `BILL-26` | Billing Overview | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +8 |
+| `BILL-27` | Subscriptions | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +7 |
+| `BILL-28` | Payments | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +7 |
+| `BILL-29` | Providers | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +10 |
+| `BILL-30` | Billing Events | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +7 |
+| `BILL-31` | Plan provider mappings | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +7 |
+| `BILL-32` | Subscription reconciliation | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +12 |
 | `BILL-33` | Audit | ✅ Done | `packages/core/src/billing/observability.ts` |
 | `BILL-34` | Notifications | ✅ Done | `apps/web/app/(dashboard)/layout.tsx` +4 |
 | `BILL-35` | Email templates | ✅ Done | `packages/core/src/billing/event-handlers.test.ts` +3 |
