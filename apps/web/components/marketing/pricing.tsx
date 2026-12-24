@@ -51,7 +51,8 @@ export function Pricing() {
               Pricing
             </h2>
             <p className="mt-4 text-landing-muted">
-              Pay for the modules you run, not a bundle you don&apos;t need.{" "}
+              Pay for the modules you run, not a bundle you don&apos;t need. Online payment
+              isn&apos;t open yet, so every module is free to turn on for now.{" "}
               <Link href="/pricing" className="font-medium text-landing-accent underline-offset-4 hover:underline">
                 See plan prices and AI usage
               </Link>

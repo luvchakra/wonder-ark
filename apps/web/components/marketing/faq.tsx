@@ -1,6 +1,8 @@
 import { BRAND_NAME } from "@cofounderai/core/lib/brand";
 import { FadeIn } from "./fade-in";
 
+// PLATFORM-P1-17.1: the payment and AI-sending answers describe what the app does today.
+// When online payment is switched on, update them here, in pricing.tsx, trust.tsx and /pricing.
 const FAQS: [string, string][] = [
   [
     `What exactly is ${BRAND_NAME}?`,
@@ -19,8 +21,8 @@ const FAQS: [string, string][] = [
     "Nothing is deleted. You get 30 days of read-only access to that module's data, then access is paused (not erased) until you reactivate -- reactivating restores everything.",
   ],
   [
-    "Is Discovery's AI going to send messages on its own?",
-    "No. Discovery's AI researches accounts, scores them, and drafts outreach -- you review and approve before anything is sent.",
+    "Does the AI send messages on its own?",
+    "Not unless you turn that on. AI drafts, and each message waits for you to send it; a campaign's emails go out on its schedule once you start it. Two \"Send automatically\" settings, both off to begin with, change this: in Discovery, the first email to each prospect goes out as soon as it's written, up to your mailbox's daily limit; in CRM, AI answers simple WhatsApp questions from your business details and products.",
   ],
   [
     "Can I use my own AI provider?",
@@ -36,7 +38,7 @@ const FAQS: [string, string][] = [
   ],
   [
     "How do I pay?",
-    "Choose a plan inside the app and pay securely by card or UPI through our payment partners. You can change plans, see every payment and cancel from the Billing page -- we never store card details.",
+    "You don't need to yet. Online payment isn't open, so you can turn on every module at no charge for now, with no card needed. If you'd like to talk about a paid plan, email us from the Pricing page.",
   ],
   [
     "Is my business's data isolated from other businesses?",

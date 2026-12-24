@@ -42,7 +42,7 @@ function loadCheckoutScript(): Promise<void> {
  * pick up the new state. The webhook route is the actual source of truth if this tab
  * closes mid-flow; this path is just for immediate feedback.
  */
-export function BuyCredits({ plans, accountName }: { plans: CreditPlan[]; accountName: string }) {
+export function BuyCredits({ plans, accountName, available }: { plans: CreditPlan[]; accountName: string; available: boolean }) {
   const router = useRouter();
   const [pendingPlan, setPendingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +100,11 @@ export function BuyCredits({ plans, accountName }: { plans: CreditPlan[]; accoun
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setPendingPlan(null);
     }
+  }
+
+  // PLATFORM-P1-17.1: without payment keys a Buy button can only fail, so say so instead.
+  if (!available) {
+    return <p className="text-sm text-muted-foreground">Credit packs can&apos;t be bought yet, because online payment isn&apos;t open.</p>;
   }
 
   return (

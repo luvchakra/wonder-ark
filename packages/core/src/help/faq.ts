@@ -142,7 +142,7 @@ export const FAQ: FaqEntry[] = [
     category: "Billing & AI",
     question: "How do I change or cancel my plan?",
     answer:
-      "Open your business's Billing page. Change plan (Upgrade plan on a free plan) takes you through choosing a plan, reviewing it and paying securely; Cancel subscription keeps full access until the end of the paid period, then the modules become read-only for 30 days. Your data is never deleted.",
+      "Online payment isn't open yet, so there is no paid plan to buy or cancel: an owner or admin can turn on any module at no charge. Once it opens, use your business's Billing page. Change plan (Upgrade plan on a free plan) takes you through choosing a plan, reviewing it and paying securely; Cancel subscription keeps full access until the end of the paid period, then the modules become read-only for 30 days. Your data is never deleted.",
     guideSlug: "getting-started",
     sectionId: "plans-billing-and-ai-credits",
   },
@@ -150,7 +150,7 @@ export const FAQ: FaqEntry[] = [
     category: "Billing & AI",
     question: "What happens when I use up the free AI allowance, and how do I buy more?",
     answer:
-      "Each offering has a monthly allowance of 200 AI runs or $20 of AI cost, whichever comes first. When it is used up, credits you have bought are spent automatically, one run at a time; with none left, AI features pause until next month. To buy more, open avatar menu → Billing and choose a credit pack — Starter, Growth or Scale. Credits are shared by every business and offering on your account. If you connect your own provider key there is no cap from WonderArk.",
+      "Each offering has a monthly allowance of 200 AI runs or $20 of AI cost, whichever comes first. When it is used up, credits you have bought are spent automatically, one run at a time; with none left, AI features pause until next month. Online payment isn't open yet, so credit packs can't be bought for now; once it is, they are under avatar menu → Billing (Starter, Growth or Scale). Credits are shared by every business and offering on your account. If you connect your own provider key there is no cap from WonderArk.",
     guideSlug: "getting-started",
     sectionId: "plans-billing-and-ai-credits",
   },
@@ -158,7 +158,7 @@ export const FAQ: FaqEntry[] = [
     category: "Billing & AI",
     question: "My payment didn't go through. Was I charged?",
     answer:
-      "No. A checkout that is cancelled or fails changes nothing: you stay on your current plan and the page says \"Checkout cancelled\" or \"Payment didn't go through\", with a Try again button. If your plan renewal is what failed, the Billing page shows a \"Payment needs attention\" banner and Update payment method. Your subscription only shows as active once the payment is confirmed.",
+      "No. Online payment isn't open yet, so nobody is charged today. Once it is, a checkout that is cancelled or fails changes nothing: you stay on your current plan and the page says \"Checkout cancelled\" or \"Payment didn't go through\", with a Try again button. If your plan renewal is what failed, the Billing page shows a \"Payment needs attention\" banner and Update payment method. Your subscription only shows as active once the payment is confirmed.",
     guideSlug: "getting-started",
     sectionId: "plans-billing-and-ai-credits",
   },
@@ -230,7 +230,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "Why did Run AI Discovery stop and leave my ICP as a draft?",
     answer:
-      "Your business's AI approvals setting is Review each step (the default), so the AI's own results wait for you: approve the ICP on the offering's Ideal customer page (under Setup), add the accounts it found under Find, in To review, then click Resume AI Discovery. An owner or admin can switch to Approve automatically on the Business page under AI approvals. Nothing is sent to anyone in either mode.",
+      "Your business's AI approvals setting is Review each step (the default), so the AI's own results wait for you: approve the ICP on the offering's Ideal customer page (under Setup), add the accounts it found under Find, in To review, then click Resume AI Discovery. An owner or admin can switch to Approve automatically on the Business page under AI approvals. Neither mode sends anything to anyone; that is a separate setting, Send automatically, which is off unless you turn it on.",
     guideSlug: "discovery",
     sectionId: "ai-approvals",
   },
@@ -398,7 +398,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "Can WonderArk reply to customers automatically?",
     answer:
-      "Only with one fixed acknowledgement, and only if you turn it on: set Instant reply to \"Instant acknowledgment, then human\" (CRM → WhatsApp for WhatsApp, CRM → Channels for Instagram and Messenger). The first message from a contact in 24 hours gets your acknowledgement text; a person still answers. AI never sends anything on its own.",
+      "Only if you turn it on. For one fixed acknowledgement, set Instant reply to \"Instant acknowledgment, then human\" (CRM → WhatsApp for WhatsApp, CRM → Channels for Instagram and Messenger). The first message from a contact in 24 hours gets your acknowledgement text; a person still answers. On WhatsApp, AI can also answer simple questions by itself, but only if you turn on CRM → WhatsApp → AI replies → Send automatically.",
     guideSlug: "crm",
     sectionId: "instant-acknowledgement",
   },
