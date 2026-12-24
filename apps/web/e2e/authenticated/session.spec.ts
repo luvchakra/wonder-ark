@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAppCrash } from "../support/assertions";
-import { loadTenants } from "../support/tenants";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadTenants, userClient } from "../support/tenants";
 
 /**
  * The other half of the auth contract, which the unauthenticated specs can't reach: what
@@ -43,10 +44,10 @@ test.describe("Signed-in session", () => {
   });
 
   test("logging out returns to the login page and re-protects the dashboard", async ({ page: sharedPage, browser }) => {
-    // Logout is a global sign-out (every session of that user). With the shared test account
-    // it revoked the session every other spec was using mid-run (E2E-DEF-011), so a
-    // self-provisioned run signs out a dedicated identity in its own context instead.
+    // Logout ends the session the shared test account's other specs use, so a self-provisioned
+    // run signs out a dedicated identity in its own context, with a second device to check.
     let page = sharedPage;
+    let otherDevice: SupabaseClient | null = null;
     if (process.env.E2E_SELF_PROVISION === "1") {
       const t = loadTenants();
       const context = await browser.newContext({ viewport: sharedPage.viewportSize(), storageState: { cookies: [], origins: [] } });
@@ -56,6 +57,7 @@ test.describe("Signed-in session", () => {
       await page.getByLabel("Password", { exact: true }).fill(t.password);
       await page.getByRole("button", { name: "Log In" }).click();
       await page.waitForURL(/\/dashboard/, { timeout: 30_000 });
+      otherDevice = (await userClient(t.users.logoutA.email, t.password)).client;
     }
     await page.goto("/dashboard");
 
@@ -71,5 +73,8 @@ test.describe("Signed-in session", () => {
     // The session is really gone, not just navigated away from.
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login$/);
+
+    // Logging out here leaves the person's other devices signed in (E2E-DEF-011).
+    if (otherDevice) expect((await otherDevice.auth.refreshSession()).error).toBeNull();
   });
 });

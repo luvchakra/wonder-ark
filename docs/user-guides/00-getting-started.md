@@ -364,6 +364,8 @@ connect@wonderapps.biz from the address on your account; the Profile page and
 the Privacy Policy ("your rights") say the same.
 
 The avatar menu also has **Get Help** (these guides — signed-in only) and **Log Out**.
+**Log Out** signs you out of this browser only; your other devices stay signed
+in. Resetting your password signs out all your other devices.
 
 **Avatar menu → Appearance** switches between **Light**, **Dark** and
 **System** (follows your device). The choice is saved on the device you set

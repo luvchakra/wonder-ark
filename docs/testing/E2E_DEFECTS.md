@@ -160,8 +160,8 @@ bounded, the entry says why.
   the generic error boundary instead of "your session ended -- please sign in again"
   (CLAUDE.md rule 5). Recommendation: check `auth.getUser()` at the start of mutating server
   actions (as E2E-DEF-003 did for two routes) and redirect to `/login`.
-- **Product decision for the owner:** logging out of one browser logs the user out of
-  *every* device (global scope). If that isn't intended, use `signOut({ scope: "local" })`.
+- **Log Out now ends only this browser's session** (`signOut({ scope: "local" })`). It used
+  to log the user out of *every* device. A password reset still ends the others.
 
 ### E2E-DEF-012 -- concurrent first visit to CRM Opportunities crashed (P2)
 - **Steps:** a business that has never opened CRM Opportunities; open
