@@ -49,6 +49,8 @@ describe("platform page data is refused to a non-superadmin before anything is r
  * it does not need to.
  */
 const UNCHECKED: Record<string, string> = {
+  "crash-alerts.ts:reportCrash": "write-only: the server's own error hook, and /api/crash-report after its sign-in check",
+  "crash-alerts.ts:crashesStillOpen": "the ops-alerts cron, behind CRON_SECRET",
   "demo-seed-tracking.ts:createSeedBatch": "called by the demo-data actions after requireBusinessAdmin()",
   "demo-seed-tracking.ts:trackSeedRecords": "called by the demo-data actions after requireBusinessAdmin()",
   "demo-seed-tracking.ts:finalizeSeedBatch": "called by the demo-data actions after requireBusinessAdmin()",

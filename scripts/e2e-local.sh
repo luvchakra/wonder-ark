@@ -49,5 +49,5 @@ for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/login && br
 curl -sf -o /dev/null http://localhost:3100/login || { echo "The app did not start:"; tail -50 apps/web/next.log; exit 1; }
 
 cd apps/web
-E2E_ALLOW_FIXTURES=1 E2E_SELF_PROVISION=1 E2E_TEST_BUSINESS_SLUG=acme-home-security-qa PLAYWRIGHT_BASE_URL=http://localhost:3100 \
+E2E_SPECS="$*" E2E_ALLOW_FIXTURES=1 E2E_SELF_PROVISION=1 E2E_TEST_BUSINESS_SLUG=acme-home-security-qa PLAYWRIGHT_BASE_URL=http://localhost:3100 \
   npx playwright test "$@"

@@ -8,6 +8,7 @@ import {
   type QueueRow,
   type WindowCount,
 } from "@cofounderai/core/admin/platform-health";
+import { CRASH_EMAILS_PER_DAY, CRASH_QUIET_DAYS } from "@cofounderai/core/admin/crash-alerts";
 import { listOpsAlerts, type OpsAlertRow } from "@cofounderai/core/admin/platform-ops-alerts";
 import { readReleaseInfo, type ReleaseInfo } from "@cofounderai/core/admin/platform-release";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -21,7 +22,7 @@ import { EmptyState, Panel, formatWhen } from "../billing/billing-ui";
  * PLATFORM-P1-08.1 (Platform Version, §30) in the Release panel. Read-only: every
  * figure comes from packages/core/src/admin/platform-health.ts, read live on each visit,
  * and anything the platform doesn't record says so instead of showing a number. Alerts come
- * from platform.ops_alerts, written by the daily /api/cron/ops-alerts run.
+ * from platform.ops_alerts, written by the daily /api/cron/ops-alerts run and, for crashes, as they happen (HUB-03).
  */
 
 const STATUS: Record<ComponentStatus, { label: string; variant: "success" | "warning" | "destructive" | "secondary" | "outline" }> = {
@@ -159,7 +160,7 @@ export default async function SystemHealthPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">System Health</h1>
         <p className="text-sm text-zinc-400">
-          Checked {formatWhen(snapshot.checkedAt)}. Alerts are checked daily at 06:30 UTC and emailed to platform admins when they open.
+          Checked {formatWhen(snapshot.checkedAt)}. Alerts are checked daily at 06:30 UTC and emailed to platform admins when they open. Crashes are emailed as they happen.
         </p>
       </div>
 
@@ -298,6 +299,11 @@ export default async function SystemHealthPage() {
         <CollapsibleContent className="pt-2 text-xs text-zinc-400">
           <ul className="list-disc space-y-1 pl-5">
             <li>Database unreachable (critical).</li>
+            <li>
+              A page or action crashing on the server (critical), or a page crashing in a signed-in person&apos;s browser (warning). One email per
+              crash, closed after {CRASH_QUIET_DAYS} days without it, and at most {CRASH_EMAILS_PER_DAY.server} server and{" "}
+              {CRASH_EMAILS_PER_DAY.browser} browser crash emails a day.
+            </li>
             <li>The live database doesn&apos;t match the code: a migration wasn&apos;t applied (critical).</li>
             <li>A domain event waiting more than {ALERT_THRESHOLDS.domainEventOverdueHours}h: the daily drain isn&apos;t running (critical).</li>
             <li>Any billing webhook dead-lettered, or a provider webhook rejected in 24h (critical).</li>

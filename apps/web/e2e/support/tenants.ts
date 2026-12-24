@@ -20,6 +20,7 @@ import { LAUNCH_FEATURES } from "@cofounderai/core/lib/launch-features";
  *     ownerB      owner
  *   outsider    signed up, belongs to no business at all
  *   logoutA     viewer in A, used only by the logout test
+ *   platformAdmin  a platform administrator (platform.admins row); member of none of these
  *
  * Users are created with the service-role admin API (email pre-confirmed -- no mail is
  * sent); businesses, memberships and tenant B's records are created through each user's
@@ -35,7 +36,7 @@ export const QA_PREFIX = "e2e-qa";
 const EMAIL_DOMAIN = "e2e.wonderark.test";
 export const STATE_FILE = "playwright/.auth/tenants.json";
 
-export type QaUserKey = "ownerA" | "adminA" | "viewerA" | "invMgrA" | "ownerB" | "outsider" | "logoutA";
+export type QaUserKey = "ownerA" | "adminA" | "viewerA" | "invMgrA" | "ownerB" | "outsider" | "logoutA" | "platformAdmin";
 export type QaBusinessKey = "A" | "A2" | "B";
 
 export type QaTenants = {
@@ -159,9 +160,14 @@ export async function seedTenants(): Promise<QaTenants> {
   if (flagsError) throw new Error(`Launch features could not be switched on: ${flagsError.message}`);
 
   const password = `Qa-${randomBytes(12).toString("hex")}!`;
-  const keys: QaUserKey[] = ["ownerA", "adminA", "viewerA", "invMgrA", "ownerB", "outsider", "logoutA"];
+  const keys: QaUserKey[] = ["ownerA", "adminA", "viewerA", "invMgrA", "ownerB", "outsider", "logoutA", "platformAdmin"];
   const users = {} as QaTenants["users"];
   for (const key of keys) users[key] = await createQaUser(key, password);
+
+  // PLATFORM-P0-01: the portal's admins are rows only the service role may write
+  // (security/rbac-licensing.spec.ts asserts nobody can add themselves). This one exists in
+  // the throwaway database and goes with its user.
+  must(await adminClient("platform").from("admins").insert({ user_id: users.platformAdmin.id }).select("id").single(), "platform admin");
 
   const { client: a } = await userClient(users.ownerA.email, password);
   const { client: b } = await userClient(users.ownerB.email, password);

@@ -87,6 +87,25 @@ async function main() {
       psql(asService(`select platform.mark_ops_alert_notified('${id}', 'Email isn''t configured.')`));
       assertEqual(psql(asService(`select notify_error from platform.ops_alerts where id = '${id}'`)), "Email isn't configured.", "error recorded");
 
+      console.log("Verifying crash episodes (HUB-03, crash-alerts.ts writes them directly)...");
+      const crashKey = "crash.server.0123456789abcdef";
+      const crashInsert = asService(
+        `insert into platform.ops_alerts (alert_key, severity, message, details) values ('${crashKey}', 'critical', 'Crashed', '{"lastAt":"2026-12-24T09:00:00.000Z"}')`,
+      );
+      psql(crashInsert);
+      assertThrows(() => psql(crashInsert), "a crash has one open episode at a time");
+      const crashAlert = { key: crashKey, severity: "critical", message: "Crashed", details: { lastAt: "2026-12-24T09:00:00.000Z" } };
+      assertEqual(psql(record([queueAlert, aiAlert, crashAlert])), "0", "the daily run doesn't reopen or re-email a carried crash");
+      assertEqual(
+        psql(asService(`select details ->> 'lastAt' from platform.ops_alerts where alert_key = '${crashKey}' and resolved_at is null`)),
+        "2026-12-24T09:00:00.000Z",
+        "a carried crash stays open and keeps when it last happened",
+      );
+      psql(record([queueAlert, aiAlert]));
+      psql(crashInsert);
+      assertEqual(psql(asService(`select count(*) from platform.ops_alerts where alert_key = '${crashKey}'`)), "2", "a closed crash that returns is a new episode");
+      psql(asService(`delete from platform.ops_alerts where alert_key = '${crashKey}'`));
+
       console.log("Verifying read access: superadmin yes, business admin no...");
       assertEqual(psqlAs(ZOE, `select count(*) from platform.ops_alerts`), "3", "Zoe reads every episode");
       assertEqual(psqlAs(ALICE, `select count(*) from platform.ops_alerts`), "0", "Alice reads none");

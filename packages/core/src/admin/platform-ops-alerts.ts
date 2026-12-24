@@ -1,9 +1,8 @@
 import { createAdminClient } from "../db/admin";
-import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "../email/platform-mailer";
+import { emailOperators, operatorEmails } from "../email/operator-email";
 import { requireSuperadmin } from "../rbac/platform-admin";
-import { renderEmailHtml, renderEmailText } from "../email/render";
-import { BRAND_NAME } from "../lib/brand";
 import { SITE_URL } from "../site";
+import { crashesStillOpen } from "./crash-alerts";
 import { collectHealthSnapshot, evaluateAlerts, type OpsAlert } from "./platform-health";
 
 /**
@@ -12,51 +11,26 @@ import { collectHealthSnapshot, evaluateAlerts, type OpsAlert } from "./platform
  * once per episode, so the daily run never repeats an email for a problem already reported.
  * Called by /api/cron/ops-alerts (CRON_SECRET). The email outcome is written back to the
  * episode (notified_at, or notify_error saying why not), so /platform/health never implies
- * an email was sent when it wasn't.
+ * an email was sent when it wasn't. Crashes are emailed as they happen (crash-alerts.ts);
+ * this run only closes the ones that stopped.
  */
 
 type OpenedAlert = { id: string; alert_key: string; severity: string; message: string };
 
 export type OpsAlertRunResult = { firing: number; opened: number; emailed: number; emailErrors: number };
 
-/** Every platform operator's address: active rows in platform.admins plus the
- * PLATFORM_ADMIN_EMAILS bootstrap list (rbac/platform-admin.ts). */
-async function operatorEmails(): Promise<string[]> {
-  const emails = new Set(
-    (process.env.PLATFORM_ADMIN_EMAILS ?? "")
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
-  );
-  const { data, error } = await createAdminClient({ schema: "platform" }).from("admins").select("user_id").is("revoked_at", null);
-  if (error) throw new Error(error.message);
-  const auth = createAdminClient();
-  for (const row of (data ?? []) as { user_id: string }[]) {
-    const { data: user } = await auth.auth.admin.getUserById(row.user_id);
-    if (user?.user?.email) emails.add(user.user.email.toLowerCase());
-  }
-  return [...emails];
-}
-
 /** Sends one email per opened episode. Returns null when sent, otherwise why it wasn't. */
-async function emailOperators(alert: OpenedAlert, to: string[]): Promise<string | null> {
-  // EMAIL-SMTP-01: through the platform's SMTP mailbox.
-  const sender = await platformSender();
-  if (!sender) return EMAIL_NOT_SET_UP;
-  if (to.length === 0) return "No platform operator has an email address.";
-
-  const body = `${alert.message}\n\nSee the details on the system health page: ${SITE_URL}/platform/health`;
-  const result = await sendPlatformEmail({
+async function emailAlert(alert: OpenedAlert, to: string[]): Promise<string | null> {
+  const result = await emailOperators(
     to,
-    subject: `[${alert.severity === "critical" ? "Critical" : "Warning"}] ${alert.message}`,
-    html: renderEmailHtml({ brandName: BRAND_NAME, body, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
-    text: renderEmailText(body),
-  });
+    `[${alert.severity === "critical" ? "Critical" : "Warning"}] ${alert.message}`,
+    `${alert.message}\n\nSee the details on the system health page: ${SITE_URL}/platform/health`,
+  );
   return result.status === "sent" ? null : result.reason;
 }
 
 export async function runOpsAlertCheck(): Promise<OpsAlertRunResult> {
-  const alerts: OpsAlert[] = evaluateAlerts(await collectHealthSnapshot());
+  const alerts: OpsAlert[] = [...evaluateAlerts(await collectHealthSnapshot()), ...(await crashesStillOpen())];
   const platform = createAdminClient({ schema: "platform" });
 
   const { data, error } = await platform.rpc("record_ops_alerts", { p_alerts: alerts });
@@ -70,7 +44,7 @@ export async function runOpsAlertCheck(): Promise<OpsAlertRunResult> {
     for (const alert of opened) {
       let failure: string | null;
       try {
-        failure = await emailOperators(alert, to);
+        failure = await emailAlert(alert, to);
       } catch (err) {
         failure = err instanceof Error ? err.message : String(err);
       }
