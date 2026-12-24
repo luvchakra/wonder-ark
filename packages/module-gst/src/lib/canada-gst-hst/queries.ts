@@ -1,4 +1,5 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
+import { NOT_ISSUED_STATUSES, taxableValueOf } from "../accounting/document-events";
 import { resolveCaProvinceCode } from "../compliance/ca-provinces";
 import { mapPartyAddress, selectPartyAddress } from "../party-tax-context/queries";
 import type { PartyAddress } from "../party-tax-context/types";
@@ -80,13 +81,14 @@ async function resolveCaSaleLines(businessId: string, periodStart: string, perio
 
   const docsResult = await core
     .from("documents")
-    .select("id, doc_type, party_id, subtotal")
+    .select("id, doc_type, party_id, subtotal, discount_amount, shipping_amount")
     .eq("business_id", businessId)
     .in("doc_type", SALE_DOC_TYPES)
+    .not("status", "in", NOT_ISSUED_STATUSES)
     .gte("doc_date", periodStart)
     .lte("doc_date", periodEnd);
   if (docsResult.error) throw docsResult.error;
-  const docs = docsResult.data as { id: string; doc_type: SaleDocType; party_id: string; subtotal: string | number }[];
+  const docs = docsResult.data as { id: string; doc_type: SaleDocType; party_id: string; subtotal: string | number; discount_amount: string | number; shipping_amount: string | number }[];
   if (docs.length === 0) return [];
 
   const partyIds = [...new Set(docs.map((d) => d.party_id))];
@@ -110,7 +112,7 @@ async function resolveCaSaleLines(businessId: string, periodStart: string, perio
   const lines: CaGstHstReturnLine[] = [];
   for (const doc of docs) {
     const sign = signForDocType(doc.doc_type);
-    const taxableAmount = sign * Number(doc.subtotal);
+    const taxableAmount = sign * taxableValueOf(doc);
 
     const addresses = addressesByPartyId.get(doc.party_id) ?? [];
     const buyerAddress = selectPartyAddress(addresses, "shipping") ?? selectPartyAddress(addresses, "billing");

@@ -437,6 +437,11 @@ example, AI outreach drafts) from **AI Feature Policies**, without turning
 off the module or any other AI feature — each switch needs a reason and is
 audited.
 
+**AI Routing** decides which AI provider WonderArk's own keys use: a default provider and model,
+a different provider for Discovery or CRM, and a fallback for when the chosen one is off or has
+no key. **In use now** on that page shows what each area gets. A business that connected its own
+AI key keeps using that key. A call that fails is not retried with another provider.
+
 **Feature Flags** starts with **Launch features**: features that are built but hidden from
 businesses until you switch them on, grouped by module, each with the reason it waits. Press
 its status (**Hidden**, or who it is on for), choose **Nobody**, **Only businesses I name** or

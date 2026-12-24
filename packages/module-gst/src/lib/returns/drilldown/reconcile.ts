@@ -20,13 +20,12 @@ export type ReturnRowAmounts = {
 
 export type ReturnRowSignConvention =
   /** The row's own reported amounts are a NET sum across its source documents, with a
-   * credit note SUBTRACTING and every other document type (invoice, debit note, purchase
-   * order) ADDING -- the exact sign convention `aggregateGstr1`/`aggregateGstr3bOutward`
+   * credit note or supplier credit SUBTRACTING and every other document type (invoice, debit
+   * note, supplier bill) ADDING -- the exact sign convention `aggregateGstr1`/`aggregateGstr3bOutward`
    * already apply to every multi-document bucket/net row in this epic: GSTR-1's own Table
    * 7 B2C Others net-by-state rows and its own HSN summary and grand totals, every
    * GSTR-3B Table 3.1/3.2 bucket, GSTR-9 Table 4's own combined B2C/B2B/zero-rated-export
-   * buckets, and the purchase-side ITC total (which happens to contain no credit notes
-   * today, so the sign is moot there, but this is still the correct convention for it). */
+   * buckets, and the purchase-side ITC total. */
   | "net"
   /** The row's own reported amounts are the RAW, un-signed face value of its source
    * document(s) -- true for a row that reports a document's own value exactly as issued,
@@ -40,7 +39,7 @@ const RECONCILIATION_TOLERANCE_INR = 0.01;
 
 function signFor(docType: ReturnSourceDocument["docType"], convention: ReturnRowSignConvention): 1 | -1 {
   if (convention === "raw") return 1;
-  return docType === "credit_note" ? -1 : 1;
+  return docType === "credit_note" || docType === "supplier_credit" ? -1 : 1;
 }
 
 function round2(n: number): number {

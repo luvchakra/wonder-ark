@@ -1,4 +1,5 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
+import { NOT_ISSUED_STATUSES } from "../../accounting/document-events";
 import { resolveUsStateCode } from "../../compliance/us-states";
 import { getValidExemptionCertificateForParty } from "../../exemption-certificates/queries";
 import { mapPartyAddress, selectPartyAddress } from "../../party-tax-context/queries";
@@ -75,6 +76,7 @@ export async function resolveUsSaleLines(businessId: string, stateCode: string, 
     .select("id, doc_type, party_id")
     .eq("business_id", businessId)
     .in("doc_type", SALE_DOC_TYPES)
+    .not("status", "in", NOT_ISSUED_STATUSES)
     .gte("doc_date", periodStart)
     .lte("doc_date", periodEnd);
   if (docsResult.error) throw docsResult.error;

@@ -118,8 +118,8 @@ export type Gstr9Return = {
     sgstAmount: number;
     igstAmount: number;
     reconciledWithGstr2b: false;
-    /** COMPLY-P0-07.4 (Return Drill-Down): every purchase-order document behind this
-     * whole-financial-year total -- same `getPurchaseRegister`-sourced `poIds` list
+    /** COMPLY-P0-07.4 (Return Drill-Down): every supplier-bill document behind this
+     * whole-financial-year total -- same `getPurchaseRegister`-sourced `billIds` list
      * `Gstr3bItcSummary.documentIds` carries, over the full year instead of one period. */
     documentIds: string[];
   };
@@ -133,7 +133,7 @@ export type Gstr9Return = {
    * `getPurchaseRegister`) -- same provisional, own-books caveat as `itcAvailed` above.
    * **COMPLY-P0-07.4 documented gap**: unlike the outward HSN summary, this row shape
    * (`HsnRegisterRow`, `lib/filing/types.ts`) carries no `documentIds` of its own -- adding
-   * per-HSN purchase-order traceability would mean extending `getPurchaseRegister`'s
+   * per-HSN supplier-bill traceability would mean extending `getPurchaseRegister`'s
    * `byHsn` map, which also backs the pre-existing GST Filing UI page
    * (`gst-filing-view.tsx`) and `lib/dashboard/queries.ts`; left as a follow-up rather than
    * widening this story's blast radius into that separately-owned feature. The bucket's own

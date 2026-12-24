@@ -20,6 +20,9 @@ const { getOperationSpec } = vi.hoisted(() => ({ getOperationSpec: vi.fn() }));
 const { createLanguageModel } = vi.hoisted(() => ({ createLanguageModel: vi.fn() }));
 const { isAiOperationDisabled } = vi.hoisted(() => ({ isAiOperationDisabled: vi.fn(async () => false) }));
 
+const { getPlatformAiCredential } = vi.hoisted(() => ({ getPlatformAiCredential: vi.fn() }));
+
+vi.mock("@cofounderai/core/ai/platform-credential", () => ({ getPlatformAiCredential }));
 vi.mock("../../db/server", () => ({ createClient }));
 vi.mock("../tenancy/queries", () => ({ getAccountIdForWorkspace }));
 vi.mock("@cofounderai/core/crypto/api-key", () => ({ decryptApiKey }));
@@ -45,6 +48,7 @@ function mockCredential(row: unknown, error: unknown = null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getPlatformAiCredential.mockResolvedValue(null);
   getAccountIdForWorkspace.mockResolvedValue(ACCOUNT);
   decryptApiKey.mockReturnValue(PLAINTEXT_KEY);
   resolveModelId.mockImplementation((provider: string, tier: string) => `${provider}-${tier}`);
@@ -127,6 +131,24 @@ describe("resolveAiModel", () => {
 
     expect(createClient).not.toHaveBeenCalled();
     expect(getAccountIdForWorkspace).toHaveBeenCalledWith(WORKSPACE, supplied);
+  });
+
+  it("follows the platform's routing on the platform's key, at every tier (PLATFORM-P0-09.3)", async () => {
+    mockCredential(null);
+    getPlatformAiCredential.mockResolvedValue({ provider: "google", apiKey: "sk-platform", source: "platform_admin", model: "routed-model" });
+
+    const resolved = await resolveAiModel(WORKSPACE, "research_prospect");
+
+    expect(getPlatformAiCredential).toHaveBeenCalledWith("research_prospect");
+    expect(resolved).toMatchObject({ provider: "google", modelId: "routed-model", credentialSource: "platform" });
+    expect(resolved.modelAtTier("fast")).toMatchObject({ provider: "google", id: "routed-model" });
+  });
+
+  it("never lets the platform's routing override a business's own key", async () => {
+    mockCredential({ provider: "openai", encrypted_api_key: "cipher" });
+
+    expect(await resolveAiModel(WORKSPACE, "research_prospect")).toMatchObject({ provider: "openai", credentialSource: "byok" });
+    expect(getPlatformAiCredential).not.toHaveBeenCalled();
   });
 
   it("refuses an AI feature a superadmin switched off, before touching any credential (PLATFORM-P0-10.4)", async () => {

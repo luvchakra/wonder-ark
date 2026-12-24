@@ -32,7 +32,7 @@
  *     types exist.
  *   - Table 4A(1)/(2)/(3) (ITC on import of goods, import of services, and ISD) and
  *     Table 4B (ITC reversed under Rules 42/43 and Section 17(5)) and Table 4D (ineligible
- *     ITC) -- none of these are derivable from this platform's own purchase-order data at
+ *     ITC) -- none of these are derivable from this platform's own supplier-bill data at
  *     all; they need import documentation, an ISD allocation mechanism, and a
  *     Section-17(5)-blocked-credit classification this platform doesn't have.
  *   - Table 5 (exempt/nil/non-GST INWARD supplies, incl. purchases from composition
@@ -83,11 +83,11 @@ export type Gstr3bItcSummary = {
    * explicit field so a caller can never mistake this for a filing-ready number by
    * forgetting to read a comment. */
   reconciledWithGstr2b: false;
-  /** COMPLY-P0-07.4 (Return Drill-Down): every purchase-order document behind this total
-   * (`lib/filing/queries.ts`'s own `getPurchaseRegister`'s `poIds`) -- since this bucket
+  /** COMPLY-P0-07.4 (Return Drill-Down): every supplier-bill document behind this total
+   * (`lib/filing/queries.ts`'s own `getPurchaseRegister`'s `billIds`) -- since this bucket
    * has no state/HSN-wise split of its own, this is a whole-total drill-down list, not a
    * per-row one. `../drilldown/reconcile.ts`'s `reconcileReturnRow` (mode `"net"`, though
-   * every id here is a plain `purchase_order` so the sign is always `+1` regardless) can
+   * a `supplier_bill` adds and a `supplier_credit` subtracts) can
    * reproduce this bucket's own four amounts exactly from these documents' own figures. */
   documentIds: string[];
 };

@@ -1,7 +1,8 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { isGstCharge, loadGstStates, missingGstStateReason } from "@cofounderai/core/documents/gst-states";
+import { drainSoon } from "@cofounderai/core/events/drain-soon";
 import { publish } from "@cofounderai/core/events/mutations";
-import { computeLineGst } from "@cofounderai/core/lib/gst";
+import { apportionTaxableValues, computeLineGst } from "@cofounderai/core/lib/gst";
 import { createClient } from "../../db/server";
 import { refreshPaymentStatusAfterCredit } from "./payments";
 
@@ -15,7 +16,7 @@ async function ensureOrderGst(salesOrderId: string): Promise<void> {
   const core = await createCoreClient({ schema: "core" });
   const { data: order, error: orderError } = await core
     .from("documents")
-    .select("business_id, party_id")
+    .select("business_id, party_id, discount_amount, shipping_amount")
     .eq("id", salesOrderId)
     .eq("doc_type", "sales_order")
     .maybeSingle();
@@ -33,10 +34,15 @@ async function ensureOrderGst(salesOrderId: string): Promise<void> {
   if (missing) throw new Error(missing);
   if (states.registrationType !== "regular") return;
 
-  const untaxed = lines.filter((l) => isGstCharge(l) && Number(l.cgst_amount) + Number(l.sgst_amount) + Number(l.igst_amount) === 0);
-  for (const line of untaxed) {
+  const taxableValues = apportionTaxableValues(
+    lines.map((l) => Number(l.quantity) * Number(l.unit_price)),
+    Number(order.discount_amount),
+    Number(order.shipping_amount),
+  );
+  for (const [i, line] of lines.entries()) {
+    if (!isGstCharge(line) || Number(line.cgst_amount) + Number(line.sgst_amount) + Number(line.igst_amount) !== 0) continue;
     const gst = computeLineGst({
-      taxableValue: Number(line.quantity) * Number(line.unit_price),
+      taxableValue: taxableValues[i]!,
       gstRatePercent: Number(line.tax_rate),
       sellerStateCode: states.sellerStateCode,
       buyerStateCode: states.buyerStateCode,
@@ -85,7 +91,8 @@ export type CreateCreditNoteInput = { isFull: boolean; subtotal?: number | null;
 /** Ported from stockpilot-ai-ops's `createCreditNote` mutation -- calls the
  * create_credit_note() RPC added by the sales-returns-workflow migration, which derives
  * a full credit note's tax as whatever remains uncredited and a partial one's
- * proportionally to the invoice's own rate. */
+ * proportionally to the invoice's own rate. The function queues the credit note for Finance
+ * itself (ARK-24); this only has it acted on now instead of at the daily run. */
 export async function createCreditNote(businessId: string, invoiceId: string, input: CreateCreditNoteInput): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_credit_note", {
@@ -95,5 +102,6 @@ export async function createCreditNote(businessId: string, invoiceId: string, in
     _reason: input.reason || null,
   });
   if (error) throw error;
+  drainSoon(businessId);
   await refreshPaymentStatusAfterCredit(businessId, invoiceId);
 }

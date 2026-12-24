@@ -5,8 +5,7 @@ import { expectAudited, openDialog } from "./support";
 
 /**
  * ADM-AI: the AI routing policy (PLATFORM-P0-09.3) and the AI feature switches
- * (PLATFORM-P0-10.4). The routing policy is only recorded: no AI call reads it, and the page
- * says so. When a story makes calls follow it, the test of that belongs here.
+ * (PLATFORM-P0-10.4). "In use now" is worked out by the same code that serves an AI call.
  */
 
 test("ADM-AI-01 the routing policy is saved, shown and audited", async ({ page }, testInfo) => {
@@ -17,10 +16,9 @@ test("ADM-AI-01 the routing policy is saved, shown and audited", async ({ page }
   const reason = `e2e-qa routing ${Date.now()}`;
   try {
     await page.goto("/platform/ai-routing");
-    await expect(page.getByText("no AI call is actually routed by this yet")).toBeVisible();
     const dialog = await openDialog(page, page.getByRole("button", { name: "Configure" }));
     await dialog.getByLabel("Default provider").selectOption("anthropic");
-    await dialog.getByLabel("Default model").fill("e2e-qa-model");
+    await dialog.getByLabel("Default model").selectOption("claude-sonnet-5");
     await dialog.getByLabel("Fallback provider").selectOption("openai");
     await dialog.getByLabel("CRM").selectOption("google");
     await expect(dialog.getByRole("button", { name: "Save changes" })).toBeDisabled(); // no reason yet
@@ -29,10 +27,10 @@ test("ADM-AI-01 the routing policy is saved, shown and audited", async ({ page }
     await expect(page.getByText("AI provider routing policy updated.")).toBeVisible();
 
     await page.reload();
-    await expect(page.getByText("e2e-qa-model")).toBeVisible();
-    await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: "CRM" })).toContainText(/Google|Gemini/);
+    await expect(page.getByText("claude-sonnet-5").first()).toBeVisible();
+    await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: "CRM" }).first()).toContainText(/Google|Gemini/);
     const saved = await platform.from("ai_provider_routing").select("default_provider, default_model, module_overrides, fallback_provider").eq("id", true).single();
-    expect(saved.data).toEqual({ default_provider: "anthropic", default_model: "e2e-qa-model", module_overrides: { crm: "google" }, fallback_provider: "openai" });
+    expect(saved.data).toEqual({ default_provider: "anthropic", default_model: "claude-sonnet-5", module_overrides: { crm: "google" }, fallback_provider: "openai" });
     await expectAudited(page, "AI Routing", reason);
     errors.assertClean();
   } finally {

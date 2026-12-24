@@ -1,9 +1,11 @@
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import {
+  costOfGoodsOf,
   financeEventFromAllocation,
   financeEventFromDocument,
   type PostableDocument,
 } from "./document-events";
+import { planCogsPosting } from "./posting-rules";
 import { postFinanceEvent, type PostFinanceEventResult } from "./journal-mutations";
 
 const DOCUMENT_COLUMNS =
@@ -45,7 +47,53 @@ export async function postIssuedDocument(
     return { posted: false, reason: "This document has no accounting consequence." };
   }
 
-  return postFinanceEvent(businessId, { ...event, businessId });
+  const sale = await postFinanceEvent(businessId, { ...event, businessId });
+  if (!sale.posted) return sale;
+
+  // ARK-32: the cost side of a stock sale, as its own entry. Attempted even when the sale was
+  // already in the ledger, so a first attempt that stopped between the two is finished here.
+  const cost = await costOfSale(core, businessId, data as unknown as PostableDocument);
+  if (!cost) return sale;
+  const costEvent = { ...event, businessId, cost: cost.amount };
+  const plan = planCogsPosting(costEvent);
+  if (!plan.posted) return sale;
+  const posted = await postFinanceEvent(
+    businessId,
+    costEvent,
+    cost.recordedOnDocument ? plan : { ...plan, explanation: `${plan.explanation} At today's cost prices: this invoice was raised before costs were kept on it.` },
+  );
+  if (!posted.posted) return { posted: false, reason: `The sale is posted, but its cost isn't: ${posted.reason}` };
+  return { ...sale, duplicate: sale.duplicate && posted.duplicate };
+}
+
+/**
+ * What an Inventory document's goods cost. Service's invoices post none: the parts on them
+ * don't leave Inventory's stock through the invoice.
+ *
+ * An invoice raised before costs were recorded on it falls back to its products' current cost
+ * prices, and the entry says so.
+ */
+async function costOfSale(
+  core: ReturnType<typeof createCoreAdminClient>,
+  businessId: string,
+  document: PostableDocument,
+): Promise<{ amount: number; recordedOnDocument: boolean } | null> {
+  if (document.source_module !== "inventory") return null;
+  const recorded = costOfGoodsOf(document);
+  if (recorded !== null) return { amount: recorded, recordedOnDocument: true };
+  if (document.doc_type !== "invoice") return null;
+
+  const { data, error } = await core
+    .from("document_lines")
+    .select("quantity, items(kind, cost_price)")
+    .eq("business_id", businessId)
+    .eq("document_id", document.id);
+  if (error) throw error;
+  type Line = { quantity: number; items: { kind: string; cost_price: number } | null };
+  const amount = ((data ?? []) as unknown as Line[])
+    .filter((line) => line.items?.kind === "good" || line.items?.kind === "part")
+    .reduce((sum, line) => sum + Number(line.quantity) * Number(line.items!.cost_price ?? 0), 0);
+  return { amount, recordedOnDocument: false };
 }
 
 /**

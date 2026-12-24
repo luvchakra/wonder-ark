@@ -2,21 +2,16 @@ import { z } from "zod";
 import { createClient } from "../db/server";
 import { requireSuperadmin } from "../rbac/platform-admin";
 import { AI_PROVIDER_LABELS, type AiProvider } from "../ai-providers/types";
+import { listProviderModels } from "../ai/model-registry";
+import { listAiModules } from "../ai/operation-registry";
+import { describePlatformAiRoute } from "../ai/platform-credential";
 import type { ModuleKey } from "../licensing/types";
 
 /**
- * PLATFORM-P0-09.3 ("Provider Routing", docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md §13)
- * -- CONFIG-ONLY, per the user's explicit decision recorded in
- * `docs/design/platform-admin-portal-audit.md`. See the migration's own docstring
- * (`20260912370000_platform_ai_provider_routing.sql`) for the full reasoning: this file
- * reads and writes WonderArk's platform-wide AI routing *policy* (a default provider/
- * model, a `ModuleKey -> AiProvider` override map, a fallback provider) -- it does NOT
- * decide how any real AI call is actually routed. No function here is called by
- * `packages/core/src/ai/business-router.ts`, `operation-registry.ts`, `model-registry.ts`,
- * or `module-discovery`'s own router, and none of them import from this file. Wiring a real
- * consumer is explicitly deferred to a future, separate story once the BYOK-precedence/
- * failover/granularity/missing-key-fallback questions the prior stopped 09.3 entry raised
- * are separately answered.
+ * PLATFORM-P0-09.3 ("Provider Routing", docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md §13):
+ * reads and writes the platform-wide AI routing policy (default provider and model, one
+ * provider per module, fallback provider). `ai/platform-credential.ts` applies it to every
+ * AI call that runs on the platform's own keys; a business's own connected key wins over it.
  *
  * Same authorization shape as every other `platform.*` admin module: the request-scoped,
  * cookie-authenticated client, so `platform.ai_provider_routing`'s own RLS (open SELECT, no
@@ -92,18 +87,36 @@ export async function getAiProviderRouting(): Promise<AiProviderRouting> {
   return toAiProviderRouting(data as AiProviderRoutingRow, modulesByKey);
 }
 
-/** For the routing-policy form's provider/module dropdowns. */
+/** For the routing-policy form's dropdowns. Only modules with AI features are listed: an
+ * override on any other would do nothing. */
 export async function listAiProviderRoutingOptions(): Promise<{
-  providers: { provider: AiProvider; label: string }[];
+  providers: { provider: AiProvider; label: string; models: string[] }[];
   modules: { key: ModuleKey; name: string }[];
 }> {
   await requireSuperadmin();
-  const modules = await listAllCoreModules();
+  const aiModules = listAiModules();
+  const modules = (await listAllCoreModules()).filter((m) => aiModules.includes(m.key));
   const providers = (Object.keys(AI_PROVIDER_LABELS) as AiProvider[]).map((provider) => ({
     provider,
     label: AI_PROVIDER_LABELS[provider],
+    models: listProviderModels(provider),
   }));
   return { providers, modules };
+}
+
+/** What a call from each AI area gets right now on the platform's own keys. `provider` is
+ * null when no key is usable. */
+export async function listAiRoutesInUse(
+  modules: { key: ModuleKey; name: string }[],
+): Promise<{ key: ModuleKey | null; name: string; provider: AiProvider | null; model: string | null }[]> {
+  await requireSuperadmin();
+  const areas = [...modules, { key: null, name: "Help and assistant" }];
+  return Promise.all(
+    areas.map(async ({ key, name }) => {
+      const route = await describePlatformAiRoute(key);
+      return { key, name, provider: route?.provider ?? null, model: route?.model ?? null };
+    }),
+  );
 }
 
 const reasonSchema = z
@@ -143,6 +156,14 @@ export const updateAiProviderRoutingSchema = z
     reason: reasonSchema,
   })
   .superRefine((val, ctx) => {
+    if (val.defaultModel) {
+      const provider = providerSchema.safeParse(val.defaultProvider);
+      if (!provider.success) {
+        ctx.addIssue({ code: "custom", path: ["defaultModel"], message: "Choose a default provider for this model." });
+      } else if (!listProviderModels(provider.data).includes(val.defaultModel)) {
+        ctx.addIssue({ code: "custom", path: ["defaultModel"], message: "Not a model of the default provider." });
+      }
+    }
     const seen = new Set<string>();
     for (const [index, entry] of val.moduleOverrides.entries()) {
       if (seen.has(entry.moduleKey)) {

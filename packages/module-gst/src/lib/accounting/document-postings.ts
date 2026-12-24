@@ -77,7 +77,7 @@ function round2(n: number): number {
 export function postingKindOf(entry: Pick<JournalEntryDetail, "reversal_of_entry_id" | "source_entity_type" | "posting_rule_key">): PostingKind {
   if (entry.reversal_of_entry_id) return "reversal";
   if (entry.source_entity_type === "payment_allocation") return "payment";
-  if (entry.posting_rule_key === "sale.cogs") return "cost_of_sale";
+  if (entry.posting_rule_key?.startsWith("sale.cogs")) return "cost_of_sale";
   return "document";
 }
 
@@ -146,6 +146,9 @@ export function unpostedReason(document: PostableDocument): string {
   }
   if (document.status === "cancelled") {
     return "This document was cancelled before it was issued, so it never had an accounting consequence.";
+  }
+  if (document.doc_type === "sales_return") {
+    return "A return doesn't post by itself: approving it issues a credit note, and that is what reverses the sale.";
   }
   const event = financeEventFromDocument(document);
   if (!event) {

@@ -59,7 +59,7 @@ export async function syncFinanceExceptions(businessId: string): Promise<Finance
 
   const reconciliation = reconcileGst(
     { output: ledger.output, input: ledger.input },
-    { outputTax: sales.totalTax, inputTax: purchases.totalTax },
+    { outputTax: sales.netTax, inputTax: purchases.totalTax },
   );
 
   const itc = assessItc({

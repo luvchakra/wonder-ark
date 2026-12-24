@@ -13,7 +13,7 @@ let client: FakeSupabase;
 function setup({ buyer = "Karnataka" as string | null, registration = "regular", canUpdate = true } = {}) {
   client = createFakeSupabase({
     query: (call) => {
-      if (call.table === "documents") return { data: { business_id: "b", party_id: "p" }, error: null };
+      if (call.table === "documents") return { data: { business_id: "b", party_id: "p", discount_amount: "200", shipping_amount: 0 }, error: null };
       if (call.table === "business_settings") return { data: { state: "Karnataka", gst_registration_type: registration }, error: null };
       if (call.table === "tax_identities") return { data: { state: buyer }, error: null };
       if (call.table === "document_lines") {
@@ -40,10 +40,10 @@ describe("generateSalesInvoice", () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
-  it("adds the missing GST to the order's lines, leaving taxed lines alone", async () => {
+  it("adds the missing GST to the order's lines, after its share of the discount, leaving taxed lines alone", async () => {
     setup();
     expect(await generateSalesInvoice("so")).toBe("invoice");
-    expect(lineUpdates().map((q) => [eqFilters(q).id, writtenRow(q)])).toEqual([["untaxed", { cgst_amount: 90, sgst_amount: 90, igst_amount: 0 }]]);
+    expect(lineUpdates().map((q) => [eqFilters(q).id, writtenRow(q)])).toEqual([["untaxed", { cgst_amount: 81, sgst_amount: 81, igst_amount: 0 }]]);
   });
 
   it("creates nothing when the member may not change the order", async () => {

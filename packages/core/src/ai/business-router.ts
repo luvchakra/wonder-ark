@@ -135,15 +135,15 @@ export async function resolveBusinessAiModel(businessId: string, operation: AiOp
   const byokCredential = await getProviderCredential(businessId, client);
   const accountCredential = byokCredential ? null : await getAccountProviderCredential(businessId, client);
   const usedByokCredential = byokCredential ?? accountCredential;
-  const credential: { provider: AiProvider; apiKey: string } | null = usedByokCredential
+  const credential: { provider: AiProvider; apiKey: string; model?: string | null } | null = usedByokCredential
     ? { provider: usedByokCredential.provider, apiKey: decryptApiKey(usedByokCredential.encrypted_api_key) }
-    : await getPlatformAiCredential();
+    : await getPlatformAiCredential(operation);
   if (!credential) {
     throw new AiProviderError("no_provider_connected", "Connect an AI provider before using this feature.");
   }
 
   const spec = getOperationSpec(operation);
-  const modelId = resolveModelId(credential.provider, spec.qualityTier);
+  const modelId = credential.model ?? resolveModelId(credential.provider, spec.qualityTier);
   const model = createLanguageModel(credential.provider, credential.apiKey, modelId, { webSearch: spec.requiresWebSearch });
 
   return {
