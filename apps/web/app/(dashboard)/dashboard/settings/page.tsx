@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Building2, KeyRound, Receipt, Users } from "lucide-react";
 import { getCurrentAccount, listBusinesses } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { listLicensesForBusiness } from "@cofounderai/core/licensing/queries";
+import { getHiddenFeaturesByBusiness } from "@cofounderai/core/entitlements/launch-features";
 import { getLifecyclePolicy } from "@cofounderai/core/billing/lifecycle-policy";
 import { resolveBusinessSlugById } from "@cofounderai/core/businesses/resolve";
 import { BusinessStatusButton } from "@cofounderai/module-discovery/components/tenancy/business-status-button";
@@ -34,6 +35,7 @@ export default async function SettingsHubPage() {
   const licensesByBusiness = await Promise.all(
     businesses.map((business) => listLicensesForBusiness(business.id)),
   );
+  const hiddenByBusiness = await getHiddenFeaturesByBusiness(businesses.map((business) => business.id));
   const slugsByBusiness = await Promise.all(
     businesses.map((business) => resolveBusinessSlugById(business.id)),
   );
@@ -96,13 +98,15 @@ export default async function SettingsHubPage() {
                       <Users className="size-3" aria-hidden="true" />
                       Users &amp; access
                     </Link>
-                    <Link
-                      href={`/${businessSlug}/admin/api-keys`}
-                      className="flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground"
-                    >
-                      <KeyRound className="size-3" aria-hidden="true" />
-                      API keys
-                    </Link>
+                    {hiddenByBusiness[business.id]?.includes("business_api_keys") ? null : (
+                      <Link
+                        href={`/${businessSlug}/admin/api-keys`}
+                        className="flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground"
+                      >
+                        <KeyRound className="size-3" aria-hidden="true" />
+                        API keys
+                      </Link>
+                    )}
                     {modules.has("gst") ? (
                       <Link
                         href={`/${businessSlug}/finance/profile`}

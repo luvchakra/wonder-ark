@@ -25,6 +25,7 @@ export function DashboardShell({
   alerts,
   chatSlot,
   onSignOut,
+  hiddenFeatures,
   children,
 }: {
   modules: ShellNavModule[];
@@ -41,6 +42,8 @@ export function DashboardShell({
   alerts?: ShellAlert[] | Promise<ShellAlert[]>;
   chatSlot?: ReactNode;
   onSignOut?: () => void;
+  /** PLATFORM-P1-16.1: launch features hidden for the business on screen. */
+  hiddenFeatures?: readonly string[];
   children: ReactNode;
 }) {
   const hrefFor = businessHref ?? (() => "#");
@@ -57,6 +60,7 @@ export function DashboardShell({
           onCreateBusiness={onCreateBusiness}
           user={user}
           onSignOut={onSignOut}
+          hiddenFeatures={hiddenFeatures}
         />
         {/* `min-w-0` matters as much as the offset: without it this flex child refuses to
             shrink below its content's intrinsic width, and a wide table inside `children`

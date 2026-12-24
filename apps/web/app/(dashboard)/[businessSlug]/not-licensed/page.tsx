@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import { moduleRegistry } from "@cofounderai/module-registry";
 import { Alert, AlertDescription, AlertTitle } from "@cofounderai/core/ui/alert";
 import { Button } from "@cofounderai/core/ui/button";
+import { getLaunchFeature } from "@cofounderai/core/lib/launch-features";
 import { formatDate } from "@cofounderai/core/lib/format";
 
 /**
@@ -37,15 +38,24 @@ export default async function NotLicensedPage({
     graceEndsAt?: string;
     platformStatus?: string;
     message?: string;
+    feature?: string;
   }>;
 }) {
   const { businessSlug } = await params;
-  const { module: moduleKey, reason, graceEndsAt, platformStatus, message } = await searchParams;
+  const { module: moduleKey, reason, graceEndsAt, platformStatus, message, feature } = await searchParams;
 
   const matchedModule = moduleRegistry.find((m) => m.key === moduleKey);
   const moduleName = matchedModule?.name ?? "This module";
 
-  const { title, description } = describeReason(moduleName, reason, graceEndsAt, platformStatus, message);
+  // PLATFORM-P1-16.1: a feature WonderArk hasn't turned on for this business yet.
+  const isNotReleased = reason === "not_released";
+  const featureName = getLaunchFeature(feature)?.name ?? "this page";
+  const { title, description } = isNotReleased
+    ? {
+        title: `Not available yet: ${featureName}`,
+        description: "WonderArk is adding features step by step, and this one isn't switched on for your business. Anything you already saved in it is kept.",
+      }
+    : describeReason(moduleName, reason, graceEndsAt, platformStatus, message);
   // PLATFORM-P0-07.2/07.3: a platform-wide full block (kill switch OR maintenance mode --
   // decision #3, the exact same block) is not a licensing problem this business can fix,
   // so its CTA points back at the dashboard rather than a "Licenses" page that would imply
@@ -53,8 +63,9 @@ export default async function NotLicensedPage({
   const isPlatformDisabled = reason === "platform_disabled";
   // RBAC-20: a permission refusal isn't fixed by a licence or a plan either.
   const isNoPermission = reason === "no_permission";
-  const ctaHref = isPlatformDisabled || isNoPermission ? "/dashboard" : `/${businessSlug}/billing/plans`;
-  const ctaLabel = isPlatformDisabled || isNoPermission ? "Back to Dashboard" : "View plans";
+  const backToDashboard = isPlatformDisabled || isNoPermission || isNotReleased;
+  const ctaHref = backToDashboard ? "/dashboard" : `/${businessSlug}/billing/plans`;
+  const ctaLabel = backToDashboard ? "Back to Dashboard" : "View plans";
 
   return (
     <div className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center gap-6 p-8 text-center">

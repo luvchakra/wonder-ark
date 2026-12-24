@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { getBusiness } from "@cofounderai/module-fsm/lib/tenancy/queries";
 import { getInvoice, listInvoiceLines } from "@cofounderai/module-fsm/lib/invoices/queries";
 import { listChargeableItemOptions } from "@cofounderai/module-fsm/lib/estimates/queries";
@@ -33,7 +34,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const [business, invoice] = await Promise.all([getBusiness(businessId), getInvoice(businessId, invoiceId)]);
   if (!business || !invoice) notFound();
 
-  const [lines, items, jobChargeTypes, balance, payments, canEdit, canVoid, gstStatus, canGenerateGst, canVoidPayment] = await Promise.all([
+  const [lines, items, jobChargeTypes, balance, payments, canEdit, canVoid, gstStatus, canGenerateGst, canVoidPayment, einvoicingHidden] = await Promise.all([
     listInvoiceLines(businessId, invoiceId),
     listChargeableItemOptions(businessId),
     listActiveJobChargeTypeOptions(businessId),
@@ -44,6 +45,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     getGstDocumentStatus(businessId, invoiceId),
     hasPermission(businessId, "gst.generate"),
     hasPermission(businessId, "payments.void"),
+    isFeatureHidden("finance_einvoicing", businessId),
   ]);
 
   return (
@@ -73,7 +75,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         voidPaymentAction={voidInvoicePaymentAction.bind(null, businessId, invoiceId)}
       />
 
-      {gstStatus.ok ? (
+      {/* PLATFORM-P1-16.1: hidden with e-invoicing, unless this invoice already has one to cancel. */}
+      {gstStatus.ok && (!einvoicingHidden || gstStatus.data.einvoice || gstStatus.data.ewayBill) ? (
         <GstDocumentPanel
           canGenerate={canGenerateGst}
           einvoice={gstStatus.data.einvoice}

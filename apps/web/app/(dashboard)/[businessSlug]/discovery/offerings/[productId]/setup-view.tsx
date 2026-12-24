@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import {
   getProduct,
   getWorkspaceForProduct,
@@ -84,7 +85,7 @@ export async function SetupView({
   // DISC-OFFER-P0-15.1: "Final Human Action Gate" -- only fetched once there's real
   // opportunity data to gate on at all (same profile-gated condition as the summary
   // below); a fresh offering with no opportunities yet has nothing here to decide on.
-  const topGateRow = prospectCounts ? await getTopGateOpportunity(workspace.id) : null;
+  const topGateRow = prospectCounts && !(await isFeatureHidden("discovery_opportunities", businessId)) ? await getTopGateOpportunity(workspace.id) : null;
   const topGateContext = topGateRow
     ? await (async () => {
         const buyerIntelligence = await getBuyerIntelligenceForProspect(workspace.id, topGateRow.prospect.id);

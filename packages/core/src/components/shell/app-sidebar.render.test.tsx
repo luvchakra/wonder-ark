@@ -32,7 +32,7 @@ const MODULES = [
   },
 ];
 
-function render(path: string, products = [{ id: "p1", name: "Meridian HomeTech B2B" }]) {
+function render(path: string, products = [{ id: "p1", name: "Meridian HomeTech B2B" }], hiddenFeatures: string[] = []) {
   pathname = path;
   return renderToStaticMarkup(
     <AppSidebar
@@ -41,6 +41,7 @@ function render(path: string, products = [{ id: "p1", name: "Meridian HomeTech B
       activeBusinessId="b1"
       businessHref={() => "/acme"}
       productsByBusiness={{ b1: products }}
+      hiddenFeatures={hiddenFeatures}
       user={{ name: "Founder", email: "founder@example.com" } as never}
     />,
   );
@@ -70,6 +71,14 @@ describe("AppSidebar with Discovery open", () => {
 
   it("has nothing to unfold inside Discovery: the only buttons are the module rows", () => {
     expect(buttons(render("/acme/discovery/marketing/campaigns"))).toEqual(["Discovery", "CRM"]);
+  });
+
+  it("leaves out features not switched on for the business (PLATFORM-P1-16.1)", () => {
+    const html = render("/acme/discovery/dashboard", [], ["discovery_marketing", "discovery_funding"]);
+    const labels = links(html).map(([label]) => label);
+    expect(labels).toContain("Acquisition");
+    expect(labels).not.toContain("Marketing");
+    expect(labels).not.toContain("Funding");
   });
 
   it("lists no offering by name", () => {

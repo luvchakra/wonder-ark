@@ -10,6 +10,8 @@ import { PlatformImpactBanner } from "../../impact-banner";
 import { DeleteFlagDialog } from "./delete-flag-dialog";
 import { FeatureFlagDialog } from "./feature-flag-dialog";
 import { RolloutDialog } from "./rollout-dialog";
+import { LaunchFeatures } from "./launch-features";
+import { LAUNCH_FEATURE_KEYS } from "@cofounderai/core/lib/launch-features";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
 import { PLATFORM_EXPORT_BUTTON_CLASS } from "@/lib/exports/platform/ui";
 
@@ -19,10 +21,10 @@ import { PLATFORM_EXPORT_BUTTON_CLASS } from "@/lib/exports/platform/ui";
  * delete flags with a Global/Plan/Module/Country scope and an optional effective window,
  * every change audited. See `platform-feature-flags.ts` and its migration's own docstrings
  * for why this is genuinely distinct from PLATFORM-P0-04.4's commercial
- * `platform.features`/`platform.plan_features`, and for why no real kill-switch wiring
- * into any specific subsystem (AI research, WhatsApp, government submission, etc.) is
- * built this story -- this run's own workstream boundary forbids touching those modules'
- * files regardless, and no such wiring story exists in this backlog yet.
+ * `platform.features`/`platform.plan_features`.
+ *
+ * PLATFORM-P1-16.1 -- launch features (`lib/launch-features.ts`) are the flags the app
+ * reads; they come first, one row each, and need no flag created by hand.
  *
  * PLATFORM-P1-08.2/08.3 -- each row's rollout summary opens the rollout dialog: set or
  * advance the stage (Internal -> Pilot -> Selected Plans -> All Customers) or roll back.
@@ -32,7 +34,9 @@ import { PLATFORM_EXPORT_BUTTON_CLASS } from "@/lib/exports/platform/ui";
  * established split.
  */
 export default async function PlatformFeatureFlagsPage() {
-  const [flags, scopeOptions] = await Promise.all([listFeatureFlags(), listFeatureFlagScopeOptions()]);
+  const [allFlags, scopeOptions] = await Promise.all([listFeatureFlags(), listFeatureFlagScopeOptions()]);
+  // PLATFORM-P1-16.1: launch features have their own list above; the table holds the rest.
+  const flags = allFlags.filter((flag) => !(LAUNCH_FEATURE_KEYS as readonly string[]).includes(flag.featureKey));
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -40,8 +44,7 @@ export default async function PlatformFeatureFlagsPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Feature Flags</h1>
           <p className="text-sm text-zinc-400">
-            Operational on/off controls for reliability, staged rollout, and emergency kill switches -- distinct
-            from a plan&apos;s own commercial entitlements.
+            What businesses can see, separate from what their plan includes.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -52,9 +55,12 @@ export default async function PlatformFeatureFlagsPage() {
 
       <PlatformImpactBanner />
 
+      <LaunchFeatures flags={allFlags} />
+
+      <h2 className="text-base font-semibold">Other flags</h2>
       <div className="rounded-2xl border border-zinc-800">
         {flags.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-zinc-500">No feature flags defined yet.</p>
+          <p className="px-4 py-6 text-sm text-zinc-500">No other flags.</p>
         ) : (
           <>
             <ul className="divide-y divide-zinc-800 md:hidden">

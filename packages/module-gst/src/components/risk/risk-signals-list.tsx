@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { isHiddenHref } from "@cofounderai/core/lib/launch-features";
 import { Button } from "@cofounderai/core/ui/button";
 import { EmptyState } from "@cofounderai/core/ui/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@cofounderai/core/ui/table";
@@ -41,8 +42,22 @@ function reviewHref(base: string, kind: RiskSignalKind): string | null {
   }
 }
 
-export function RiskSignalsList({ businessId, signals }: { businessId: string; signals: RiskSignal[] }) {
+export function RiskSignalsList({
+  businessId,
+  signals,
+  hiddenFeatures = [],
+}: {
+  businessId: string;
+  signals: RiskSignal[];
+  /** PLATFORM-P1-16.1: a risk is always listed; its Review link is left out while the page
+   * it opens is hidden for the business. */
+  hiddenFeatures?: readonly string[];
+}) {
   const base = `/dashboard/businesses/${businessId}/gst`;
+  const visibleHref = (kind: RiskSignalKind) => {
+    const href = reviewHref(base, kind);
+    return href && !isHiddenHref(href, hiddenFeatures) ? href : null;
+  };
 
   if (signals.length === 0) {
     return <EmptyState icon={ShieldCheck} message="No compliance risks detected right now." />;
@@ -53,7 +68,7 @@ export function RiskSignalsList({ businessId, signals }: { businessId: string; s
       {/* Compact cards below `md` -- never a horizontally-scrolling table on a small screen. */}
       <ul className="divide-y md:hidden">
         {signals.map((signal, index) => {
-          const href = reviewHref(base, signal.kind);
+          const href = visibleHref(signal.kind);
           return (
             <li key={index} className="flex flex-col gap-2 p-3 text-sm">
               <div className="flex min-w-0 items-start justify-between gap-2">
@@ -84,7 +99,7 @@ export function RiskSignalsList({ businessId, signals }: { businessId: string; s
         </TableHeader>
         <TableBody>
           {signals.map((signal, index) => {
-            const href = reviewHref(base, signal.kind);
+            const href = visibleHref(signal.kind);
             return (
               <TableRow key={index}>
                 <TableCell>

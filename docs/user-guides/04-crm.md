@@ -4,7 +4,12 @@ CRM runs your pipeline from first message to won customer: conversations from Wh
 Instagram and Facebook, leads, opportunities, a lost-business recovery queue, reviews, and a
 customer profile that pulls in data from every other licensed module.
 
-Last updated: 2026-11-12
+Last updated: 2026-12-24
+
+> **Not everything here is on yet.** WonderArk starts lean and switches features on step by
+> step. Until it does for your business, you won't see **Analytics**,
+> **Reviews**, **Potential Lost Business**, **Reactivation**, **Exceptions** or **Routing
+> Rules**. Routing rules already saved keep working.
 
 ## Navigation
 

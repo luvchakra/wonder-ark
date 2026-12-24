@@ -2118,3 +2118,42 @@ if the comparison can't run, the page says so and never reports a match.
 CI fails when a migration is added without rebuilding the manifest
 (`scripts/test-platform-schema-manifest.mjs`), and the nightly run checks the manifest
 against a full Supabase stack (`e2e/multi-user/background-work.spec.ts`).
+
+## PLATFORM-P1-16.1 — Launch Lean (owner, 2026-12-24)
+
+A new business sees the features it needs to find customers, talk to them, do the work, hold
+stock, invoice and keep its books. Everything else that is built stays hidden until a
+superadmin switches it on, for named businesses or for everyone, in **Launch features** on
+`/platform/feature-flags`.
+
+The list is `packages/core/src/lib/launch-features.ts`; on or off is a `platform.feature_flags`
+row with the same key, and **no row means hidden**, so nothing has to be run on the database.
+Hidden removes menu items, tabs, tiles, alerts and links, and the page's address answers
+"isn't available yet" (`packages/core/src/db/middleware.ts`). It is presentation, not a
+security boundary: data is kept, background work already set up keeps running, and licences,
+roles and RLS are unchanged. If the flags can't be read, the features stay hidden.
+
+| Module | Feature | Key | Why it waits |
+|---|---|---|---|
+| Discovery | Marketing | `discovery_marketing` | Overlaps with Acquisition, and it plans posts but can't publish them to any channel. |
+| Discovery | Funding | `discovery_funding` | Only for founders raising money, not for running a business day to day. |
+| Discovery | Automatic discovery and run history | `discovery_automation` | Its repeat schedules are saved but don't run yet. |
+| Discovery | Opportunities and watchlist | `discovery_opportunities` | A second way to rank prospects. Useful once there are many of them. |
+| CRM | Google reviews | `crm_reviews` | Each business must connect a Google Business Profile. |
+| CRM | Lost business and reactivation | `crm_recovery` | Needs months of conversations and customers. Unanswered messages already show in Conversations. |
+| CRM | CRM analytics | `crm_analytics` | Needs at least a month of replies to say anything. |
+| CRM | CRM exceptions | `crm_exceptions` | Only for businesses using CRM and Service together, with parts and assessments. |
+| CRM | Routing rules | `crm_routing_rules` | For teams sharing out incoming messages. Rules already saved keep working while hidden. |
+| Inventory | Stock transfers | `inventory_transfers` | Only for businesses with two or more warehouses. |
+| Account | Audit log pages | `module_audit_logs` | For larger teams and auditors. Changes are still recorded while hidden. |
+| Finance | e-Invoicing and e-way bills | `finance_einvoicing` | Each business needs its own GSP account, and it hasn't been tried with a live one. |
+| Finance | Advanced GST tools | `finance_gst_tools` | Filing readiness, GST ledger and GSTR-2B matching are accountant's tools. GST Filing stays on. |
+| Finance | Budget, recurring entries and dimensions | `finance_planning` | Needs settled books first. Recurring entries already set up keep posting while hidden. |
+| Finance | Tax evidence | `finance_evidence` | A file store for notices and challans, used after the first few returns. |
+| Finance | Operational reports | `finance_operational_reports` | Needs a few months of sales and purchases. Financial Reports stays on. |
+| Account | API keys | `business_api_keys` | For developers connecting other software. Keys already issued keep working while hidden. |
+| Account | Extra environments | `business_environments` | Development, test and staging copies. Payment for them is still in test mode. |
+
+Two exceptions on purpose: a post opened from Acquisition is still editable although Marketing
+is hidden, and Finance's Backfill and Exceptions stay because they repair missing entries.
+To add a feature to the list, add an entry there; to retire one for good, remove the entry.

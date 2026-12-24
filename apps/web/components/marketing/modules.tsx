@@ -13,12 +13,12 @@ const MODULES: {
 }[] = [
   {
     name: "Discovery",
-    tagline: "Find customers, market to them, and fund the growth",
-    body: "Per business offering, AI builds your ideal customer profile, finds and scores real accounts, and explains why each is worth a conversation now. Marketing and Funding sit alongside, on the same data.",
+    tagline: "Find customers and start the conversation",
+    body: "Per business offering, AI builds your ideal customer profile, finds and scores real accounts, and explains why each is worth a conversation now. From a website address it writes the first emails, or a sign-up page and the posts to share it.",
     features: [
       "Ideal customer profiles and scored prospects, per offering",
-      "Marketing: strategy, campaigns, AI content, SEO and analytics",
-      "Funding: investor pipeline, readiness, data room and diligence",
+      "Email campaigns with follow-ups, sent from your own mailbox",
+      "A sign-up page and posts to share, if you sell to consumers",
       "One-click handoff into CRM and Service",
     ],
     image: "/screens/discovery-pipeline.png",
@@ -59,7 +59,7 @@ const MODULES: {
     body: "Conversations from WhatsApp, email and your other channels become tickets in one shared inbox, tied to the same customer record that Inventory and Service already know about.",
     features: [
       "Unified inbox across channels",
-      "Automated routing rules",
+      "WhatsApp replies drafted from your own business details",
       "Lead lifecycle and opportunity pipeline",
       "Follow-up queue so nothing goes quiet",
     ],
@@ -70,12 +70,12 @@ const MODULES: {
   {
     name: "Finance",
     tagline: "Accounting and GST from the sales you already recorded",
-    body: "Invoices, bills, payments and expenses post themselves to a double-entry ledger, and statements, bank reconciliation, e-invoices and GST returns are built from the same records Inventory and Service already created.",
+    body: "Invoices, bills, payments and expenses post themselves to a double-entry ledger, and statements, bank reconciliation and GST returns are built from the same records Inventory and Service already created.",
     features: [
       "Invoices, bills and payments post to the ledger automatically",
       "P&L, balance sheet and cash flow, drill down to every entry",
       "Bank reconciliation with saved categorisation rules",
-      "GSTINs, e-invoicing, e-way bills and return filing",
+      "GSTINs, and GST return figures ready to file",
     ],
     image: "/screens/finance-dashboard.png",
     imageAlt: "Finance dashboard: cash, receivables, payables, profit and GST position, with compliance risks and upcoming filings",

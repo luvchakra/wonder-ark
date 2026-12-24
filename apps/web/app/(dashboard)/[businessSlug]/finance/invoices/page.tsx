@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { StatCard } from "@cofounderai/core/ui/stat-card";
 import { cn } from "@cofounderai/core/lib/utils";
@@ -35,7 +36,10 @@ export default async function FinanceInvoicesPage({
   const from = isIsoDate(fromParam) ? fromParam : year[0]!.startDate;
   const to = isIsoDate(toParam) ? toParam : thisMonth.endDate;
 
-  const { invoices, truncated } = await listFinanceInvoices(businessId, from, to);
+  const [{ invoices, truncated }, einvoicingHidden] = await Promise.all([
+    listFinanceInvoices(businessId, from, to),
+    isFeatureHidden("finance_einvoicing", businessId),
+  ]);
   const counts = countNeedingAttention(invoices);
   const shown = filterInvoices(invoices, status);
 
@@ -57,7 +61,7 @@ export default async function FinanceInvoicesPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Invoices"
-        description="Every invoice you've issued, from any module, with where it stands in the books, with the customer, with GST and with e-invoicing."
+        description={`Every invoice you've issued, from any module, with where it stands in the books, with the customer${einvoicingHidden ? " and with GST" : ", with GST and with e-invoicing"}.`}
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -80,11 +84,11 @@ export default async function FinanceInvoicesPage({
       </div>
 
       {/* One tile per status dimension; each filters the list to what needs attention there. */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={cn("grid gap-3", einvoicingHidden ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4")}>
         <StatCard label="Not posted" value={counts.notPosted} tone={counts.notPosted > 0 ? "warning" : "success"} href={href({ status: "accounting:not_posted" })} />
         <StatCard label="Awaiting payment" value={counts.unpaid} tone={counts.unpaid > 0 ? "warning" : "success"} href={href({ status: "payment:unpaid" })} />
         <StatCard label="Not in a GST return" value={counts.notReported} tone={counts.notReported > 0 ? "warning" : "success"} href={href({ status: "gst:not_in_return" })} />
-        <StatCard label="E-invoice failed" value={counts.einvoiceFailed} tone={counts.einvoiceFailed > 0 ? "destructive" : "success"} href={href({ status: "einvoice:failed" })} />
+        {einvoicingHidden ? null : <StatCard label="E-invoice failed" value={counts.einvoiceFailed} tone={counts.einvoiceFailed > 0 ? "destructive" : "success"} href={href({ status: "einvoice:failed" })} />}
       </div>
 
       {status && shown.length !== invoices.length ? (
@@ -102,7 +106,7 @@ export default async function FinanceInvoicesPage({
         </p>
       ) : null}
 
-      <FinanceInvoicesView invoices={shown} documentPath={`${basePath}/documents`} />
+      <FinanceInvoicesView invoices={shown} documentPath={`${basePath}/documents`} showEinvoice={!einvoicingHidden} />
     </div>
   );
 }

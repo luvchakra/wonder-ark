@@ -10,7 +10,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     "order": 0,
     "title": "Getting Started",
     "summary": "Everything from your first login to a working business: creating an account, setting up your first business, understanding how businesses and offerings differ, licensing the modules you need, plans and billing, and adding your team.",
-    "lastUpdated": "2026-11-20",
+    "lastUpdated": "2026-12-24",
     "sections": [
       {
         "id": "creating-an-account",
@@ -55,7 +55,7 @@ export const HELP_GUIDES: HelpGuide[] = [
       {
         "id": "api-keys",
         "heading": "9. API keys",
-        "body": "**API keys** — the chip on each business in avatar menu → **Admin** — manages keys for\nWonderArk's public REST API, which covers every licensed module's resources. A key is shown\nonce when it's created (it starts `sk_live_` and is sent as `Bearer sk_live_…`); revoke it\nhere and it stops working immediately. A key can do what its creator's role could do when it\nwas created — after a role change, issue a new key. Each business can make 120 requests a\nminute. Generating and revoking keys needs the `settings.manage` permission; without it the\npage tells you that you don't have permission.\n\nThe same key also connects an AI agent to WonderArk — see §13."
+        "body": "> API keys appear once WonderArk switches them on for your business. Keys already issued keep\n> working.\n\n**API keys** — the chip on each business in avatar menu → **Admin** — manages keys for\nWonderArk's public REST API, which covers every licensed module's resources. A key is shown\nonce when it's created (it starts `sk_live_` and is sent as `Bearer sk_live_…`); revoke it\nhere and it stops working immediately. A key can do what its creator's role could do when it\nwas created — after a role change, issue a new key. Each business can make 120 requests a\nminute. Generating and revoking keys needs the `settings.manage` permission; without it the\npage tells you that you don't have permission.\n\nThe same key also connects an AI agent to WonderArk — see §13."
       },
       {
         "id": "exporting-your-data",
@@ -70,7 +70,7 @@ export const HELP_GUIDES: HelpGuide[] = [
       {
         "id": "organizations-addresses-and-environments",
         "heading": "12. Organizations, addresses and environments",
-        "body": "Each business is an **organization** with its own address, such as\n`acme.ark.wonderapps.biz`. The address prefix is 3–32 lowercase letters, digits or hyphens,\nand some words are reserved. An organization can have up to four **environments** —\nProduction (`acme`), Development (`acme-dev`), Test (`acme-test`) and Staging\n(`acme-staging`) — each a separate business with its own data, switched between with the\nchips in the business switcher.\n\n**Manage organizations** (the last item in the business switcher) is for owners:\n\n- **New organization** creates a business (see §2).\n- **Rename** changes the name of the organization and its environments.\n- **Disable** / **Enable** stops or restores access to the whole organization, or one\n  environment: \"Nobody can use the organization or its environments until you enable it.\"\n  Nothing is deleted. An organization WonderArk has suspended shows \"Suspended by WonderArk\"\n  and can't be re-enabled here.\n- **Add an environment** → **Pay and set up**. Payments are in test mode for now: \"Test\n  payment: no money is charged.\"\n\nAn address nobody uses shows \"No organization at this address\"; a paused organization's\naddress says so and refuses sign-in.\n\nWhen WonderArk updates its Terms or Privacy Policy, you're asked to accept the new version\n(\"We've updated our terms\", **I agree**) before continuing. Platform notices for your\nbusiness — information, maintenance, warnings — appear as a banner at the top."
+        "body": "Each business is an **organization** with its own address, such as\n`acme.ark.wonderapps.biz`. The address prefix is 3–32 lowercase letters, digits or hyphens,\nand some words are reserved. An organization can have up to four **environments** —\nProduction (`acme`), Development (`acme-dev`), Test (`acme-test`) and Staging\n(`acme-staging`) — each a separate business with its own data, switched between with the\nchips in the business switcher.\n\n**Manage organizations** (the last item in the business switcher) is for owners:\n\n- **New organization** creates a business (see §2).\n- **Rename** changes the name of the organization and its environments.\n- **Disable** / **Enable** stops or restores access to the whole organization, or one\n  environment: \"Nobody can use the organization or its environments until you enable it.\"\n  Nothing is deleted. An organization WonderArk has suspended shows \"Suspended by WonderArk\"\n  and can't be re-enabled here.\n- **Add an environment** → **Pay and set up** (shown once WonderArk switches it on for your\n  business). Payments are in test mode for now: \"Test\n  payment: no money is charged.\"\n\nAn address nobody uses shows \"No organization at this address\"; a paused organization's\naddress says so and refuses sign-in.\n\nWhen WonderArk updates its Terms or Privacy Policy, you're asked to accept the new version\n(\"We've updated our terms\", **I agree**) before continuing. Platform notices for your\nbusiness — information, maintenance, warnings — appear as a banner at the top."
       },
       {
         "id": "connecting-an-ai-agent-mcp-server",
@@ -80,7 +80,7 @@ export const HELP_GUIDES: HelpGuide[] = [
       {
         "id": "the-superadmin-platform-portal",
         "heading": "14. The Superadmin Platform Portal",
-        "body": "If you operate a WonderArk deployment (rather than just using one), there is\na separate staff-only control plane at `/platform` — global branding, plans\nand prices, feature entitlements, usage limits, which modules exist at all\nand feature flags, AI providers, routing, feature policies and usage, the\nemail provider, templates and notification policies, integrations,\ncompliance packs, platform policies, announcements, organizations, business overrides,\nlegal documents, system health, audit search, and subscription, payment and billing-event\nrecords. It is protected by\nmulti-factor sign-in, and every change there is recorded in the platform\naudit log and configuration history.\n\nA superadmin can also switch off a single AI feature for everyone (for\nexample, AI outreach drafts) from **AI Feature Policies**, without turning\noff the module or any other AI feature — each switch needs a reason and is\naudited.\n\nOn **Feature Flags**, each flag's **Rollout** opens its staged rollout: **Internal** (only the\nbusinesses you name by slug), **Pilot** (those plus a share of all businesses), **Selected\nPlans** (plus every business on the plans you tick) and **All Customers**. A business's place\nin the share is fixed, so raising it only adds businesses. **Roll back** returns the flag to\nits previous rollout, or turns it off when there is none, without a code change. Both need a\nreason and are recorded in the flag's history.\n\nThe public **Careers** page (`/careers`, linked from the site footer) lists open positions\nand takes applications. WonderJobs runs everything behind it — the jobs, the applications,\nthe emails to applicants and the hiring team, decisions and deletion — and WonderArk stores\nno applicant's details. To connect it, register `https://<your address>/careers` in WonderJobs\n(Hiring → Jobs → Career sites → Add a career site → \"On our own website\"), then paste the\ncareer-site key it shows (it starts with `wjcs_`) on **Platform → Careers** and press\n**Test connection**. The key is stored encrypted and shown only as `wjcs_••••••••` plus its\nlast four characters; every save and clear is recorded in Audit Search.\n\nIt's not a licensable module and ordinary business admins never\nsee it; it exists for whoever runs the WonderArk service itself."
+        "body": "If you operate a WonderArk deployment (rather than just using one), there is\na separate staff-only control plane at `/platform` — global branding, plans\nand prices, feature entitlements, usage limits, which modules exist at all\nand feature flags, AI providers, routing, feature policies and usage, the\nemail provider, templates and notification policies, integrations,\ncompliance packs, platform policies, announcements, organizations, business overrides,\nlegal documents, system health, audit search, and subscription, payment and billing-event\nrecords. It is protected by\nmulti-factor sign-in, and every change there is recorded in the platform\naudit log and configuration history.\n\nA superadmin can also switch off a single AI feature for everyone (for\nexample, AI outreach drafts) from **AI Feature Policies**, without turning\noff the module or any other AI feature — each switch needs a reason and is\naudited.\n\n**Feature Flags** starts with **Launch features**: features that are built but hidden from\nbusinesses until you switch them on, grouped by module, each with the reason it waits. Press\nits status (**Hidden**, or who it is on for), choose **Nobody**, **Only businesses I name** or\n**Everyone**, give a reason and save. To try one first, name your own business. Hiding a\nfeature removes its menu items and pages and deletes nothing.\n\nUnder **Other flags**, each flag's **Rollout** opens its staged rollout: **Internal** (only the\nbusinesses you name by slug), **Pilot** (those plus a share of all businesses), **Selected\nPlans** (plus every business on the plans you tick) and **All Customers**. A business's place\nin the share is fixed, so raising it only adds businesses. **Roll back** returns the flag to\nits previous rollout, or turns it off when there is none, without a code change. Both need a\nreason and are recorded in the flag's history.\n\nThe public **Careers** page (`/careers`, linked from the site footer) lists open positions\nand takes applications. WonderJobs runs everything behind it — the jobs, the applications,\nthe emails to applicants and the hiring team, decisions and deletion — and WonderArk stores\nno applicant's details. To connect it, register `https://<your address>/careers` in WonderJobs\n(Hiring → Jobs → Career sites → Add a career site → \"On our own website\"), then paste the\ncareer-site key it shows (it starts with `wjcs_`) on **Platform → Careers** and press\n**Test connection**. The key is stored encrypted and shown only as `wjcs_••••••••` plus its\nlast four characters; every save and clear is recorded in Audit Search.\n\nIt's not a licensable module and ordinary business admins never\nsee it; it exists for whoever runs the WonderArk service itself."
       }
     ]
   },
@@ -173,7 +173,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     "order": 2,
     "title": "Inventory: Catalog, Purchasing & Stock",
     "summary": "Inventory manages your product catalog, warehouses, purchasing, sales orders and stock levels — one shared inventory per business, however many Discovery offerings sit on top of it.",
-    "lastUpdated": "2026-11-12",
+    "lastUpdated": "2026-12-24",
     "sections": [
       {
         "id": "setup-order",
@@ -261,7 +261,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     "order": 4,
     "title": "CRM: Leads, Conversations & Reputation",
     "summary": "CRM runs your pipeline from first message to won customer: conversations from WhatsApp, Instagram and Facebook, leads, opportunities, a lost-business recovery queue, reviews, and a customer profile that pulls in data from every other licensed module.",
-    "lastUpdated": "2026-11-12",
+    "lastUpdated": "2026-12-24",
     "sections": [
       {
         "id": "navigation",
@@ -310,7 +310,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     "order": 5,
     "title": "Finance: Accounting, Banking & Tax",
     "summary": "Finance is your books: a real double-entry ledger that the rest of the platform posts into automatically, plus bank reconciliation, financial statements, and tax registration and filing preparation.",
-    "lastUpdated": "2026-11-12",
+    "lastUpdated": "2026-12-24",
     "sections": [
       {
         "id": "navigation",

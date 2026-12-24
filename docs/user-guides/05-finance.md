@@ -12,7 +12,13 @@ regardless of country; the tax half supports **India GST, US Sales Tax (plus
 (Germany, France, Belgium, Poland, Italy)** today, with more countries
 visible in the picker as "(Planned)" but not yet selectable.
 
-Last updated: 2026-11-12
+Last updated: 2026-12-24
+
+> **Not everything here is on yet.** WonderArk starts lean and switches features on step by
+> step. Until it does for your business, you won't see **Recurring Entries**,
+> **Budget**, **Dimensions**, **Filing Readiness**, **GST Ledger**, **GSTR-2B Reconciliation**,
+> **e-Invoicing**, **e-Way Bill**, **Operational Reports**, **Evidence** or the **Audit Log**
+> page. Recurring entries already set up keep posting, and changes are still recorded.
 
 ## Navigation
 

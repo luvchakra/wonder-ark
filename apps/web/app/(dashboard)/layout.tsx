@@ -24,6 +24,8 @@ import { requireSignedInAccount } from "@/lib/signed-in-account";
 import { creditsUsedPercent } from "@cofounderai/module-discovery/lib/usage/format";
 import { FREE_TIER_MONTHLY_COST_LIMIT_USD } from "@cofounderai/module-discovery/lib/usage/limits";
 import { listLicensedModuleKeysByBusiness } from "@cofounderai/core/licensing/queries";
+import { getHiddenFeaturesByBusiness } from "@cofounderai/core/entitlements/launch-features";
+import { isHiddenHref } from "@cofounderai/core/lib/launch-features";
 import { moduleRegistry } from "@cofounderai/module-registry";
 import { getAlerts as getInventoryAlerts } from "@cofounderai/module-inventory/contract/index";
 import { getAlerts as getFsmAlerts } from "@cofounderai/module-fsm/contract/index";
@@ -98,6 +100,7 @@ async function loadAlerts(
   accountId: string,
   businesses: { id: string }[],
   licensedModuleKeysByBusiness: Record<string, string[]>,
+  hiddenFeaturesByBusiness: Record<string, string[]>,
 ): Promise<ShellAlert[]> {
   try {
     const [{ entries }, { usageByWorkspace, prospects }, otherModuleAlerts, marketingFundingAlerts, exportAlerts, billingAlerts] = await Promise.all([
@@ -120,9 +123,10 @@ async function loadAlerts(
     // DISC-OFFER-P1-01.4: one alert per account whose signals line up. A failure here
     // never empties the rest of the bell.
     const signalAlerts = await getGroupedSignalAlerts(entries).catch(() => []);
-    return [...billingAlerts, ...exportAlerts, ...discoveryAlerts, ...signalAlerts, ...marketingFundingAlerts, ...otherModuleAlerts].sort((a, b) =>
-      a.severity === b.severity ? 0 : a.severity === "warning" ? -1 : 1,
-    );
+    return [...billingAlerts, ...exportAlerts, ...discoveryAlerts, ...signalAlerts, ...marketingFundingAlerts, ...otherModuleAlerts]
+      // PLATFORM-P1-16.1: no alert leads to a page that is hidden for its business.
+      .filter((alert) => !isHiddenHref(alert.href, hiddenFeaturesByBusiness[alert.businessId] ?? []))
+      .sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "warning" ? -1 : 1));
   } catch (error) {
     console.error("[dashboard] alerts failed to load", error);
     return [];
@@ -200,7 +204,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   // the raw registry straight through with no license check (docs/testing/
   // EXECUTION-2026-09-08.md finding 5). One batched query for every business on the
   // account; DashboardChrome filters by whichever business is currently active.
-  const [licensedByBusiness, accessByBusiness, announcementsByBusiness, environmentByBusiness] = await Promise.all([
+  const [licensedByBusiness, accessByBusiness, announcementsByBusiness, environmentByBusiness, hiddenFeaturesByBusiness] = await Promise.all([
     listLicensedModuleKeysByBusiness(businesses.map((b) => b.id)),
     // RBAC-30/31: the user's role in each business. Navigation shows a module only when it
     // is licensed AND the role may open it; the route guard and RLS enforce the same.
@@ -210,6 +214,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     // PLATFORM-P1-10.5: which environment each business is, and its organization. Without it
     // the switcher simply shows no environment chips.
     loadEnvironments(supabase),
+    // PLATFORM-P1-16.1: features not turned on for a business yet.
+    getHiddenFeaturesByBusiness(businesses.map((b) => b.id)),
   ]);
   const licensedModuleKeysByBusiness = Object.fromEntries(
     Object.entries(licensedByBusiness).map(([businessId, keys]) => [businessId, modulesVisibleTo(accessByBusiness.get(businessId), keys)]),
@@ -217,7 +223,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
   // Started, not awaited: see loadAlerts / loadCreditsUsedPercent.
   const alerts = account
-    ? loadAlerts(account.id, businesses, licensedModuleKeysByBusiness)
+    ? loadAlerts(account.id, businesses, licensedModuleKeysByBusiness, hiddenFeaturesByBusiness)
     : Promise.resolve<ShellAlert[]>([]);
   const creditsPercent = account
     ? loadCreditsUsedPercent(account.id)
@@ -231,6 +237,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     <DashboardChrome
       modules={moduleRegistry}
       licensedModuleKeysByBusiness={licensedModuleKeysByBusiness}
+      hiddenFeaturesByBusiness={hiddenFeaturesByBusiness}
       // `logo_url` is the column; `logoUrl` is what the shell's own (deliberately
       // framework-shaped, not row-shaped) ShellBusiness exposes, so it's mapped here
       // rather than leaking the DB's snake_case into packages/core.

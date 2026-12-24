@@ -19,6 +19,7 @@ import {
 import type { NavGroupFolds } from "../../lib/nav-group-folds";
 import { SELECTED_MODULE_STORAGE_KEY as MODULE_STORAGE_KEY } from "../../lib/module-selection";
 import { buildDiscoveryNav, businessNavLink, offeringIdFromPath } from "../../lib/discovery-nav";
+import { isHiddenHref, visibleNavGroups } from "../../lib/launch-features";
 import { readOfferingFocus, writeOfferingFocus, type OfferingFocus } from "../../lib/offering-focus";
 import { useSidebar } from "./sidebar-context";
 import { SidebarAccountMenu } from "./sidebar-account-menu";
@@ -214,6 +215,7 @@ function ModuleNav({
   hasBusinesses,
   isGroupExpanded,
   onToggleGroup,
+  hiddenFeatures,
 }: {
   module: ShellNavModule;
   pathname: string | null;
@@ -227,6 +229,8 @@ function ModuleNav({
    * when it holds the page they're on, folded otherwise -- see lib/nav-group-folds.ts. */
   isGroupExpanded: (heading: string, holdsActive: boolean) => boolean;
   onToggleGroup: (heading: string, holdsActive: boolean) => void;
+  /** PLATFORM-P1-16.1: launch features hidden for this business; their rows are left out. */
+  hiddenFeatures: readonly string[];
 }) {
   if (!hasBusinesses || !businessId) {
     return (
@@ -249,7 +253,7 @@ function ModuleNav({
   if (module.key === "discovery") {
     // PLATFORM-NAV-P0-03.1: four plain links, nothing to unfold. Each section's pages are
     // the tabs on its own page -- see lib/discovery-nav.ts.
-    const links = buildDiscoveryNav(base, pathname);
+    const links = buildDiscoveryNav(base, pathname).filter((link) => !isHiddenHref(link.href, hiddenFeatures));
     return (
       <div className="flex flex-col gap-0.5">
         {links.map((link) => (
@@ -273,7 +277,7 @@ function ModuleNav({
 
   return (
     <div className="flex flex-col gap-0.5">
-      {module.nav.map((group, groupIndex) => {
+      {visibleNavGroups(module.routePrefix, module.nav, hiddenFeatures).map((group, groupIndex) => {
         const items = group.items.map((item) => ({
           ...item,
           href: item.slug ? `${base}${module.routePrefix}/${item.slug}` : `${base}${module.routePrefix}`,
@@ -327,6 +331,7 @@ export function AppSidebar({
   onCreateBusiness,
   user,
   onSignOut,
+  hiddenFeatures = [],
 }: {
   modules: ShellNavModule[];
   businesses: ShellBusiness[];
@@ -342,6 +347,7 @@ export function AppSidebar({
   onCreateBusiness?: () => void;
   user: ShellUser;
   onSignOut?: () => void;
+  hiddenFeatures?: readonly string[];
 }) {
   const { open, setOpen } = useSidebar();
   const router = useRouter();
@@ -603,6 +609,7 @@ export function AppSidebar({
                     onCreateBusiness={onCreateBusiness}
                     onNavigate={closeDrawer}
                     hasBusinesses={businesses.length > 0}
+                    hiddenFeatures={hiddenFeatures}
                     isGroupExpanded={(heading, holdsActive) =>
                       isGroupExpanded(module.key, heading, holdsActive)
                     }
