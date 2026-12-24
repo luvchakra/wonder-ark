@@ -7,8 +7,8 @@ import { adminClient, loadTenants } from "../support/tenants";
  * ARK-04: the scheduled jobs do their work when they are called properly. Each test puts due
  * and not-yet-due rows in a business of its own, calls the job on the running app with the
  * real secret, and reads back what changed. Jobs run again to show a second run repeats
- * nothing. Refusals are in http-routes.spec.ts; the jobs that send email or call Meta are in
- * scheduled-jobs-outbound.spec.ts.
+ * nothing. Refusals are in http-routes.spec.ts, the jobs that send email or call Meta in
+ * scheduled-jobs-outbound.spec.ts, and the billing job in platform/billing.spec.ts.
  */
 
 test("expire-licenses starts and ends the read-only period", async ({ request }) => {
@@ -144,41 +144,5 @@ test("escalate-review-recovery-tasks raises overdue tasks for bad reviews nobody
 
     const priorities = Object.fromEntries((await rows("crm", "follow_up", { business_id: businessId }, "id, priority")).map((f) => [f.id, f.priority]));
     expect(priorities).toEqual({ [overdue]: "high", ...Object.fromEntries(untouched.map((id) => [id, "normal"])) });
-  });
-});
-
-test("billing retries stored events, closes old checkouts and ends payment grace", async ({ request }) => {
-  await withBusiness("Billing", ["discovery"], async (businessId) => {
-    const { users, businesses } = loadTenants();
-    const platform = adminClient("platform");
-    const [plan] = await rows("platform", "plans", { key: "pro" }, "id");
-    const checkout = (expires_at: string) =>
-      insertRow("platform", "checkout_sessions", { business_id: businessId, plan_id: plan!.id, provider: "stripe", environment: "test", idempotency_key: randomUUID(), requested_by: users.ownerB.id, expires_at });
-    const oldCheckout = await checkout(minutesFromNow(-5));
-    // An event of a type nothing handles, so finishing it needs no payment provider.
-    const provider_event_id = `evt_e2eqa_${randomUUID()}`;
-    const event = await insertRow("platform", "billing_events", {
-      provider: "stripe", environment: "test", provider_event_id, event_type: "e2e_qa.ignored", processing_status: "failed", attempt_count: 1, payload_hash: "e2e-qa",
-      payload: { id: provider_event_id, type: "e2e_qa.ignored", created: 1, data: { object: {} } },
-    });
-    const subscription = await insertRow("platform", "subscriptions", { business_id: businessId, plan_id: plan!.id, provider: "stripe", environment: "test", status: "past_due", past_due_since: daysFromNow(-10) });
-    await insertRow("core", "licenses", { account_id: businesses.B.accountId, business_id: businessId, module_key: "inventory", status: "active", source: "subscription", subscription_id: subscription.id });
-
-    // The payment grace is one platform-wide setting; no other spec has a past-due subscription.
-    const grace = async (payment_grace_days: number | null) => expect((await platform.from("billing_settings").update({ payment_grace_days }).eq("id", true)).error).toBeNull();
-    const licenses = async () => Object.fromEntries((await rows("core", "licenses", { business_id: businessId }, "module_key, status")).map((l) => [l.module_key, l.status]));
-    try {
-      await grace(14);
-      await runJob(request, "billing");
-      expect(await licenses(), "still inside the payment grace").toEqual({ discovery: "active", inventory: "active" });
-      await grace(7);
-      await runJob(request, "billing");
-      expect(await licenses(), "only the module the subscription paid for").toEqual({ discovery: "active", inventory: "grace" });
-      expect(await rows("platform", "billing_events", { id: event.id }, "processing_status, attempt_count")).toEqual([{ processing_status: "unhandled", attempt_count: 2 }]);
-    } finally {
-      await grace(null);
-      await platform.from("billing_events").delete().eq("id", event.id);
-    }
-    expect(await rows("platform", "checkout_sessions", { id: oldCheckout.id }, "status")).toEqual([{ status: "expired" }]);
   });
 });

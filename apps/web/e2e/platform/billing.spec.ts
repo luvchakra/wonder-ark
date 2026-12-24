@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { watchForErrors } from "../multi-user/support";
-import { adminClient, QA_PREFIX } from "../support/tenants";
+import { daysFromNow, insertRow, minutesFromNow, rows, runJob, withBusiness } from "../support/jobs";
+import { adminClient, loadTenants, QA_PREFIX } from "../support/tenants";
 import { expectAudited, openDialog, platformAdminId } from "./support";
 
 /**
@@ -11,6 +13,9 @@ import { expectAudited, openDialog, platformAdminId } from "./support";
  */
 
 const platform = () => adminClient("platform");
+
+// One at a time: the lifecycle settings are platform-wide, and two of these tests change them.
+test.describe.configure({ mode: "default" });
 
 test("ADM-BILL-01 plan-change and lifecycle settings are checked, saved and shown", async ({ page }, testInfo) => {
   const errors = watchForErrors(page, testInfo);
@@ -148,4 +153,38 @@ test("ADM-BILL-03 a subscription is found, opened and cancelled, and its module 
   } finally {
     await core.from("businesses").delete().eq("id", businessId);
   }
+});
+
+test("ARK-04 the billing job retries stored events, closes old checkouts and ends payment grace", async ({ request }) => {
+  await withBusiness("Billing", ["discovery"], async (businessId) => {
+    const { users, businesses } = loadTenants();
+    const [plan] = await rows("platform", "plans", { key: "pro" }, "id");
+    const checkout = (expires_at: string) =>
+      insertRow("platform", "checkout_sessions", { business_id: businessId, plan_id: plan!.id, provider: "stripe", environment: "test", idempotency_key: randomUUID(), requested_by: users.ownerB.id, expires_at });
+    const oldCheckout = await checkout(minutesFromNow(-5));
+    // An event of a type nothing handles, so finishing it needs no payment provider.
+    const provider_event_id = `evt_e2eqa_${randomUUID()}`;
+    const event = await insertRow("platform", "billing_events", {
+      provider: "stripe", environment: "test", provider_event_id, event_type: "e2e_qa.ignored", processing_status: "failed", attempt_count: 1, payload_hash: "e2e-qa",
+      payload: { id: provider_event_id, type: "e2e_qa.ignored", created: 1, data: { object: {} } },
+    });
+    const subscription = await insertRow("platform", "subscriptions", { business_id: businessId, plan_id: plan!.id, provider: "stripe", environment: "test", status: "past_due", past_due_since: daysFromNow(-10) });
+    await insertRow("core", "licenses", { account_id: businesses.B.accountId, business_id: businessId, module_key: "inventory", status: "active", source: "subscription", subscription_id: subscription.id });
+
+    const grace = async (payment_grace_days: number | null) => expect((await platform().from("billing_settings").update({ payment_grace_days }).eq("id", true)).error).toBeNull();
+    const licenses = async () => Object.fromEntries((await rows("core", "licenses", { business_id: businessId }, "module_key, status")).map((l) => [l.module_key, l.status]));
+    try {
+      await grace(14);
+      await runJob(request, "billing");
+      expect(await licenses(), "still inside the payment grace").toEqual({ discovery: "active", inventory: "active" });
+      await grace(7);
+      await runJob(request, "billing");
+      expect(await licenses(), "only the module the subscription paid for").toEqual({ discovery: "active", inventory: "grace" });
+      expect(await rows("platform", "billing_events", { id: event.id }, "processing_status, attempt_count")).toEqual([{ processing_status: "unhandled", attempt_count: 2 }]);
+    } finally {
+      await grace(null);
+      await platform().from("billing_events").delete().eq("id", event.id);
+    }
+    expect(await rows("platform", "checkout_sessions", { id: oldCheckout.id }, "status")).toEqual([{ status: "expired" }]);
+  });
 });
