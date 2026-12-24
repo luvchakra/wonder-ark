@@ -7,10 +7,8 @@ import { loginAs } from "./support";
  * Route handlers called directly, outside any page (E2E_TEST_PLAN.md §SEC-HTTP): cron,
  * webhooks, billing, exports, the public v1 API and the public token portals.
  *
- * Only refusal paths are exercised against shared infrastructure. A valid CRON_SECRET or
- * a genuinely signed webhook would act on every real tenant's queued work (send email,
- * post entries), so those success paths stay with the unit tests and are listed in
- * E2E_COVERAGE_GAPS.md rather than run here.
+ * Only the refusal paths. The jobs and messages that are let in are in
+ * scheduled-jobs.spec.ts, scheduled-jobs-outbound.spec.ts and incoming-messages.spec.ts.
  */
 
 const CRON_ROUTES = [
@@ -62,7 +60,8 @@ test.describe("SEC-HTTP-02 webhooks verify the sender before trusting a payload"
   });
 
   test("payment webhooks with a forged signature never credit or license anything", async ({ request }) => {
-    const before = await adminClient("platform").from("billing_provider_events").select("*", { count: "exact", head: true });
+    const storedEvents = async () => (await adminClient("platform").from("billing_events").select("id").in("event_type", ["payment.captured", "checkout.session.completed"]).throwOnError()).data;
+    const before = await storedEvents();
     const r1 = await request.post("/api/webhooks/razorpay", { data: forgedPayment, headers: { "x-razorpay-signature": "forged" } });
     expect(r1.status()).toBe(401);
     const r2 = await request.post("/api/webhooks/billing/razorpay", { data: forgedPayment, headers: { "x-razorpay-signature": "forged" } });
@@ -74,8 +73,7 @@ test.describe("SEC-HTTP-02 webhooks verify the sender before trusting a payload"
     expect([401, 503]).toContain(r3.status());
     // Replaying the same forged delivery changes nothing either.
     expect((await request.post("/api/webhooks/razorpay", { data: forgedPayment, headers: { "x-razorpay-signature": "forged" } })).status()).toBe(401);
-    const after = await adminClient("platform").from("billing_provider_events").select("*", { count: "exact", head: true });
-    expect(after.count, "no provider event stored from a forged delivery").toBe(before.count);
+    expect(await storedEvents(), "no provider event stored from a forged delivery").toEqual(before);
   });
 });
 

@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "../db/server";
 import type { Message, MessageChannel, MessageDirection, MessageStatus, Thread } from "./types";
 
@@ -7,9 +8,10 @@ function coreClient() {
 
 /** Finds-or-creates the one thread for this entity (S-3) -- idempotent, same "resolve
  * or create lazily" pattern `getOrCreateEstimate`/`getOrCreateInvoiceForJob` already use
- * for their own per-entity documents. */
-export async function getOrCreateThread(businessId: string, entityType: string, entityId: string, subject?: string): Promise<Thread> {
-  const supabase = await coreClient();
+ * for their own per-entity documents. `client`: a webhook has no signed-in user, so it
+ * passes its own `core` admin client, here and to `postMessage()`. */
+export async function getOrCreateThread(businessId: string, entityType: string, entityId: string, subject?: string, client?: SupabaseClient): Promise<Thread> {
+  const supabase = client ?? (await coreClient());
   const { data: existing, error: findError } = await supabase
     .from("threads")
     .select("*")
@@ -44,11 +46,11 @@ export async function postMessage(input: {
   subject?: string | null;
   status?: MessageStatus;
   createdBy?: string | null;
-}): Promise<Message> {
+}, client?: SupabaseClient): Promise<Message> {
   const trimmedBody = input.body.trim();
   if (!trimmedBody) throw new Error("A message body is required.");
 
-  const supabase = await coreClient();
+  const supabase = client ?? (await coreClient());
   const { data, error } = await supabase
     .from("messages")
     .insert({

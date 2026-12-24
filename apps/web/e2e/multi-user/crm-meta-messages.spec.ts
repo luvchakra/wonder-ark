@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { createCipheriv, createHmac, randomBytes } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { encryptSecret } from "../support/jobs";
 import { adminClient, loadTenants } from "../support/tenants";
 import { loginAs } from "./support";
 
@@ -13,14 +14,6 @@ const SECRET = "e2e-qa-app-secret";
 const ACCOUNT = `e2e-qa-ig-${Date.now()}`;
 const TEXT = "e2e-qa Is the blue one in stock?";
 
-/** The packed format of core crypto/api-key.ts#encryptApiKey: iv, auth tag, ciphertext. */
-function encrypt(plaintext: string): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", Buffer.from(process.env.API_KEY_ENCRYPTION_SECRET!, "base64"), iv);
-  const body = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64");
-}
-
 test("CRM-META-APP-01 an Instagram message arrives through the business's own Meta app", async ({ page, request }) => {
   test.skip(!process.env.API_KEY_ENCRYPTION_SECRET, "needs the local stack's encryption secret");
   const businessA = loadTenants().businesses.A;
@@ -29,7 +22,7 @@ test("CRM-META-APP-01 an Instagram message arrives through the business's own Me
   expect(channel.error).toBeNull();
   const account = await crm
     .from("channel_accounts")
-    .insert({ business_id: businessA.id, channel_id: channel.data!.id, provider: "instagram", external_account_id: ACCOUNT, access_token_encrypted: encrypt("e2e-qa-token"), app_secret_encrypted: encrypt(SECRET) })
+    .insert({ business_id: businessA.id, channel_id: channel.data!.id, provider: "instagram", external_account_id: ACCOUNT, access_token_encrypted: encryptSecret("e2e-qa-token"), app_secret_encrypted: encryptSecret(SECRET) })
     .select("id")
     .single();
   expect(account.error).toBeNull();

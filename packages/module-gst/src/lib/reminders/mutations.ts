@@ -3,10 +3,10 @@ import { createAdminClient as createCoreAdmin } from "@cofounderai/core/db/admin
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { createAdminClient as createGstAdmin } from "../../db/admin";
 import { parseGstRegistrationProfile } from "../tax-registrations/gst-registration-profile";
-import { generateMonthlyPeriods, generateQrmpQuarters, generateFinancialYears, type Period } from "../calendar/periods";
+import type { Period } from "../calendar/periods";
 import { gstr1DueDate, gstr3bDueDate, gstr9DueDate, type Gstr1DueDateRuleValue, type Gstr3bDueDateRuleValue, type Gstr9DueDateRuleValue } from "../calendar/due-dates";
 import type { ReturnType as GstReturnType } from "../returns/lifecycle/types";
-import { pendingReminderLeadDays } from "./schedule";
+import { pendingReminderLeadDays, periodsToRemind } from "./schedule";
 import { platformKey } from "@cofounderai/core/admin/platform-key-store";
 
 /**
@@ -39,7 +39,7 @@ export async function sendDueComplianceReminders(): Promise<{ sent: number; skip
     gst.from("tax_rules").select("rule_key, value").eq("country", "IN").eq("regime", "GST").is("jurisdiction", null).lte("effective_from", today).or(`effective_to.is.null,effective_to.gt.${today}`).order("version", { ascending: false }),
     gst
       .from("tax_registrations")
-      .select("business_id, jurisdiction, metadata")
+      .select("business_id, jurisdiction, registered_from, metadata")
       .eq("country", "IN")
       .eq("regime", "GST")
       .eq("is_primary", true)
@@ -73,7 +73,7 @@ export async function sendDueComplianceReminders(): Promise<{ sent: number; skip
     const jurisdiction = registration.jurisdiction as string | null;
 
     const obligations: { returnType: GstReturnType; period: Period; dueDate: string }[] = [];
-    const filingPeriods = profile.returnFrequency === "monthly" ? generateMonthlyPeriods(today, 0, 1) : generateQrmpQuarters(today, 0, 1);
+    const { filing: filingPeriods, annual } = periodsToRemind(today, profile.returnFrequency, registration.registered_from as string | null);
 
     if (gstr1Rule) {
       for (const period of filingPeriods) obligations.push({ returnType: "gstr1", period, dueDate: gstr1DueDate(period.periodEnd, profile.returnFrequency, gstr1Rule) });
@@ -82,7 +82,7 @@ export async function sendDueComplianceReminders(): Promise<{ sent: number; skip
       for (const period of filingPeriods) obligations.push({ returnType: "gstr3b", period, dueDate: gstr3bDueDate(period.periodEnd, profile.returnFrequency, jurisdiction, gstr3bRule) });
     }
     if (gstr9Rule) {
-      for (const period of generateFinancialYears(today, 0, 0)) obligations.push({ returnType: "gstr9", period, dueDate: gstr9DueDate(period.periodEnd, gstr9Rule) });
+      for (const period of annual) obligations.push({ returnType: "gstr9", period, dueDate: gstr9DueDate(period.periodEnd, gstr9Rule) });
     }
 
     for (const obligation of obligations) {

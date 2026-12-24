@@ -51,7 +51,7 @@ export async function captureLeadFromWhatsAppMessage(
   }
 
   try {
-    const lead = await createLead(businessId, { partyId, source: "whatsapp", sourceModule: "whatsapp", sourceReference: input.externalActorId }, clients.crm);
+    const lead = await createLead(businessId, { partyId, source: "whatsapp", sourceModule: "whatsapp", sourceReference: input.externalActorId }, clients);
     return { leadId: lead.id, partyId, alreadyCaptured: false, createdParty };
   } catch (err) {
     if ((err as { code?: string }).code === POSTGRES_UNIQUE_VIOLATION) {
