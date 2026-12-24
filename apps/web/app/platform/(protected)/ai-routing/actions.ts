@@ -7,7 +7,7 @@ import {
 } from "@cofounderai/core/admin/platform-ai-provider-routing";
 
 /**
- * PLATFORM-P0-09.3 (Provider Routing, config-only, §13). A thin `revalidatePath` wrapper
+ * PLATFORM-P0-09.3 (Provider Routing, §13). A thin `revalidatePath` wrapper
  * over the one audited mutation path in `platform-ai-provider-routing.ts` -- there is no
  * plain, reason-free mutation anywhere in this file.
  */

@@ -13,13 +13,13 @@ const MODEL_REGISTRY: Record<AiProvider, Record<AiQualityTier, string>> = {
     balanced: "claude-sonnet-5",
     reasoning: "claude-opus-5",
   },
-  // gpt-5.4 family: the newest generation with an explicit mini/base/pro spread across
-  // both the Chat Completions and Responses APIs (Responses is required for provider-
-  // executed web search -- see provider-factory.ts).
+  // "reasoning" matches "balanced" rather than gpt-5.4-pro: OpenAI serves pro on the
+  // Responses API only and doesn't list structured output for it, so every reasoning call
+  // that isn't a web search failed, and it costs 12 times as much per token.
   openai: {
     fast: "gpt-5.4-mini",
     balanced: "gpt-5.4",
-    reasoning: "gpt-5.4-pro",
+    reasoning: "gpt-5.4",
   },
   // Google's "-latest" aliases track its current recommended model per tier without
   // needing a code change when Google ships a new generation. "reasoning" intentionally
@@ -38,4 +38,17 @@ const MODEL_REGISTRY: Record<AiProvider, Record<AiQualityTier, string>> = {
 
 export function resolveModelId(provider: AiProvider, tier: AiQualityTier): string {
   return MODEL_REGISTRY[provider][tier];
+}
+
+/** The models a superadmin can pick as the platform default for a provider: the ones this
+ * build knows and has a price for, so a typo can't stop every AI call. */
+export function listProviderModels(provider: AiProvider): string[] {
+  return [...new Set(Object.values(MODEL_REGISTRY[provider]))];
+}
+
+/** Haiku 4.5 rejects the web search tool version provider-factory.ts uses. */
+const MODELS_WITHOUT_WEB_SEARCH = new Set(["claude-haiku-4-5"]);
+
+export function modelSupportsWebSearch(modelId: string): boolean {
+  return !MODELS_WITHOUT_WEB_SEARCH.has(modelId);
 }

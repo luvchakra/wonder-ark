@@ -9,7 +9,7 @@ const validInput = {
   reason: "Preferring Gemini for Discovery ahead of its own rollout.",
 };
 
-describe("updateAiProviderRoutingSchema (PLATFORM-P0-09.3, config-only)", () => {
+describe("updateAiProviderRoutingSchema (PLATFORM-P0-09.3)", () => {
   it("accepts a fully-populated policy", () => {
     const result = updateAiProviderRoutingSchema.safeParse(validInput);
     expect(result.success).toBe(true);
@@ -35,6 +35,12 @@ describe("updateAiProviderRoutingSchema (PLATFORM-P0-09.3, config-only)", () => 
   it("rejects an unrecognized default provider", () => {
     const result = updateAiProviderRoutingSchema.safeParse({ ...validInput, defaultProvider: "cohere" });
     expect(result.success).toBe(false);
+  });
+
+  it("rejects a default model without its provider, or from another one", () => {
+    for (const change of [{ defaultProvider: "" }, { defaultModel: "gpt-5.4" }, { defaultModel: "claude-typo" }]) {
+      expect(updateAiProviderRoutingSchema.safeParse({ ...validInput, ...change }).success).toBe(false);
+    }
   });
 
   it("rejects an unrecognized fallback provider", () => {
