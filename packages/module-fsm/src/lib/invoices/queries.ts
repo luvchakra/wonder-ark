@@ -110,7 +110,7 @@ export const listInvoices = cache(async (businessId: string): Promise<InvoiceLis
 export { listEstimateLines as listInvoiceLines } from "../estimates/queries";
 
 /** The public invoice page's one read -- mirrors `getPublicEstimateView` (F-4)
- * exactly, plus the live balance since "mark paid/unpaid" (F-8) means the page can't
+ * exactly, plus the live balance since a later charge (F-8) means the page can't
  * just trust `total_amount`. */
 export async function getPublicInvoiceView(rawToken: string): Promise<PublicInvoiceView> {
   const token = await resolvePortalToken(rawToken, "invoice");

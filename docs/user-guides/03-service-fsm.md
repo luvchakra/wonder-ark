@@ -5,7 +5,7 @@ runs your field-service business: turning a lead into a scheduled job, a
 completed visit, and an invoice — with crew dispatch and inventory
 parts-tracking built in.
 
-Last updated: 2026-11-12
+Last updated: 2026-12-24
 
 ## The Service dashboard
 
@@ -56,8 +56,9 @@ areas or zones today.
    completion if that setting is on. It copies the lines of an approved estimate; otherwise
    it starts empty. Reorder lines with the up and down arrows. **Send invoice** emails the
    customer a link to a read-only invoice page (valid for 90 days); sending is refused when
-   the invoice has no charges, the customer has no email, or email isn't set up. Record
-   payments against it. **Void** cancels the whole invoice with a credit note and can't be
+   the invoice has no charges, the customer has no email, or email isn't set up. **Record
+   payment** when the customer pays; part payments are fine. The invoice becomes Paid by
+   itself once nothing is owed, and Finance shows the same. **Void** cancels the whole invoice with a credit note and can't be
    undone. If Finance is licensed, an e-invoice / e-way bill panel appears here too.
 
 ### Working a job

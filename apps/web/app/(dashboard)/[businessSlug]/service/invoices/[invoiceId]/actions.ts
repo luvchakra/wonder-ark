@@ -8,8 +8,6 @@ import { addChargeLine, deleteChargeLine, reorderChargeLines, updateChargeLine }
 import type { AddChargeLineInput, UpdateChargeLineInput } from "@cofounderai/module-fsm/lib/estimates/types";
 import { getInvoice } from "@cofounderai/module-fsm/lib/invoices/queries";
 import {
-  markInvoicePaid,
-  markInvoiceUnpaid,
   recordManualPayment,
   sendInvoice,
   voidInvoicePayment,
@@ -69,18 +67,6 @@ export async function recordInvoicePaymentAction(
 ): Promise<void> {
   await requirePermission(businessId, "invoices.edit");
   await recordManualPayment(businessId, invoiceId, method, amount, reference || undefined, notes || undefined);
-  revalidatePath(await detailPath(businessId, invoiceId));
-}
-
-export async function markInvoicePaidAction(businessId: string, invoiceId: string): Promise<void> {
-  await requirePermission(businessId, "invoices.edit");
-  await markInvoicePaid(businessId, invoiceId);
-  revalidatePath(await detailPath(businessId, invoiceId));
-}
-
-export async function markInvoiceUnpaidAction(businessId: string, invoiceId: string): Promise<void> {
-  await requirePermission(businessId, "invoices.edit");
-  await markInvoiceUnpaid(businessId, invoiceId);
   revalidatePath(await detailPath(businessId, invoiceId));
 }
 

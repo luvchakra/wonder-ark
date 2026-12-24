@@ -64,7 +64,7 @@ const METHOD_LABEL: Record<PaymentMethod, string> = {
 
 /** Mirrors `EstimateBuilder` for the shared charge-line table (same reorder-by-buttons
  * choice, CLAUDE.md principle 2), plus invoice-only sections: balance, payment history,
- * and the send/record-payment/mark-paid/void actions PRD §1.4 lists. */
+ * and the send/record-payment/void actions PRD §1.4 lists. */
 export function InvoiceEditor({
   invoice,
   businessName,
@@ -83,8 +83,6 @@ export function InvoiceEditor({
   reorderAction,
   sendAction,
   recordPaymentAction,
-  markPaidAction,
-  markUnpaidAction,
   voidAction,
   canVoidPayment = false,
   voidPaymentAction,
@@ -106,8 +104,6 @@ export function InvoiceEditor({
   reorderAction: (orderedLineIds: string[]) => Promise<void>;
   sendAction: () => Promise<void>;
   recordPaymentAction: (method: PaymentMethod, amount: number, reference: string, notes: string) => Promise<void>;
-  markPaidAction: () => Promise<void>;
-  markUnpaidAction: () => Promise<void>;
   voidAction: (reason: string) => Promise<void>;
   /** SEC-7: payments are corrected by voiding, never edited or deleted. */
   canVoidPayment?: boolean;
@@ -148,10 +144,9 @@ export function InvoiceEditor({
   };
 
   const isVoided = invoice.status === "voided";
-  const isPaid = invoice.status === "paid";
   const canSend = canEdit && !isVoided && lines.length > 0;
-  const canMarkPaid = canRecordPayment && !isVoided && !isPaid;
-  const canMarkUnpaid = canRecordPayment && isPaid;
+  // Judged on the balance, not the status: a charge added after payment is owed again.
+  const canPay = canRecordPayment && !isVoided && balanceAmount > 0;
   const showPaymentActions = canVoidPayment && Boolean(voidPaymentAction);
   const openVoidPayment = (p: Payment & { allocated_amount: number }) => {
     setPaymentVoidReason("");
@@ -181,19 +176,9 @@ export function InvoiceEditor({
               {invoice.status === "draft" ? "Send invoice" : "Resend invoice"}
             </Button>
           ) : null}
-          {canRecordPayment && !isVoided ? (
+          {canPay ? (
             <Button variant="outline" size="sm" disabled={pending} onClick={() => setPaymentOpen(true)}>
               Record payment
-            </Button>
-          ) : null}
-          {canMarkPaid ? (
-            <Button variant="outline" size="sm" disabled={pending} onClick={() => run(markPaidAction, "Marked paid.")}>
-              Mark paid
-            </Button>
-          ) : null}
-          {canMarkUnpaid ? (
-            <Button variant="outline" size="sm" disabled={pending} onClick={() => run(markUnpaidAction, "Marked unpaid.")}>
-              Mark unpaid
             </Button>
           ) : null}
           {canEdit && !isVoided ? (

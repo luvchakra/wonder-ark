@@ -189,7 +189,9 @@ export async function markInvoiceViewed(rawToken: string): Promise<void> {
  * ... payments must be logged as a payment on the job before marking paid, or the
  * balance won't zero out" -- this is that exact wiring) or is voided (SEC-7). Never
  * moves away from `voided`. A void that leaves nothing paid sends a paid/partially-paid
- * invoice back to `issued` -- the same simplification `markInvoiceUnpaid` documents. */
+ * invoice back to `issued`, rather than reconstructing whether it had been sent or viewed.
+ * This is the only way an invoice becomes paid: a hand-set "paid" with no payment behind it
+ * left the money owed in Finance (D-7). */
 async function syncInvoiceStatusFromBalance(businessId: string, invoiceId: string): Promise<void> {
   const balance = await getDocumentBalance(invoiceId);
   if (!balance) return;
@@ -258,27 +260,6 @@ export async function voidInvoicePayment(
 
   await voidPayment({ businessId, paymentId, reason });
   await syncInvoiceStatusFromBalance(businessId, invoiceId);
-}
-
-/** Manual override, distinct from the payment-driven sync above -- PRD §2 lists "mark
- * paid/unpaid" as its own bullet alongside "record manual payment", and Kickserv's own
- * UI keeps a manual toggle for cases a logged payment doesn't cover (money received
- * outside this system, correcting a mistake). `markInvoiceUnpaid` always reverts to
- * `issued` regardless of prior sent/viewed history -- a deliberate simplification
- * (documented, not silently dropped) rather than reconstructing exactly which of
- * `issued`/`sent`/`viewed` it should fall back to. */
-export async function markInvoicePaid(businessId: string, invoiceId: string): Promise<void> {
-  await requireModule(businessId, "fsm");
-  const core = await coreClient();
-  const { error } = await core.from("documents").update({ status: "paid" }).eq("id", invoiceId).eq("business_id", businessId);
-  if (error) throw error;
-}
-
-export async function markInvoiceUnpaid(businessId: string, invoiceId: string): Promise<void> {
-  await requireModule(businessId, "fsm");
-  const core = await coreClient();
-  const { error } = await core.from("documents").update({ status: "issued" }).eq("id", invoiceId).eq("business_id", businessId);
-  if (error) throw error;
 }
 
 /** "Void by adjusting charges" / "credit note, never by deletion -- GST requires the
