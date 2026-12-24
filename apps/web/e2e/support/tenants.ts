@@ -19,7 +19,7 @@ import { LAUNCH_FEATURES } from "@cofounderai/core/lib/launch-features";
  *   Tenant B  "e2e-qa Tenant B"        all five modules licensed, separate account
  *     ownerB      owner
  *   outsider    signed up, belongs to no business at all
- *   logoutA     viewer in A, used only by the logout test (global sign-out revokes all its sessions)
+ *   logoutA     viewer in A, used only by the logout test
  *
  * Users are created with the service-role admin API (email pre-confirmed -- no mail is
  * sent); businesses, memberships and tenant B's records are created through each user's

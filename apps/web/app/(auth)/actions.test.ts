@@ -531,11 +531,11 @@ describe("signInWithOAuthProvider — back to a help page", () => {
 });
 
 describe("signOut", () => {
-  it("signs out and returns to login", async () => {
+  it("signs out this browser only and returns to login", async () => {
     const auth = mockAuth();
 
     expect(await captureRedirect(() => signOut())).toBe("/login");
-    expect(auth.signOut).toHaveBeenCalledOnce();
+    expect(auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
   });
 
   it("still returns to login if the provider sign-out errors", async () => {
