@@ -15,6 +15,20 @@ await withMigratedDatabase(async ({ psql, psqlAs, assertEqual, assertThrows }) =
   }
   console.log("  ok: the manifest matches the migrations");
 
+  // Comments don't change what a function does, and the usage dashboard's login only reads.
+  const definition = psql("select pg_get_functiondef('core.user_business_ids()'::regprocedure)");
+  psql(definition.replace("AS $function$", "AS $function$\n-- a comment\n"));
+  assertEqual(psql("select prosrc like '%a comment%' from pg_proc where oid = 'core.user_business_ids()'::regprocedure"), "t", "(the comment is there)");
+  assertEqual(diffNow().join(), "", "a comment inside a function is not a difference");
+  psql(`do $do$ begin if not exists (select 1 from pg_roles where rolname = 'wonderapps_dashboard') then create role wonderapps_dashboard; end if; end $do$;
+        create policy "wonderapps_dashboard_read" on core.payments for select to wonderapps_dashboard using (true)`);
+  assertEqual(diffNow().join(), "", "the usage dashboard's read-only policy is not a difference");
+  psql(`create policy "dashboard_write" on core.payments for update to wonderapps_dashboard using (true)`);
+  assertEqual(diffNow().join(), 'policy "dashboard_write" on core.payments', "letting that login write is");
+  psql(`drop policy "dashboard_write" on core.payments; create policy "dashboard_shared" on core.payments for select to wonderapps_dashboard, authenticated using (true)`);
+  assertEqual(diffNow().join(), 'policy "dashboard_shared" on core.payments', "and so is sharing its policy with signed-in users");
+  psql(`drop policy "dashboard_shared" on core.payments`);
+
   console.log("Each change below is one a forgotten migration would leave behind...");
   psql(`create or replace function core.user_business_ids() returns setof uuid language sql stable security definer set search_path = core
         as $f$ select id from core.businesses $f$`);
