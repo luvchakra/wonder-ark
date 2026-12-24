@@ -33,6 +33,7 @@ import {
   saveTemplateAction,
   sendTestAction,
   testMailboxAction,
+  rewriteMessagesAction,
   writeMessagesAction,
 } from "../actions";
 
@@ -239,6 +240,13 @@ export default async function CampaignPage({
         )}
         {written && (preview?.segments ?? []).some((entry) => !templates.some((template) => template.segment === entry.segment)) ? (
           <AiActionForm action={bind(writeMessagesAction)} buttonLabel="Write the missing messages" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
+        ) : editable && templates.some((template) => template.origin === "ai_generated") ? (
+          <Fold label="Write them again">
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-sm text-muted-foreground">Replaces the AI-generated messages with new ones. Messages you edited or wrote stay as they are.</p>
+              <AiActionForm action={bind(rewriteMessagesAction)} buttonLabel="Write again" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
+            </div>
+          </Fold>
         ) : null}
       </section>
 

@@ -5,7 +5,7 @@
  * when it looks like template syntax or instructions.
  */
 import { describe, expect, it } from "vitest";
-import { MERGE_FIELDS, cityOf, fieldsUsed, renderTemplate, templateProblem } from "./render";
+import { MERGE_FIELDS, cityOf, fieldsUsed, renderTemplate, templateProblem, companyInWords, lineOfWorkInWords } from "./render";
 
 const template = {
   subject: "A quick idea for {{company}}",
@@ -90,5 +90,48 @@ describe("cityOf", () => {
     expect(cityOf("Pune")).toBe("Pune");
     expect(cityOf("")).toBeNull();
     expect(cityOf(null)).toBeNull();
+  });
+});
+
+describe("the line of work in a sentence (DISC-CAMP-P0-03.3)", () => {
+  it.each([
+    ["Field Service & Systems Integration / Fire Safety, Security & BMS", "fire safety, security and BMS"],
+    ["Trade & Installation Services / Solar EPC & Maintenance", "solar EPC and maintenance"],
+    ["Financial Services / Banking-as-a-Service (BaaS)", "banking-as-a-service"],
+    ["Fintech / Payment Aggregation & API Banking", "payment aggregation and API banking"],
+    ["Food R&D / F&B", "F&B"],
+    ["plumber", "plumber"],
+  ])("writes %s as %s", (industry, words) => {
+    expect(lineOfWorkInWords(industry)).toBe(words);
+  });
+
+  it("has none for a prospect without one, so its email is skipped, not sent with a hole", () => {
+    expect(lineOfWorkInWords(null)).toBeNull();
+    expect(lineOfWorkInWords(" ( ) ")).toBeNull();
+  });
+
+  it("gets a capital only where it starts a sentence", () => {
+    expect(renderTemplate({ subject: "{{line_of_work}} jobs", body: "For {{line_of_work}} teams. {{line_of_work}} is hard." }, { line_of_work: "solar EPC" })).toEqual({
+      ok: true,
+      subject: "Solar EPC jobs",
+      body: "For solar EPC teams. Solar EPC is hard.",
+    });
+  });
+});
+
+describe("a company's name in a sentence (DISC-CAMP-P0-03.3)", () => {
+  it.each([
+    ["AdvantEdge Technologies Pvt. Ltd.", "AdvantEdge Technologies"],
+    ["Fabcare (India) Private Limited", "Fabcare"],
+    ["Vallect (Lightomated Systems)", "Vallect"],
+    ["Limited", "Limited"],
+    ["Unlimited Pipes", "Unlimited Pipes"],
+    ["Brex, Inc.", "Brex"],
+  ])("says %s as %s", (name, words) => {
+    expect(companyInWords(name)).toBe(words);
+  });
+
+  it("uses one city when a record names two", () => {
+    expect(cityOf("New Delhi / Noida, India")).toBe("New Delhi");
   });
 });

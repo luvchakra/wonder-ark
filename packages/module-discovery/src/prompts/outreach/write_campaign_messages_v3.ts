@@ -1,7 +1,7 @@
 import { UNTRUSTED_RULES, untrusted } from "../shared/untrusted";
 import type { StepChannel, StepPurpose, TaskChannel } from "../../lib/campaigns/types";
 
-export const WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION = "write_campaign_messages_v2";
+export const WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION = "write_campaign_messages_v3";
 
 /** The merge fields the model may use. `first_name` is left out on purpose: many
  * prospects are written to at a shared mailbox, and a message that needs a first name
@@ -9,9 +9,9 @@ export const WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION = "write_campaign_messages_v
 export const CAMPAIGN_PROMPT_FIELDS = ["company", "city", "line_of_work", "offering", "sender_name", "business_name"] as const;
 
 const PURPOSE_BRIEF: Record<StepPurpose, string> = {
-  intro: "The first email: who you are, the one problem you solve for this line of work, and one clear, low-effort next step.",
-  follow_up: "A short follow-up to the earlier email: one new, specific reason it is worth a reply. Do not repeat the first email or apologise for writing.",
-  last_note: "The last note: brief and polite, says this is the final email, and leaves the door open.",
+  intro: "The first email, 50 to 90 words: open with a situation this kind of business would recognise from its working day, say in one or two sentences what the offering does about it, and end with one easy question.",
+  follow_up: "A short follow-up, 35 to 70 words: one new, specific thing the offering does that this kind of business would use, and one easy question. Do not repeat the first email or apologise for writing.",
+  last_note: "The last note, 25 to 50 words: says in a friendly way that this is the final email, and that they can reply whenever it is useful.",
   call: "Not an email.",
 };
 
@@ -67,12 +67,19 @@ Rules for a step that is not an email (a call, a WhatsApp message or a LinkedIn 
 ${UNTRUSTED_RULES}
 
 Rules for every email:
-- 50 to 120 words. Plain, specific and polite. No hype, no pressure, no invented facts.
+- Write the way a thoughtful person writes to a busy stranger: everyday words, short sentences (under 20 words where you can), one idea per email. No hype, no pressure, no invented facts.
+- Name one concrete thing from their work (a missed service visit, a quote nobody followed up) instead of abstract nouns. Do not list the offering's features; pick the one or two that matter here.
+- Avoid brochure words: streamline, seamless, leverage, solution, unify, robust, empower, optimise, operational challenge, single source of truth, shared data model, disconnected systems. Avoid stock openings such as "I am reaching out", "I am writing to" and "Following up on my previous note".
+- Describe a problem as something that can happen, never as a fact about the recipient. Promise no result: not "eliminates", "ensures", "never miss" or "guarantees".
+- Start with the first sentence and stop after the closing question or line: the greeting and "Best regards" are added for you.
+- Two to four short paragraphs with a blank line between them, one idea each. The closing question is its own paragraph.
 - Mention only what the offering profile below supports. Never invent customers, numbers, prices, awards or features.
 - The recipient is a stranger. Never say or suggest that you already work with them, or with other companies like them ("we work with {{company}} and other teams"). Say what the offering does instead.
+- Use {{company}} at most once per email, and {{city}} only where a person would really mention it.
 - Use these placeholders exactly as written where the detail belongs, and no others: ${fields}. They are filled in later for each recipient. Never write a placeholder in square brackets or any other form, and never write a recipient's name.
+- {{line_of_work}} is filled with a plain trade in lower case, such as "solar installation and maintenance". Use it only where that reads naturally ("companies in {{line_of_work}}"), at most once per email and never in the subject.
 - Do not include any link, web address, phone number or attachment. The email's footer adds the sender's details and the unsubscribe link.
-- A truthful subject line of at most 9 words that says what the email is about. No "Re:" or "Fwd:".
+- A truthful subject line of at most 7 words, in sentence case like a note to a colleague, that says what the email is about. The company's name is not needed in it. No "Re:" or "Fwd:".
 - End with ${"{{sender_name}}"} on its own line, then ${"{{business_name}}"}.
 ${taskRules}
 Steps to write:
