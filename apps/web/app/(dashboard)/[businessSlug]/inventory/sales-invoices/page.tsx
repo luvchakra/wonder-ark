@@ -6,7 +6,9 @@ import { hasPermission } from "@cofounderai/core/rbac/require-permission";
 import { InvoicesList } from "@cofounderai/module-inventory/components/sales-invoices/invoices-list";
 import {
   generateSalesInvoiceAction,
-  updateInvoicePaymentStatusAction,
+  recordInvoicePaymentAction,
+  voidInvoicePaymentAction,
+  fetchInvoicePaymentsAction,
   createCreditNoteAction,
   fetchSalesInvoiceItemsAction,
   fetchCreditNotesAction,
@@ -24,12 +26,13 @@ export default async function SalesInvoicesPage({
   const business = await getBusiness(businessId);
   if (!business) notFound();
 
-  const [invoices, eligibleSalesOrders, canCreate, canEdit, canCancel] = await Promise.all([
+  const [invoices, eligibleSalesOrders, canCreate, canEdit, canCancel, canVoidPayment] = await Promise.all([
     listSalesInvoices(businessId),
     listEligibleSalesOrders(businessId),
     hasPermission(businessId, "invoices.create"),
     hasPermission(businessId, "invoices.edit"),
     hasPermission(businessId, "invoices.cancel"),
+    hasPermission(businessId, "payments.void"),
   ]);
 
   return (
@@ -53,8 +56,11 @@ export default async function SalesInvoicesPage({
         canCreate={canCreate}
         canEdit={canEdit}
         canCancel={canCancel}
+        canVoidPayment={canVoidPayment}
         generateAction={generateSalesInvoiceAction.bind(null, businessId)}
-        updatePaymentStatusAction={updateInvoicePaymentStatusAction.bind(null, businessId)}
+        recordPaymentAction={recordInvoicePaymentAction.bind(null, businessId)}
+        voidPaymentAction={voidInvoicePaymentAction.bind(null, businessId)}
+        fetchPayments={fetchInvoicePaymentsAction.bind(null, businessId)}
         createCreditNoteAction={createCreditNoteAction.bind(null, businessId)}
         fetchItems={fetchSalesInvoiceItemsAction}
         fetchCreditNotes={fetchCreditNotesAction}

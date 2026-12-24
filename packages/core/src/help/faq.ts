@@ -214,7 +214,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "A payment was recorded by mistake. Can I edit or delete it?",
     answer:
-      "No — recorded payments are never edited or deleted. Void it instead: on the Service invoice, choose Void payment on that payment, give a reason, and confirm. What it paid becomes owed again, Finance reverses the entries it posted, and the payment stays in the history marked Voided. You need the permission to void payments (Owner, Admin and Accountant by default), and the person who recorded the payment can't void it themselves unless they are an Owner or Admin.",
+      "No — recorded payments are never edited or deleted. Void it instead: on a Service invoice choose Void payment on that payment, or on an Inventory sales invoice choose Void next to it, give a reason, and confirm. What it paid becomes owed again, Finance reverses the entries it posted, and the payment stays in the history marked Voided. You need the permission to void payments (Owner, Admin and Accountant by default), and the person who recorded the payment can't void it themselves unless they are an Owner or Admin.",
     guideSlug: "service-fsm",
     sectionId: "correcting-a-payment-void-never-edit",
   },

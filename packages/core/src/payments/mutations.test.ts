@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createFakeSupabase, writtenRow } from "../test-support/fake-supabase";
+import { createFakeSupabase, eqFilters, usedOp, writtenRow } from "../test-support/fake-supabase";
 
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("../db/server", () => ({ createClient }));
@@ -99,6 +99,54 @@ describe("allocatePayment", () => {
     mock();
     await allocatePayment({ businessId: BUSINESS, paymentId: "p", documentId: "d", amount: 1 });
     expect(createClient).toHaveBeenCalledWith({ schema: "core" });
+  });
+});
+
+describe("retrying with the same id", () => {
+  const duplicate = { code: "23505", message: "duplicate key value" };
+  const existing = { id: "pay-1", party_id: "p", method: "upi", amount: "100.00", voided_at: null };
+  const retry = { id: "pay-1", businessId: BUSINESS, partyId: "p", method: "upi" as const, amount: 100 };
+
+  function mockDuplicate(found: unknown) {
+    const supabase = createFakeSupabase({
+      query: (call) => {
+        if (call.table === "domain_events") return { data: { id: "evt-1" }, error: null };
+        return usedOp(call, "insert") ? { data: null, error: duplicate } : { data: found, error: null };
+      },
+    });
+    createClient.mockResolvedValue(supabase);
+    return supabase;
+  }
+
+  it("returns the payment already recorded, looked up within the business", async () => {
+    const supabase = mockDuplicate(existing);
+    await expect(recordPayment(retry)).resolves.toEqual(existing);
+    expect(eqFilters(supabase.queries("payments")[1]!)).toEqual({ business_id: BUSINESS, id: "pay-1" });
+  });
+
+  it("refuses the id for a different amount, a voided payment, or another tenant's", async () => {
+    mockDuplicate(existing);
+    await expect(recordPayment({ ...retry, amount: 99 })).rejects.toThrow("different details");
+    mockDuplicate({ ...existing, voided_at: "2026-12-24T00:00:00Z" });
+    await expect(recordPayment(retry)).rejects.toThrow("different details");
+    mockDuplicate(null);
+    await expect(recordPayment(retry)).rejects.toMatchObject(duplicate);
+  });
+
+  it("returns the existing allocation and still tells Finance, in case the first try stopped before that", async () => {
+    const supabase = mockDuplicate({ id: "pay-1", amount: "100.00" });
+    await allocatePayment({ id: "pay-1", businessId: BUSINESS, paymentId: "pay-1", documentId: "doc-1", amount: 100 });
+    expect(writtenRow(supabase.queries("domain_events")[0]!)).toMatchObject({
+      type: "payment.allocated",
+      payload: { allocationId: "pay-1", documentId: "doc-1", amount: 100 },
+    });
+  });
+
+  it("refuses an allocation id used for something else", async () => {
+    mockDuplicate(null);
+    await expect(
+      allocatePayment({ id: "pay-1", businessId: BUSINESS, paymentId: "pay-1", documentId: "doc-2", amount: 100 }),
+    ).rejects.toMatchObject(duplicate);
   });
 });
 

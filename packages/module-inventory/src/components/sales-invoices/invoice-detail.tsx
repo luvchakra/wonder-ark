@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@cofounderai/core/ui/table";
 import { formatDate, inr } from "@cofounderai/core/lib/format";
+import { InvoicePaymentsSection, type InvoicePaymentsProps } from "./invoice-payments";
 import {
   PAYMENT_STATUS_LABEL,
   type CreditNote,
@@ -32,9 +33,9 @@ const PAYMENT_STATUS_VARIANT: Record<PaymentStatus, "default" | "secondary" | "o
 };
 
 /** Ported from stockpilot-ai-ops's sales-invoices.tsx detail dialog: line items, totals,
- * existing credit notes, an inline "record credit note" form, and the payment-status
- * selector. Printing and emailing are on the invoice's own page (`documentHref`).
- * CSV-export/e-way-bill/e-invoice panels aren't ported (separate,
+ * existing credit notes, an inline "record credit note" form, and payments received
+ * (invoice-payments.tsx). Printing and emailing are on the invoice's own page
+ * (`documentHref`). CSV-export/e-way-bill/e-invoice panels aren't ported (separate,
  * not-yet-built generation-history features -- see docs/PORT-PROVENANCE.md). */
 export function InvoiceDetail({
   invoice,
@@ -43,7 +44,10 @@ export function InvoiceDetail({
   creditNotes,
   canEdit,
   canCancel,
-  onUpdatePaymentStatus,
+  canVoidPayment,
+  recordPaymentAction,
+  voidPaymentAction,
+  fetchPayments,
   onCreateCreditNote,
   onClose,
 }: {
@@ -54,7 +58,10 @@ export function InvoiceDetail({
   creditNotes: CreditNote[];
   canEdit: boolean;
   canCancel: boolean;
-  onUpdatePaymentStatus: (status: PaymentStatus) => void;
+  canVoidPayment: boolean;
+  recordPaymentAction: InvoicePaymentsProps["recordPaymentAction"];
+  voidPaymentAction: InvoicePaymentsProps["voidPaymentAction"];
+  fetchPayments: InvoicePaymentsProps["fetchPayments"];
   onCreateCreditNote: (isFull: boolean, subtotal: number | null, reason: string | null) => void;
   onClose: () => void;
 }) {
@@ -198,20 +205,18 @@ export function InvoiceDetail({
           </div>
         ) : null}
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-          {canEdit ? (
-            <NativeSelect
-              className="w-40"
-              value={invoice.payment_status}
-              onChange={(e) => onUpdatePaymentStatus(e.target.value as PaymentStatus)}
-            >
-              <option value="unpaid">Unpaid</option>
-              <option value="partial">Partially paid</option>
-              <option value="paid">Paid</option>
-            </NativeSelect>
-          ) : (
-            <Badge variant={PAYMENT_STATUS_VARIANT[invoice.payment_status]}>{PAYMENT_STATUS_LABEL[invoice.payment_status]}</Badge>
-          )}
+        <InvoicePaymentsSection
+          key={invoice.id}
+          invoiceId={invoice.id}
+          creditNoteCount={creditNotes.length}
+          canRecord={canEdit}
+          canVoid={canVoidPayment}
+          recordPaymentAction={recordPaymentAction}
+          voidPaymentAction={voidPaymentAction}
+          fetchPayments={fetchPayments}
+        />
+
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 empty:hidden">
           {remainingSubtotal > 0 && canCancel ? (
             <Button variant="outline" onClick={() => setCreditNoteOpen((v) => !v)}>
               Record credit note
