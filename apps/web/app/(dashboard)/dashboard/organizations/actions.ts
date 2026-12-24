@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { renameMyOrganization, setMyOrganizationDisabled } from "@cofounderai/core/businesses/manage-organizations";
 import { orderEnvironment } from "@cofounderai/core/billing/environment-orders";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import type { OrgEnvironment } from "@cofounderai/core/lib/org-address";
 
 // PLATFORM-P1-10.8/10.9: the database checks ownership for every call; these only pass on
@@ -21,6 +22,9 @@ export async function setDisabledAction(businessId: string, disabled: boolean) {
 }
 
 export async function orderEnvironmentAction(organizationId: string, formData: FormData) {
+  if (await isFeatureHidden("business_environments", organizationId)) {
+    return { ok: false as const, error: "Extra environments aren't available yet." };
+  }
   const result = await orderEnvironment(organizationId, String(formData.get("environment") ?? "") as OrgEnvironment);
   return done(result.ok ? { ok: true as const, message: result.message } : result);
 }

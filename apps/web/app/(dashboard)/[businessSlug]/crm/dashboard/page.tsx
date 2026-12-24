@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { StatCard } from "@cofounderai/core/ui/stat-card";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
+import { getHiddenFeatures } from "@cofounderai/core/entitlements/launch-features";
 import { getBusiness } from "@cofounderai/module-crm/lib/tenancy/queries";
 import { getPotentialLostBusinessDashboard, getCrmDashboardKpis } from "@cofounderai/module-crm/lib/dashboard/queries";
 import { listCrossModuleExceptions } from "@cofounderai/module-crm/lib/exceptions/queries";
@@ -35,11 +36,18 @@ export default async function CrmDashboardPage({ params }: { params: Promise<{ b
   const business = await getBusiness(businessId);
   if (!business) notFound();
 
-  const [metrics, kpis, exceptions] = await Promise.all([
+  const [metrics, kpis, exceptions, hidden] = await Promise.all([
     getPotentialLostBusinessDashboard(businessId),
     getCrmDashboardKpis(businessId),
     listCrossModuleExceptions(businessId),
+    getHiddenFeatures(businessId),
   ]);
+
+  // PLATFORM-P1-16.1: with the lost-business queue hidden, unanswered messages open where they
+  // can be answered.
+  const unansweredHref = hidden.includes("crm_recovery")
+    ? `/${businessSlug}/crm/conversations`
+    : `/${businessSlug}/crm/lost-business`;
 
   return (
     <div className="flex flex-col gap-8">
@@ -58,20 +66,22 @@ export default async function CrmDashboardPage({ params }: { params: Promise<{ b
           label="Unanswered messages"
           value={metrics.unansweredMessages}
           detail="awaiting a reply"
-          href={`/${businessSlug}/crm/lost-business`}
+          href={unansweredHref}
         />
         <StatCard
           label="Unanswered social questions"
           value={metrics.unansweredSocialQuestions}
           detail="awaiting a reply"
-          href={`/${businessSlug}/crm/lost-business`}
+          href={unansweredHref}
         />
-        <StatCard
-          label="Reviews requiring action"
-          value={metrics.unansweredReviewsRequiringAction}
-          detail="new or in progress"
-          href={`/${businessSlug}/crm/reviews`}
-        />
+        {hidden.includes("crm_reviews") ? null : (
+          <StatCard
+            label="Reviews requiring action"
+            value={metrics.unansweredReviewsRequiringAction}
+            detail="new or in progress"
+            href={`/${businessSlug}/crm/reviews`}
+          />
+        )}
         <StatCard
           label="Overdue leads"
           value={metrics.overdueLeads}
@@ -90,12 +100,14 @@ export default async function CrmDashboardPage({ params }: { params: Promise<{ b
           detail="pricing, availability, or purchase intent"
           href={`/${businessSlug}/crm/conversations`}
         />
-        <StatCard
-          label="Open exceptions"
-          value={exceptions.length}
-          detail="parts shortages and assessments needing a decision"
-          href={`/${businessSlug}/crm/exceptions`}
-        />
+        {hidden.includes("crm_exceptions") ? null : (
+          <StatCard
+            label="Open exceptions"
+            value={exceptions.length}
+            detail="parts shortages and assessments needing a decision"
+            href={`/${businessSlug}/crm/exceptions`}
+          />
+        )}
       </div>
 
       <div>
@@ -121,7 +133,7 @@ export default async function CrmDashboardPage({ params }: { params: Promise<{ b
             label="Unanswered commercial interactions"
             value={kpis.unansweredCommercialInteractions}
             detail="every channel"
-            href={`/${businessSlug}/crm/lost-business`}
+            href={unansweredHref}
           />
           <StatCard
             label="Overdue follow-ups"

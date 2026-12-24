@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { helpReturnPath, isHelpPath, signInReturnPath } from "../help/access";
 import { moduleRegistry } from "@cofounderai/module-registry";
+import { launchFeatureForPath } from "../lib/launch-features";
 import { MODULE_VIEW_PERMISSION } from "../rbac/module-permissions";
 import { isPlatformAdminEmail } from "../rbac/platform-admin-emails";
 import {
@@ -607,6 +608,25 @@ export async function updateSession(request: NextRequest) {
             url.search = "";
             url.searchParams.set("module", routeModule.key);
             url.searchParams.set("reason", "no_permission");
+            return NextResponse.rewrite(url);
+          }
+        }
+
+        // PLATFORM-P1-16.1: a feature not turned on for this business yet. Only its own
+        // addresses cost this lookup; anything but a clear "on" keeps the page closed.
+        const launchFeature = launchFeatureForPath(effectivePath);
+        if (launchFeature) {
+          const { data: on } = await platformClient.rpc("is_feature_enabled_for_business", {
+            p_feature_key: launchFeature.key,
+            p_business_id: businessId,
+          });
+          if (on !== true) {
+            const url = request.nextUrl.clone();
+            url.pathname = `/${businessSlug}/not-licensed`;
+            url.search = "";
+            if (routeModule) url.searchParams.set("module", routeModule.key);
+            url.searchParams.set("reason", "not_released");
+            url.searchParams.set("feature", launchFeature.key);
             return NextResponse.rewrite(url);
           }
         }

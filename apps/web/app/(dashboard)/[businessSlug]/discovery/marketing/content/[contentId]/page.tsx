@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@cofounderai/core/ui/card";
 import { Input } from "@cofounderai/core/ui/input";
@@ -51,11 +52,12 @@ export default async function ContentDetailPage({
   const content = await getContent(businessId, contentId);
   if (!content) notFound();
 
-  const [versions, offerings, campaigns, activity] = await Promise.all([
+  const [versions, offerings, campaigns, activity, marketingHidden] = await Promise.all([
     listContentVersions(businessId, content.id),
     listOfferingOptions(businessId),
     listCampaigns(businessId),
     listEntityActivity(businessId, "marketing_content", content.id),
+    isFeatureHidden("discovery_marketing", businessId),
   ]);
 
   const allowed = allowedContentTransitions(content.status);
@@ -90,7 +92,13 @@ export default async function ContentDetailPage({
           </span>
         }
         description={`${CONTENT_TYPE_LABEL[content.contentType]}${content.campaignName ? ` · ${content.campaignName}` : ""}`}
-        breadcrumbs={[{ label: "Content", href: `${root}/content` }, { label: content.title }]}
+        // PLATFORM-P1-16.1: opened from Acquisition while the rest of Marketing is hidden.
+        breadcrumbs={[
+          marketingHidden
+            ? { label: "Acquisition", href: `/${businessSlug}/discovery/offerings` }
+            : { label: "Content", href: `${root}/content` },
+          { label: content.title },
+        ]}
         actions={
           canManage ? (
             <ActionForm action={duplicateContentAction.bind(null, businessId, content.id)} inline submitLabel="Duplicate" variant="outline" />

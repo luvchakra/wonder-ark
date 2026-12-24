@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
 import {
   getProduct,
@@ -379,7 +380,7 @@ export default async function ProspectDetailPage({
   const gatewayReady = await isGatewayReady();
   const hasMissingDetails = isCompany && missingEnrichFields(prospect).length > 0;
 
-  const [contacts, research, scores, strategy, messages, conversations, researchBrief, buyerIntelligence, watchlistEntry, prospectFeedback, enrichmentState] = await Promise.all([
+  const [contacts, research, scores, strategy, messages, conversations, researchBrief, buyerIntelligence, watchlistEntry, prospectFeedback, enrichmentState, watchlistHidden] = await Promise.all([
     listContacts(prospect.id),
     getProspectResearch(prospect.id),
     listRecentProspectScores(prospect.id),
@@ -392,6 +393,8 @@ export default async function ProspectDetailPage({
     listProspectFeedback(prospect.id),
     // Only a lookup that failed is worth a line, and only while something is still blank.
     gatewayReady && hasMissingDetails ? getEnrichmentState(prospect) : null,
+    // PLATFORM-P1-16.1: the watchlist is hidden together with Opportunities.
+    isFeatureHidden("discovery_opportunities", businessId),
   ]);
   // The key of one click on each paid lookup below: a second request carrying the same
   // key is answered from the first and spends nothing. A new render makes new keys.
@@ -522,12 +525,14 @@ export default async function ProspectDetailPage({
                 Update status
               </SubmitButton>
             </form>
-            <WatchlistToggle
-              entry={watchlistEntry}
-              addAction={addToWatchlistAction.bind(null, businessId, productId, workspace.id, prospect.id)}
-              updateAction={updateWatchlistAction.bind(null, businessId, productId, prospect.id, watchlistEntry?.id ?? "")}
-              removeAction={removeFromWatchlistAction.bind(null, businessId, productId, prospect.id, watchlistEntry?.id ?? "")}
-            />
+            {watchlistHidden ? null : (
+              <WatchlistToggle
+                entry={watchlistEntry}
+                addAction={addToWatchlistAction.bind(null, businessId, productId, workspace.id, prospect.id)}
+                updateAction={updateWatchlistAction.bind(null, businessId, productId, prospect.id, watchlistEntry?.id ?? "")}
+                removeAction={removeFromWatchlistAction.bind(null, businessId, productId, prospect.id, watchlistEntry?.id ?? "")}
+              />
+            )}
             <ExportMenu exportId="discovery.prospect" businessSlug={businessSlug} params={{ productId, prospectId }} kind="report" />
             {/* DISC-NAV-P0-01.13: un-picking moved here from the Reach list's checkboxes. */}
             {prospect.shortlisted_at ? (

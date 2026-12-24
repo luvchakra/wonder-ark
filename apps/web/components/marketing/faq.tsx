@@ -4,7 +4,7 @@ import { FadeIn } from "./fade-in";
 const FAQS: [string, string][] = [
   [
     `What exactly is ${BRAND_NAME}?`,
-    `${BRAND_NAME} is one portal, one login, five independently licensed modules: Discovery (customer acquisition, marketing and fundraising), Inventory (products, purchasing and stock), Service (field service and jobs), CRM (a unified inbox and pipeline) and Finance (accounting, banking and GST). Every module shares the same underlying customer, item and document data.`,
+    `${BRAND_NAME} is one portal, one login, five independently licensed modules: Discovery (customer acquisition), Inventory (products, purchasing and stock), Service (field service and jobs), CRM (a unified inbox and pipeline) and Finance (accounting, banking and GST). Every module shares the same underlying customer, item and document data.`,
   ],
   [
     "Do I have to buy all five modules?",

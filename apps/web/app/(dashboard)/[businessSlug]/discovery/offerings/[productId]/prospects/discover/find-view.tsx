@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import {
   getProduct,
   getWorkspaceForProduct,
@@ -90,7 +91,7 @@ export async function FindView({
   const workspace = await getWorkspaceForProduct(product.id);
   if (!workspace) notFound();
 
-  const [suggestions, icp, list, savedSearch, toPick] = await Promise.all([
+  const [suggestions, icp, list, savedSearch, toPick, automationHidden] = await Promise.all([
     listProspectSuggestions(workspace.id),
     getIcpProfile(workspace.id),
     listDataSources(workspace.id),
@@ -98,6 +99,8 @@ export async function FindView({
     // DISC-NAV-P0-01.10: prospects that arrived without being picked (an import, another
     // module); picking them here is the same step as approving a search result.
     listProspects(workspace.id, { shortlisted: false }),
+    // PLATFORM-P1-16.1
+    isFeatureHidden("discovery_automation", businessId),
   ]);
   const weekly = summariseSavedSearch(savedSearch);
 
@@ -190,10 +193,14 @@ export async function FindView({
         <SectionFold id="import" title="Import" hint="Add prospects from a file">
           <ImportProspectsPage params={params} />
         </SectionFold>
-        <DiscoverySection params={params} />
-        <SectionFold id="history" title="History" hint="Every search and AI discovery run, with what each found">
-          <RunHistoryPage params={params} />
-        </SectionFold>
+        {automationHidden ? null : (
+          <>
+            <DiscoverySection params={params} />
+            <SectionFold id="history" title="History" hint="Every search and AI discovery run, with what each found">
+              <RunHistoryPage params={params} />
+            </SectionFold>
+          </>
+        )}
       </div>
     </div>
   );

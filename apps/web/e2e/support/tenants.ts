@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { LAUNCH_FEATURES } from "@cofounderai/core/lib/launch-features";
 
 /**
  * Deterministic two-tenant fixtures for the security / multi-user E2E suite
@@ -150,6 +151,12 @@ export async function seedTenants(): Promise<QaTenants> {
     throw new Error("Refusing to seed: set E2E_ALLOW_FIXTURES=1 to confirm the target project is a dev/test project, never production.");
   }
   await teardownTenants(); // idempotent: a previous interrupted run never leaks into this one
+
+  // PLATFORM-P1-16.1: the suite covers every page, including those hidden for the lean launch.
+  const { error: flagsError } = await adminClient("platform")
+    .from("feature_flags")
+    .upsert(LAUNCH_FEATURES.map((f) => ({ feature_key: f.key, description: f.name, enabled: true })), { onConflict: "feature_key" });
+  if (flagsError) throw new Error(`Launch features could not be switched on: ${flagsError.message}`);
 
   const password = `Qa-${randomBytes(12).toString("hex")}!`;
   const keys: QaUserKey[] = ["ownerA", "adminA", "viewerA", "invMgrA", "ownerB", "outsider", "logoutA"];

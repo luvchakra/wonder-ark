@@ -61,9 +61,12 @@ function statusCells(invoice: FinanceInvoice) {
 export function FinanceInvoicesView({
   invoices,
   documentPath,
+  showEinvoice = true,
 }: {
   invoices: FinanceInvoice[];
   documentPath: string;
+  /** PLATFORM-P1-16.1: false while e-invoicing is hidden for the business. */
+  showEinvoice?: boolean;
 }) {
   if (invoices.length === 0) {
     return (
@@ -97,7 +100,7 @@ export function FinanceInvoicesView({
                 <div className="flex flex-col gap-1"><dt className="text-muted-foreground">Accounting</dt><dd>{cells.accounting}</dd></div>
                 <div className="flex flex-col gap-1"><dt className="text-muted-foreground">Payment</dt><dd>{cells.payment}</dd></div>
                 <div className="flex flex-col gap-1"><dt className="text-muted-foreground">GST</dt><dd>{cells.gst}</dd></div>
-                <div className="flex flex-col gap-1"><dt className="text-muted-foreground">E-invoice</dt><dd>{cells.einvoice}</dd></div>
+                {showEinvoice ? <div className="flex flex-col gap-1"><dt className="text-muted-foreground">E-invoice</dt><dd>{cells.einvoice}</dd></div> : null}
               </dl>
             </li>
           );
@@ -114,7 +117,7 @@ export function FinanceInvoicesView({
             <TableHead className="w-28">Accounting</TableHead>
             <TableHead className="w-32">Payment</TableHead>
             <TableHead className="w-36">GST</TableHead>
-            <TableHead className="w-32">E-invoice</TableHead>
+            {showEinvoice ? <TableHead className="w-32">E-invoice</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -133,7 +136,7 @@ export function FinanceInvoicesView({
                 <TableCell>{cells.accounting}</TableCell>
                 <TableCell>{cells.payment}</TableCell>
                 <TableCell>{cells.gst}</TableCell>
-                <TableCell>{cells.einvoice}</TableCell>
+                {showEinvoice ? <TableCell>{cells.einvoice}</TableCell> : null}
               </TableRow>
             );
           })}

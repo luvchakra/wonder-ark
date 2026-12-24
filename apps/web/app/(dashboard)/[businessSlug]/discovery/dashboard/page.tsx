@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { ArrowRight, Globe, Package, Sparkles, Target, TrendingUp, Users } from "lucide-react";
 import {
   getBusiness,
@@ -67,6 +68,7 @@ export default async function BusinessDashboardPage({
   );
 
   const businessDetailHref = `/${businessSlug}/business`;
+  const opportunitiesHidden = await isFeatureHidden("discovery_opportunities", business.id);
   const usageHref = `/${businessSlug}/usage`;
   const funnel = computeConversionFunnel(prospects);
   const wonCount = prospects.filter((p) => p.outcome === "won").length;
@@ -256,7 +258,7 @@ export default async function BusinessDashboardPage({
       {/* DISC-OFFER-P1 §7-04.2 "Offering Portfolio Dashboard" -- only worth a whole
           section once there's more than one offering to compare; with exactly one, this
           would just repeat the KPI cards above for the same single product. */}
-      {products.length > 1 ? (
+      {products.length > 1 && !opportunitiesHidden ? (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Offering portfolio</CardTitle>

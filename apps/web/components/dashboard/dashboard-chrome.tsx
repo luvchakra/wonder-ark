@@ -8,6 +8,7 @@ import { appPathname, orgUrl } from "@cofounderai/core/lib/org-address";
 import { AnnouncementBanner } from "@cofounderai/core/shell/announcement-banner";
 import type { CustomerAnnouncement } from "@cofounderai/core/announcements/active";
 import { DashboardShell } from "@cofounderai/core/shell/dashboard-shell";
+import { LAUNCH_FEATURE_KEYS } from "@cofounderai/core/lib/launch-features";
 import { readPinnedBusinessIds } from "@cofounderai/core/lib/pinned-businesses";
 import type {
   ShellAlert,
@@ -33,6 +34,7 @@ import { signOut } from "@/app/(auth)/actions";
 export function DashboardChrome({
   modules,
   licensedModuleKeysByBusiness,
+  hiddenFeaturesByBusiness,
   businesses,
   productsByBusiness,
   creditsUsedPercent,
@@ -54,6 +56,8 @@ export function DashboardChrome({
    * ("UI built from module-registry filtered by entitlements"). A business missing from
    * this map has no licensed modules at all, same as an empty array. */
   licensedModuleKeysByBusiness: Record<string, string[]>;
+  /** PLATFORM-P1-16.1: launch features hidden per business. A business missing here hides them all. */
+  hiddenFeaturesByBusiness: Record<string, string[]>;
   businesses: ShellBusiness[];
   productsByBusiness?: Record<string, ShellProduct[]>;
   /** Streamed by the layout (a promise) rather than awaited before the shell can
@@ -136,6 +140,7 @@ export function DashboardChrome({
     <OrgAddressProvider hostSlug={orgAddress?.hostSlug ?? null}>
       <DashboardShell
         modules={annotatedModules}
+        hiddenFeatures={(effectiveBusinessId && hiddenFeaturesByBusiness[effectiveBusinessId]) || LAUNCH_FEATURE_KEYS}
         businesses={businesses}
         activeBusinessId={activeBusinessId}
         businessHref={(businessId) => {

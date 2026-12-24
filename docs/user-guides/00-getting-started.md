@@ -6,7 +6,7 @@ differ, licensing the modules you need, plans and billing, and adding your
 team. The last section (§14) is for whoever runs the platform itself rather than for
 everyday users.
 
-Last updated: 2026-11-20
+Last updated: 2026-12-24
 
 ## 1. Creating an account
 
@@ -312,6 +312,9 @@ Roles are enforced by the platform itself, not just hidden in the menus:
 
 ## 9. API keys
 
+> API keys appear once WonderArk switches them on for your business. Keys already issued keep
+> working.
+
 **API keys** — the chip on each business in avatar menu → **Admin** — manages keys for
 WonderArk's public REST API, which covers every licensed module's resources. A key is shown
 once when it's created (it starts `sk_live_` and is sent as `Bearer sk_live_…`); revoke it
@@ -383,7 +386,8 @@ chips in the business switcher.
   environment: "Nobody can use the organization or its environments until you enable it."
   Nothing is deleted. An organization WonderArk has suspended shows "Suspended by WonderArk"
   and can't be re-enabled here.
-- **Add an environment** → **Pay and set up**. Payments are in test mode for now: "Test
+- **Add an environment** → **Pay and set up** (shown once WonderArk switches it on for your
+  business). Payments are in test mode for now: "Test
   payment: no money is charged."
 
 An address nobody uses shows "No organization at this address"; a paused organization's
@@ -427,7 +431,13 @@ example, AI outreach drafts) from **AI Feature Policies**, without turning
 off the module or any other AI feature — each switch needs a reason and is
 audited.
 
-On **Feature Flags**, each flag's **Rollout** opens its staged rollout: **Internal** (only the
+**Feature Flags** starts with **Launch features**: features that are built but hidden from
+businesses until you switch them on, grouped by module, each with the reason it waits. Press
+its status (**Hidden**, or who it is on for), choose **Nobody**, **Only businesses I name** or
+**Everyone**, give a reason and save. To try one first, name your own business. Hiding a
+feature removes its menu items and pages and deletes nothing.
+
+Under **Other flags**, each flag's **Rollout** opens its staged rollout: **Internal** (only the
 businesses you name by slug), **Pilot** (those plus a share of all businesses), **Selected
 Plans** (plus every business on the plans you tick) and **All Customers**. A business's place
 in the share is fixed, so raising it only adds businesses. **Roll back** returns the flag to

@@ -1,4 +1,5 @@
 import { getMyManagedOrganizations, type ManagedBusiness, type ManagedOrganization } from "@cofounderai/core/businesses/manage-organizations";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { ENVIRONMENT_LABEL, ORGANIZATION_ENVIRONMENTS, orgUrl } from "@cofounderai/core/lib/org-address";
 import { ENVIRONMENT_COLOR, EnvironmentBadge } from "@cofounderai/core/shell/environment-badge";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -38,6 +39,8 @@ function Toggle({ business, organizationOff }: { business: ManagedBusiness; orga
 async function OrganizationCard({ organization }: { organization: ManagedOrganization }) {
   const { base, protocol, port } = await getRequestHost();
   const organizationOff = organization.status !== "active";
+  // PLATFORM-P1-16.1: existing environments stay listed; adding one waits for the feature.
+  const canAdd = !organizationOff && !(await isFeatureHidden("business_environments", organization.id));
   const missing = ORGANIZATION_ENVIRONMENTS.filter((e) => !organization.environments.some((x) => x.environment === e));
   return (
     <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
@@ -78,7 +81,7 @@ async function OrganizationCard({ organization }: { organization: ManagedOrganiz
           </OwnerForm>
         </CollapsibleContent>
       </Collapsible>
-      {!organizationOff && missing.length > 0 ? (
+      {canAdd && missing.length > 0 ? (
         <Collapsible>
           <CollapsibleTrigger className="text-sm text-muted-foreground hover:text-foreground">Add an environment</CollapsibleTrigger>
           <CollapsibleContent className="pt-2">

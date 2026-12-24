@@ -10,7 +10,16 @@ import type { ComplianceDashboard } from "../../lib/dashboard/types";
 /** `/gst`'s new dashboard -- KPIs + a collected-tax breakdown for the current month.
  * Same KPI-card + BreakdownBars visual language the discovery/inventory/fsm
  * dashboards already use. */
-export function ComplianceDashboardView({ businessId, data }: { businessId: string; data: ComplianceDashboard }) {
+export function ComplianceDashboardView({
+  businessId,
+  data,
+  showEinvoicing = true,
+}: {
+  businessId: string;
+  data: ComplianceDashboard;
+  /** PLATFORM-P1-16.1: false while e-invoicing is hidden for the business. */
+  showEinvoicing?: boolean;
+}) {
   const base = `/dashboard/businesses/${businessId}/gst`;
   const collectedBreakdown = [
     { key: "cgst", label: "CGST", value: data.cgstCollected },
@@ -41,7 +50,7 @@ export function ComplianceDashboardView({ businessId, data }: { businessId: stri
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label="Payable (month)" value={inr.format(data.payableThisMonth)} detail="input tax credit" />
         <StatCard label="Collected (month)" value={inr.format(data.collectedThisMonth)} detail="output tax" />
-        <StatCard label="e-Invoices (month)" value={data.einvoicesThisMonth} />
+        {showEinvoicing ? <StatCard label="e-Invoices (month)" value={data.einvoicesThisMonth} /> : null}
         <StatCard
           label="GSTIN risk"
           value={data.riskCount}
@@ -58,25 +67,27 @@ export function ComplianceDashboardView({ businessId, data }: { businessId: stri
             <BreakdownBars items={collectedBreakdown} />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">e-Invoicing &amp; e-Way Bill setup</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">e-Invoice GSP credentials</span>
-              <Badge variant={data.einvoiceConfigured ? "outline" : "secondary"}>
-                {data.einvoiceConfigured ? "Configured" : "Not set up"}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">e-Way Bill GSP credentials</span>
-              <Badge variant={data.ewayBillConfigured ? "outline" : "secondary"}>
-                {data.ewayBillConfigured ? "Configured" : "Not set up"}
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
+        {showEinvoicing ? (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">e-Invoicing &amp; e-Way Bill setup</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">e-Invoice GSP credentials</span>
+                <Badge variant={data.einvoiceConfigured ? "outline" : "secondary"}>
+                  {data.einvoiceConfigured ? "Configured" : "Not set up"}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">e-Way Bill GSP credentials</span>
+                <Badge variant={data.ewayBillConfigured ? "outline" : "secondary"}>
+                  {data.ewayBillConfigured ? "Configured" : "Not set up"}
+                </Badge>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
     </div>
   );

@@ -13,6 +13,12 @@ offerings and data:
 
 Last updated: 2026-12-24
 
+> **Not everything here is on yet.** WonderArk starts lean and switches features on step by
+> step. Until it does for your business, you won't see **Marketing**,
+> **Funding**, automatic discovery (definitions and run history), **Opportunities** or the
+> **Watchlist**. Acquisition doesn't need them, and anything already saved in
+> them is kept.
+
 
 ## How Discovery is organised
 

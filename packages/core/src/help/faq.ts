@@ -366,7 +366,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "How do I keep an eye on one particular account?",
     answer:
-      "Open the account from Prospects and use Watch this account, with a reason and, if you like, a next review date. Watchlist, under the offering's Prospects tab, then lists it with its watch reason, current score, latest signal and next review date. This is separate from the Watch action on an opportunity, which only changes that opportunity's status.",
+      "Open the account from Prospects and use Watch this account, with a reason and, if you like, a next review date. Watchlist, under the offering's Prospects tab, then lists it with its watch reason, current score, latest signal and next review date. This is separate from the Watch action on an opportunity, which only changes that opportunity's status. This appears once WonderArk switches it on for your business.",
     guideSlug: "discovery",
     sectionId: "watchlist",
   },
@@ -382,7 +382,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "How do I enter a budget?",
     answer:
-      "Finance → Budget → Set budget. Pick the fiscal year, type a monthly amount for each income, cost of sales and expense account you want to track, and click Save. A blank month means no budget. You need permission to edit the chart of accounts (Owner, Admin, Accountant and Finance Manager have it).",
+      "Finance → Budget → Set budget. Pick the fiscal year, type a monthly amount for each income, cost of sales and expense account you want to track, and click Save. A blank month means no budget. You need permission to edit the chart of accounts (Owner, Admin, Accountant and Finance Manager have it). This appears once WonderArk switches it on for your business.",
     guideSlug: "finance",
     sectionId: "budget-and-recurring-entries",
   },
@@ -398,7 +398,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "How do I see how quickly we respond to customers?",
     answer:
-      "CRM → Analytics shows the last 30 days: median first response, SLA compliance, unresolved interactions by age, and response time per channel and per team member. CRM → Potential Lost Business lists the unanswered commercial messages that might be lost if nobody replies.",
+      "CRM → Analytics shows the last 30 days: median first response, SLA compliance, unresolved interactions by age, and response time per channel and per team member. CRM → Potential Lost Business lists the unanswered commercial messages that might be lost if nobody replies. This appears once WonderArk switches it on for your business.",
     guideSlug: "crm",
     sectionId: "daily-workflows",
   },
@@ -422,7 +422,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "Why can't I publish the content I wrote?",
     answer:
-      "Publishing and approving need the marketing.approve permission, and only approved content can be published. Editing approved content sends it back to Draft, so what goes out is always what was approved.",
+      "Publishing and approving need the marketing.approve permission, and only approved content can be published. Editing approved content sends it back to Draft, so what goes out is always what was approved. This appears once WonderArk switches it on for your business.",
     guideSlug: "discovery",
     sectionId: "marketing",
   },
@@ -430,7 +430,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "How do I share our data room with an investor?",
     answer:
-      "In Funding → Data Room, upload the documents and mark them Ready (new uploads start as drafts), then share with the investor. The link lasts 1–90 days (14 by default), is shown once, and can be revoked at any time. Sharing needs the funding.approve and funding.data_room.share permissions.",
+      "In Funding → Data Room, upload the documents and mark them Ready (new uploads start as drafts), then share with the investor. The link lasts 1–90 days (14 by default), is shown once, and can be revoked at any time. Sharing needs the funding.approve and funding.data_room.share permissions. This appears once WonderArk switches it on for your business.",
     guideSlug: "discovery",
     sectionId: "funding",
   },
@@ -449,6 +449,22 @@ export const FAQ: FaqEntry[] = [
       "Yes — add a bank rule under Banking → Rules (for example, \"description contains AWS → Software\"). Matching lines then show the rule, and Post and match posts and matches in one click. Rules only suggest; nothing posts until you confirm.",
     guideSlug: "finance",
     sectionId: "banking",
+  },
+  {
+    category: "Day to day",
+    question: "The guide describes a page I can't find. Where is it?",
+    answer:
+      "It may not be switched on for your business yet. WonderArk starts with the essentials and adds features step by step; each guide lists what is held back at the top. If you open such a page from an old link, it says it isn't available yet. Anything you saved in it is kept.",
+    guideSlug: "getting-started",
+    sectionId: "switching-between-businesses-and-modules",
+  },
+  {
+    category: "For administrators",
+    question: "How do I switch on a feature that is hidden for the launch?",
+    answer:
+      "As a platform superadmin, open Platform → Feature Flags. Launch features lists everything held back, with the reason. Press its status, choose only the businesses you name or everyone, give a reason and save. Choosing Nobody hides it again; nothing is deleted.",
+    guideSlug: "getting-started",
+    sectionId: "the-superadmin-platform-portal",
   },
   {
     category: "For administrators",
@@ -502,7 +518,7 @@ export const FAQ: FaqEntry[] = [
     category: "For administrators",
     question: "Can I call WonderArk from my own systems?",
     answer:
-      "Yes — create an API key from a business's Admin → API Keys screen. A key belongs to one business and can do what its creator's role could do when it was created. The same key connects an AI agent through WonderArk's MCP server (/api/mcp).",
+      "Yes — create an API key from a business's Admin → API Keys screen. A key belongs to one business and can do what its creator's role could do when it was created. The same key connects an AI agent through WonderArk's MCP server (/api/mcp). This appears once WonderArk switches it on for your business.",
     guideSlug: "getting-started",
     sectionId: "api-keys",
   },

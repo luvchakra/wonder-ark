@@ -20,6 +20,7 @@ import { FREE_TIER_MONTHLY_COST_LIMIT_USD } from "@cofounderai/module-discovery/
 import { ConversionFunnelPanel } from "@cofounderai/module-discovery/components/prospects/conversion-funnel-panel";
 import { ProspectTrendChart } from "@cofounderai/module-discovery/components/dashboard/prospect-trend-chart";
 import { BreakdownBars } from "@cofounderai/core/ui/breakdown-bars";
+import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { listLicensesForBusiness } from "@cofounderai/core/licensing/queries";
 import type { License } from "@cofounderai/core/licensing/types";
 import { ModuleIcon } from "@cofounderai/core/shell/module-icon";
@@ -37,6 +38,7 @@ import { getOpenJobsCount } from "@cofounderai/module-fsm/lib/dashboard/queries"
 import { listLowStockAlerts } from "@cofounderai/module-inventory/contract/index";
 import { getOpenTicketsCount } from "@cofounderai/module-crm/lib/dashboard/queries";
 import { getEinvoicesThisMonthCount } from "@cofounderai/module-gst/lib/dashboard/queries";
+import { listUnpostedDocuments } from "@cofounderai/module-gst/lib/accounting/dashboard-queries";
 import { getGstProfile } from "@cofounderai/module-gst/lib/profile/queries";
 
 /** S-5: the platform dashboard's module-contributed widget row -- one card per licensed
@@ -79,7 +81,10 @@ async function computeModuleWidgets(
   const inventoryBusinesses = licensedBusinessesByModule.get("inventory") ?? [];
   const crmBusinesses = licensedBusinessesByModule.get("crm") ?? [];
   const gstBusinesses = licensedBusinessesByModule.get("gst") ?? [];
-  const [openJobs, lowStock, openTickets, einvoices] = await Promise.all([
+  // PLATFORM-P1-16.1: Finance's card counts e-invoices where a business has them switched on,
+  // otherwise the documents still waiting to reach the books.
+  const showEinvoices = (await Promise.all(gstBusinesses.map((b) => isFeatureHidden("finance_einvoicing", b.id)))).includes(false);
+  const [openJobs, lowStock, openTickets, einvoices, unposted] = await Promise.all([
     fsmBusinesses.length > 0 ? getOpenJobsCount(fsmBusinesses.map((b) => b.id)) : null,
     inventoryBusinesses.length > 0
       ? Promise.all(inventoryBusinesses.map((b) => listLowStockAlerts(b.id))).then((alertCounts) =>
@@ -87,7 +92,10 @@ async function computeModuleWidgets(
         )
       : null,
     crmBusinesses.length > 0 ? getOpenTicketsCount(crmBusinesses.map((b) => b.id)) : null,
-    gstBusinesses.length > 0 ? getEinvoicesThisMonthCount(gstBusinesses.map((b) => b.id)) : null,
+    gstBusinesses.length > 0 && showEinvoices ? getEinvoicesThisMonthCount(gstBusinesses.map((b) => b.id)) : null,
+    gstBusinesses.length > 0 && !showEinvoices
+      ? Promise.all(gstBusinesses.map((b) => listUnpostedDocuments(b.id, 1000))).then((lists) => lists.reduce((sum, list) => sum + list.length, 0))
+      : null,
   ]);
 
   if (openJobs !== null) {
@@ -105,6 +113,10 @@ async function computeModuleWidgets(
   if (einvoices !== null) {
     const slug = soleSlug(gstBusinesses);
     widgets.push({ key: "gst", label: "Finance", icon: "Landmark", value: einvoices, detail: "e-invoices this month", href: slug ? `/${slug}/finance/einvoicing` : undefined });
+  }
+  if (unposted !== null) {
+    const slug = soleSlug(gstBusinesses);
+    widgets.push({ key: "gst", label: "Finance", icon: "Landmark", value: unposted, detail: "documents not posted yet", href: slug ? `/${slug}/finance/dashboard` : undefined });
   }
 
   return { widgets, licensesByBusiness };

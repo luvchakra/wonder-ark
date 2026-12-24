@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
+import { getHiddenFeatures } from "@cofounderai/core/entitlements/launch-features";
 import { getBusiness } from "@cofounderai/module-gst/lib/tenancy/queries";
 import { getComplianceDashboard } from "@cofounderai/module-gst/lib/dashboard/queries";
 import { getRiskDashboard } from "@cofounderai/module-gst/lib/risk/queries";
@@ -49,13 +50,14 @@ export default async function ComplianceDashboardPage({
   if (!business) notFound();
 
   const asOf = new Date().toISOString().slice(0, 10);
-  const [data, riskDashboard, filingCalendar, snapshot, unposted, activation] = await Promise.all([
+  const [data, riskDashboard, filingCalendar, snapshot, unposted, activation, hidden] = await Promise.all([
     getComplianceDashboard(businessId),
     getRiskDashboard(businessId, asOf),
     getFilingCalendar(businessId, { monthsBack: 1, monthsForward: 2, quartersBack: 0, quartersForward: 1 }),
     getFinanceSnapshot(businessId),
     listUnpostedDocuments(businessId),
     getFinanceActivation(businessId),
+    getHiddenFeatures(businessId),
   ]);
   const financePath = `/${businessSlug}/finance`;
 
@@ -85,7 +87,7 @@ export default async function ComplianceDashboardPage({
         hasAccounts={snapshot.hasAccounts}
       />
 
-      <ComplianceDashboardView businessId={businessId} data={data} />
+      <ComplianceDashboardView businessId={businessId} data={data} showEinvoicing={!hidden.includes("finance_einvoicing")} />
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3 pb-2">
@@ -97,7 +99,7 @@ export default async function ComplianceDashboardPage({
           ) : null}
         </CardHeader>
         <CardContent>
-          <RiskSignalsList businessId={businessId} signals={riskDashboard.signals} />
+          <RiskSignalsList businessId={businessId} signals={riskDashboard.signals} hiddenFeatures={hidden} />
         </CardContent>
       </Card>
 

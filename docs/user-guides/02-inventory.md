@@ -3,7 +3,11 @@
 Inventory manages your product catalog, warehouses, purchasing, sales orders and stock
 levels — one shared inventory per business, however many Discovery offerings sit on top of it.
 
-Last updated: 2026-11-12
+Last updated: 2026-12-24
+
+> **Not everything here is on yet.** WonderArk starts lean and switches features on step by
+> step. Until it does for your business, you won't see **Transfers** or the
+> **Audit Log** page. Changes are recorded all the same.
 
 ## Setup order
 

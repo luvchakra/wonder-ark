@@ -9,6 +9,7 @@ import {
   type DeleteFeatureFlagInput,
   type UpdateFeatureFlagInput,
 } from "@cofounderai/core/admin/platform-feature-flags";
+import { setLaunchFeature, type SetLaunchFeatureInput } from "@cofounderai/core/admin/platform-launch-features";
 import {
   rollbackFeatureFlag,
   setFeatureFlagRollout,
@@ -66,6 +67,16 @@ export async function rollbackFeatureFlagAction(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const result = await rollbackFeatureFlag(input);
   if (!result.ok) return result;
+  revalidatePath("/platform/feature-flags");
+  return result;
+}
+
+/** PLATFORM-P1-16.1 -- hide a launch feature, or show it to named businesses or everyone. */
+export async function setLaunchFeatureAction(
+  input: SetLaunchFeatureInput,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const result = await setLaunchFeature(input);
+  // Also after a failure: an early step (the flag's creation) may have been saved.
   revalidatePath("/platform/feature-flags");
   return result;
 }
