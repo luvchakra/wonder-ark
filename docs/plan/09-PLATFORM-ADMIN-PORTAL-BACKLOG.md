@@ -1400,6 +1400,13 @@ dead-letter
 
 Notify platform operators when critical thresholds are exceeded.
 
+Crashes (HUB-03, 2026-12-24): an uncaught error on the live site is recorded in
+`platform.ops_alerts` and emailed at once from the platform's own mailbox, one email per
+distinct crash until it has been quiet for 7 days (`packages/core/src/admin/crash-alerts.ts`).
+The alert never holds the error's message or the visited URL, since both can contain customer
+data. `/platform/test-crash` (superadmin only) crashes on purpose to prove the path. Not
+covered: a crash while the database is unreachable, because the mailbox's settings are there.
+
 ---
 
 # 30. Release Management
