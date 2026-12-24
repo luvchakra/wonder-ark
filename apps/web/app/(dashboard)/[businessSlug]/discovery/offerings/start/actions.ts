@@ -15,7 +15,7 @@ import {
   startFromWebsite,
 } from "@cofounderai/module-discovery/lib/launch/launch";
 import type { LaunchStage } from "@cofounderai/module-discovery/lib/launch/stage";
-import { activateCampaignAction, testMailboxAction } from "../[productId]/campaigns/actions";
+import { activateCampaignAction } from "../[productId]/campaigns/actions";
 
 /**
  * DISC-LAUNCH-P0-01.1: the guided flow's actions. Each passes on what the form posted; the
@@ -89,19 +89,6 @@ export async function addCompanyAction(businessId: string, productId: string, _p
         : `Added ${outcome.name}.${outcome.hasEmail ? "" : " Its website shows no general email address, so add one on its page to email it."}${outcome.researchError ? ` It wasn't researched: ${outcome.researchError}` : ""}`;
     redirect(`${path}?choose=1&note=${encodeURIComponent(note)}`);
   });
-}
-
-export async function connectMailboxAction(
-  businessId: string,
-  productId: string,
-  workspaceId: string,
-  campaignId: string,
-  prev: AiActionState,
-  formData: FormData,
-): Promise<AiActionState> {
-  const state = await testMailboxAction(businessId, productId, workspaceId, campaignId, prev, formData);
-  revalidatePath(await flowPath(businessId, productId));
-  return state;
 }
 
 /** Start: the person has the real emails in front of them, so this one press (and its dialog)

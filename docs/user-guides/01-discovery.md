@@ -83,7 +83,7 @@ says **Not finished, carry on**, and opens where you stopped.
    until you add one on **Prospects**. To add one yourself, open **Add a company you know** and
    type its website: WonderArk adds it, looks for its address and researches it.
 4. **Emails.** WonderArk writes the first email and the follow-ups (AI-generated). Connect the
-   mailbox to send from, read the real emails, and press **Start sending**. A window says exactly what will happen, and nothing is sent before you
+   mailbox to send from (once: your other offerings then use it too), read the real emails, and press **Start sending**. A window says exactly what will happen, and nothing is sent before you
    confirm it there.
 
 After that the campaign runs by itself: emails go out at the daily check within your mailbox's
@@ -538,10 +538,13 @@ mailbox. Nothing is written or sent until you ask for it.
   `{{first_name}}`, `{{offering}}`, `{{sender_name}}` and `{{business_name}}`. A prospect
   with no value for a field a message uses is skipped for that step, with the reason shown;
   it is never sent a message with a gap in it.
-- **Sending from** is where you connect the mailbox. Enter its email address and its
+- **The mailbox** your emails go out from is connected once for the whole business, and every
+  offering uses it: you don't enter it again for a new offering or campaign. Open **Connect
+  mailbox** on the campaign, or choose your business under **Admin** in the account menu and
+  press **Mailbox**. Enter its email address and its
   password (or app password) and click **Connect**: that saves them and sends one test
   message to your own account address, and the mailbox is verified only when your mail
-  server accepts that message. For a GoDaddy, Google, Microsoft 365 or Zoho mailbox the
+  server accepts that message. If you came from a campaign, you go straight back to it. For a GoDaddy, Google, Microsoft 365 or Zoho mailbox the
   mail servers are filled in from the address, including the incoming server used to read
   replies; a Google mailbox needs an app password. For any other provider, or to change
   what was filled in, open **Server settings**: the outgoing server (SMTP) and its port
@@ -550,7 +553,7 @@ mailbox. Nothing is written or sent until you ask for it.
   password is stored encrypted and is never shown again. Your mail provider's own terms
   apply to what you send from the mailbox.
 - **Preview** is shown once every step has text and the mailbox is verified; until then its
-  place says **Needs setup: connect a mailbox**. The preview shows what activating would
+  place has what is missing, such as **Connect mailbox**. The preview shows what activating would
   do: how many prospects would be enrolled and why the rest are left out, the schedule in
   words, and the actual email for a real prospect in each line of work, with the From
   line, the subject, the text with that prospect's own details and the unsubscribe footer.
@@ -576,13 +579,13 @@ mailbox. Nothing is written or sent until you ask for it.
   straight away if it is within the campaign's hours, the rest at the daily check. If you
   change the audience, the schedule, a step or a message after confirming, the preview
   must be confirmed again before the campaign can be activated or resumed.
-- **The daily limit** is the mailbox's, shared by all the offering's campaigns. What is
+- **The daily limit** is the mailbox's, shared by all your offerings. What is
   over it waits for the next day.
 - **What stops follow-ups to a prospect:** a reply, a bounce, an unsubscribe, a complaint,
   marking the prospect won or lost, or deleting the contact. Someone who unsubscribes,
   bounces or complains is also added to your do-not-contact list, so no later email from
   your business is sent to that address. If you give an incoming mail server (IMAP) under
-  **Sending from**, WonderArk checks the mailbox before each round of sending: it reads
+  **Mailbox → Server settings**, WonderArk checks the mailbox before each round of sending: it reads
   only replies from people the campaign wrote to and delivery-failure notices about those
   addresses, and leaves the rest of your mail unread and untouched. If the mailbox can't be
   read, nothing is sent until it can, and the page says why. Without an incoming mail
@@ -678,7 +681,7 @@ address and email set up for the deployment. An address a contact lookup marked 
 can't be sent to; one marked **Risky** or **Not verified** asks you to confirm once before
 it sends. If a send fails, the message shows "Send failed"
 with the reason, and you can **Retry send**. Pressing send twice sends the email once. When
-the offering has a verified mailbox under **Campaigns → Sending from**, these emails go out
+your business has a verified mailbox (**Mailbox**, in the business's settings), these emails go out
 from that mailbox; otherwise from the platform's own mailbox, which its operator sets up. If a send's outcome can't be confirmed, the message shows as failed
 with "Outcome unknown" and is not sent again unless you choose to.
 

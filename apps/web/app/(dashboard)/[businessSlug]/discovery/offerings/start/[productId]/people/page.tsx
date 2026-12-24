@@ -12,6 +12,7 @@ import { audienceTypeOf } from "@cofounderai/module-discovery/lib/icp/audience";
 import { MAX_PLACES_AT_ONCE, loadPeople, loadShare, type PeopleState } from "@cofounderai/module-discovery/lib/launch/people";
 import { PEOPLE_STEPS, peopleStepIndex, signupLineFrom } from "@cofounderai/module-discovery/lib/launch/people-stage";
 import { listProspectSuggestions } from "@cofounderai/module-discovery/lib/prospects/queries";
+import { mailboxSettingsHref } from "@/lib/mailbox-settings";
 import { advancePeopleAction, choosePlacesAction, confirmPeopleAction, findPlacesAction, switchBuyersAction, writePlaceAction } from "../../people-actions";
 
 /**
@@ -97,7 +98,7 @@ async function Share({ businessId, businessSlug, state, offeringPath }: { busine
   const found = suggestions.filter((suggestion) => suggestion.kind === "channel").slice(0, MAX_PLACES_AT_ONCE);
   return (
     <div className="flex flex-col gap-6">
-      <SignupSummary pageUrl={pageUrl} counts={counts} peopleHref={`${offeringPath}/prospects?list=people`} canEmail={canEmail} setupHref={`${offeringPath}/setup`} />
+      <SignupSummary pageUrl={pageUrl} counts={counts} peopleHref={`${offeringPath}/prospects?list=people`} canEmail={canEmail} setupHref={mailboxSettingsHref(`/${businessSlug}`, `/${businessSlug}/discovery/offerings/start/${productId}/people`)} />
       <PostList posts={state.posts} pageUrl={pageUrl} counts={counts} editHref={(id) => `/${businessSlug}/discovery/marketing/content/${id}`} />
       {places.length > 0 ? (
         <PlaceList places={places} pageUrl={pageUrl} counts={counts} prospectHref={(id) => `${offeringPath}/prospects/${id}`} writeAction={(id) => writePlaceAction.bind(null, businessId, productId, id)} />

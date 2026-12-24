@@ -207,6 +207,20 @@ export async function getAccountIdForWorkspace(
 /** business_id (not account_id) for a workspace -- core.parties/party_roles (D-1/D-3) are
  * scoped by business_id, not account_id, since a business's customer ledger is shared
  * across every product/workspace it markets (ADR-4). */
+/** Every workspace (one per offering) of a business. */
+export async function listWorkspaceIdsForBusiness(businessId: string, client?: SupabaseClient): Promise<string[]> {
+  const supabase = client ?? (await createClient());
+  const { data: products, error: productsError } = await supabase.from("products").select("id").eq("business_id", businessId);
+  if (productsError) throw productsError;
+  if (!products?.length) return [];
+  const { data, error } = await supabase
+    .from("workspaces")
+    .select("id")
+    .in("product_id", products.map((product) => product.id as string));
+  if (error) throw error;
+  return (data ?? []).map((workspace) => workspace.id as string);
+}
+
 export async function getBusinessIdForWorkspace(
   workspaceId: string,
   client?: SupabaseClient,

@@ -9,7 +9,7 @@ import {
   AudienceForm,
   CampaignResultsView,
   CampaignStatusBadge,
-  MailboxForm,
+  SendingFrom,
   ScheduleForm,
   StepList,
   TemplateList,
@@ -18,7 +18,7 @@ import {
 } from "@cofounderai/module-discovery/components/campaigns/campaign-parts";
 import { CampaignPreviewView } from "@cofounderai/module-discovery/components/campaigns/preview-parts";
 import { getCampaignDetail, getCampaignResults, previewAudience, previewBlocker } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
-import { MAILBOX_DAILY_LIMIT_DEFAULT, getSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
+import { getSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
 import { buildCampaignPreview } from "@cofounderai/module-discovery/lib/campaigns/preview";
 import { GENERAL_SEGMENT, dailyCheckIn } from "@cofounderai/module-discovery/lib/campaigns/types";
 import { getProduct, getWorkspaceForProduct } from "@cofounderai/module-discovery/lib/tenancy/queries";
@@ -32,9 +32,9 @@ import {
   saveScheduleAction,
   saveTemplateAction,
   sendTestAction,
-  testMailboxAction,
   writeMessagesAction,
 } from "../actions";
+import { mailboxSettingsHref } from "@/lib/mailbox-settings";
 
 /**
  * DISC-CAMP-P0-05.1 to 05.4: one campaign.
@@ -44,7 +44,7 @@ import {
  * and the rest is folded:
  *
  *   draft, no text                   Write messages
- *   text ready, no mailbox           "Needs setup: connect a mailbox" in the action's place
+ *   text ready, no mailbox           Connect mailbox (in the business's settings, once)
  *   text ready, preview unconfirmed  Preview
  *   preview confirmed                Activate (with its confirmation dialog)
  *   running                          Pause
@@ -58,7 +58,8 @@ import {
  *
  * Below the action: who would be enrolled and why the rest are left out (draft), or the
  * funnel and each prospect's place in it; then the steps and their text, each labelled
- * with where it came from. Folded: "Sending from", and, while nothing is being sent,
+ * with where it came from, and one line saying which mailbox sends (DISC-CAMP-P0-02.5: it
+ * is connected in the business's settings, not here). Folded: while nothing is being sent,
  * "Schedule" and "Audience"; once activated, "Finish campaign".
  *
  * Visible controls with the folds closed, before -> after (05.3/05.4). N is the number
@@ -143,6 +144,7 @@ export default async function CampaignPage({
     draft ? null : getCampaignResults(campaign.id),
   ]);
 
+  const settingsHref = mailboxSettingsHref(`/${businessSlug}`, campaignPath);
   const verified = mailbox?.status === "verified";
   const written = steps.every((step) => templates.some((template) => template.step_id === step.id && template.segment === GENERAL_SEGMENT));
   const blocker = editable ? previewBlocker(detail, verified) : null;
@@ -161,7 +163,9 @@ export default async function CampaignPage({
     ) : campaign.status === "completed" ? null : !written ? (
       <AiActionForm action={bind(writeMessagesAction)} buttonLabel="Write messages" pendingText="Writing..." />
     ) : blocker?.status === "needs_setup" ? (
-      <p className="rounded-md border border-dashed px-3 py-2 text-sm">{blocker.message}</p>
+      <Button asChild size="sm">
+        <Link href={settingsHref}>Connect mailbox</Link>
+      </Button>
     ) : blocker ? (
       <p className="max-w-xs text-sm text-muted-foreground">{blocker.message}</p>
     ) : !confirmed ? (
@@ -242,10 +246,9 @@ export default async function CampaignPage({
         ) : null}
       </section>
 
+      <SendingFrom mailbox={mailbox} settingsHref={settingsHref} />
+
       <div className="flex flex-wrap items-start gap-2">
-        <Fold label="Sending from" defaultOpen={editable && written && !verified}>
-          <MailboxForm mailbox={mailbox} action={testMailboxAction.bind(null, businessId, productId, workspace.id, campaign.id)} defaultLimit={MAILBOX_DAILY_LIMIT_DEFAULT} />
-        </Fold>
         {editable ? (
           <>
             <Fold label="Schedule">

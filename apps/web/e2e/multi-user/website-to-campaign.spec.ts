@@ -31,7 +31,7 @@ test("walks from the profile to sending, one question at a time", async ({ page 
   await page.goto(`/${slug}/discovery/offerings`);
   await expect(page.getByRole("button", { name: "Find customers" })).toBeVisible();
   product = (
-    await must(db().from("products").insert({ business_id: businessId, name: "e2e-qa Stock App", website: SITE }).select("id").single())
+    await must(db().from("products").upsert({ business_id: businessId, name: "e2e-qa Stock App", website: SITE }).select("id").single())
   ).id;
   workspace = (await must(db().from("workspaces").select("id").eq("product_id", product).single())).id;
   start = `/${slug}/discovery/offerings/start/${product}`;
@@ -108,10 +108,14 @@ test("walks from the profile to sending, one question at a time", async ({ page 
   await page.goto(start);
   await expect(page.getByRole("heading", { name: /Connect the mailbox/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start sending" })).toHaveCount(0);
+  // DISC-CAMP-P0-02.5: it is connected on the business's Mailbox page, once.
+  await page.getByRole("link", { name: "Connect mailbox" }).click();
+  await expect(page.getByRole("heading", { name: "Mailbox", level: 1 })).toBeVisible();
+  await expect(page.getByLabel("Email address")).toBeVisible();
   await must(
     db()
       .from("sender_mailboxes")
-      .insert({ workspace_id: workspace, from_name: "e2e-qa Sender", from_email: "sender@e2e-qa.invalid", smtp_host: "smtp.e2e-qa.invalid", smtp_port: 465, username: "sender", secret_encrypted: "unused", status: "verified", verified_at: new Date().toISOString() })
+      .upsert({ business_id: loadTenants().businesses.A.id, from_name: "e2e-qa Sender", from_email: "sender@e2e-qa.invalid", smtp_host: "smtp.e2e-qa.invalid", smtp_port: 465, username: "sender", secret_encrypted: "unused", status: "verified", verified_at: new Date().toISOString() }, { onConflict: "business_id" })
       .select("id")
       .single(),
   );
@@ -140,4 +144,5 @@ test("another tenant's flow can't be opened, by either address", async ({ page }
 
 test.afterAll(async () => {
   if (product) await db().from("products").delete().eq("id", product);
+  await db().from("sender_mailboxes").delete().eq("business_id", loadTenants().businesses.A.id).eq("from_email", "sender@e2e-qa.invalid");
 });

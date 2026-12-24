@@ -3,7 +3,7 @@ import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { prepareOutreachEmail } from "@cofounderai/core/privacy/suppression";
 import { createAdminClient } from "../../db/admin";
-import { getBusiness, getBusinessIdForWorkspace, getProduct, getWorkspace } from "../tenancy/queries";
+import { getBusiness, getBusinessIdForWorkspace, getProduct, getWorkspace, listWorkspaceIdsForBusiness } from "../tenancy/queries";
 import { enrolAudience, getCampaignDetail, type CampaignDetail } from "./campaigns";
 import type { ImapDeps } from "./imap";
 import { syncMailboxInbox } from "./inbox";
@@ -43,7 +43,7 @@ import { isTaskChannel, type Campaign, type CampaignStep, type Enrollment } from
  *    invalid or on the opt-out list each stop the enrollment before anything is sent.
  *  - **Automatic pause.** After 20 sent emails, a campaign whose bounces and complaints
  *    pass 8% is paused with the reason.
- *  - A mailbox that cannot be reached or signed in to pauses the workspace's running
+ *  - A mailbox that cannot be reached or signed in to pauses the business's running
  *    campaigns, with the reason, instead of failing every prospect in turn.
  *  - **A step for a person is never sent** (DISC-CAMP-P0-06.1). A call, WhatsApp or
  *    LinkedIn step waits on the Today list until someone marks it done. Enrollments
@@ -628,7 +628,14 @@ export async function runCampaignTick(options: TickOptions = {}): Promise<TickSu
             // The mailbox itself failed: every other send would too. Pause, and say why.
             const { error: mailboxError } = await db.from("sender_mailboxes").update({ status: "failed", last_error: outcome.reason.slice(0, 500) }).eq("id", mailbox.id);
             if (mailboxError) throw mailboxError;
-            for (const campaignId of campaignIds) {
+            // DISC-CAMP-P0-02.5: it is the business's mailbox, so this stops every offering's.
+            const { data: running, error: runningError } = await db
+              .from("outreach_campaigns")
+              .select("id")
+              .in("workspace_id", await listWorkspaceIdsForBusiness(businessId, db))
+              .eq("status", "active");
+            if (runningError) throw runningError;
+            for (const { id: campaignId } of (running ?? []) as { id: string }[]) {
               if (await pause(db, campaignId, `Paused automatically: the mailbox couldn't send. ${outcome.reason}`)) summary.paused.push(campaignId);
             }
             continue workspaces;

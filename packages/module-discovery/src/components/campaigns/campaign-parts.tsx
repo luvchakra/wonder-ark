@@ -116,8 +116,31 @@ export function StepList({ steps }: { steps: CampaignStep[] }) {
   );
 }
 
+/** What state the business's mailbox is in, in one line. */
+export function mailboxStatusLine(mailbox: SenderMailboxView | null): string {
+  if (!mailbox) return "Needs setup: no mailbox is connected.";
+  if (mailbox.status === "failed") return `The last test failed: ${mailbox.lastError ?? "no reason was recorded."}`;
+  if (mailbox.status !== "verified") return "Not verified yet. Connect sends a test to check it.";
+  return `Verified${mailbox.verifiedAt ? ` on ${day(mailbox.verifiedAt)}` : ""}. Emails go out from ${mailbox.fromEmail}.${mailbox.lastError ? ` ${mailbox.lastError}` : ""}`;
+}
+
 /**
- * "Sending from": the address, the password and one action, Connect. Connect saves what
+ * DISC-CAMP-P0-02.5: on a campaign, where its emails come from. The mailbox is the
+ * business's and is connected in settings, so there is no form here, only the way there.
+ */
+export function SendingFrom({ mailbox, settingsHref }: { mailbox: SenderMailboxView | null; settingsHref: string }) {
+  return (
+    <p className="text-sm">
+      {mailbox?.status === "verified" ? `Emails go out from ${mailbox.fromEmail}.` : mailboxStatusLine(mailbox)}{" "}
+      <Link href={settingsHref} className="font-medium text-primary hover:underline">
+        Mailbox settings
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * The mailbox form, on the business's Mailbox page only: the address, the password and one action, Connect. Connect saves what
  * the form holds and sends one test message to the person's own account address; the
  * mailbox is verified only when the mail server accepts it. The servers are worked out
  * from the address when its mail provider is one WonderArk knows, and can be entered or
@@ -125,17 +148,9 @@ export function StepList({ steps }: { steps: CampaignStep[] }) {
  * password is never sent back to the page.
  */
 export function MailboxForm({ mailbox, action, defaultLimit }: { mailbox: SenderMailboxView | null; action: FormAction; defaultLimit: number }) {
-  const status =
-    mailbox?.status === "verified"
-      ? `Verified${mailbox.verifiedAt ? ` on ${day(mailbox.verifiedAt)}` : ""}. Emails go out from ${mailbox.fromEmail}.${mailbox.lastError ? ` ${mailbox.lastError}` : ""}`
-      : mailbox?.status === "failed"
-        ? `The last test failed: ${mailbox.lastError ?? "no reason was recorded."}`
-        : mailbox
-          ? "Not verified yet. Connect sends a test to check it."
-          : "Needs setup: no mailbox is connected.";
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm">{status}</p>
+      <p className="text-sm">{mailboxStatusLine(mailbox)}</p>
       <p className="text-xs text-muted-foreground">
         Connect saves these and sends one test email to your own address. Your mail provider&apos;s own terms apply to what you send from this mailbox (some restrict
         unsolicited bulk email), which is why the daily limit is low.

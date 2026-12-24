@@ -6,8 +6,7 @@ import { requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { createAdminClient } from "../../db/admin";
 import { createClient } from "../../db/server";
-import { getBusinessIdForWorkspace } from "../tenancy/queries";
-import { getBusiness } from "../tenancy/queries";
+import { getBusiness, getBusinessIdForWorkspace } from "../tenancy/queries";
 import { HOST_REFUSAL_MESSAGE, IMAP_PORT, SMTP_PORTS, resolveSafeHost, type HostLookup } from "./host-guard";
 import { suggestMailSettings, type MxResolver } from "./mail-provider";
 import { BRAND_NAME } from "@cofounderai/core/lib/brand";
@@ -15,7 +14,10 @@ import { renderEmailHtml } from "@cofounderai/core/email/render";
 import { sendViaSmtp, type MailboxConnection, type SmtpDeps } from "./smtp";
 
 /**
- * DISC-CAMP-P0-02.4: the mailbox a workspace sends its outreach from.
+ * DISC-CAMP-P0-02.4 / 02.5: the mailbox a business sends its outreach from. It is
+ * connected once, in the business's settings, and every offering (workspace) of the
+ * business sends from it. Settings pages use the functions that take a business; code
+ * that works on one offering uses the ones that take its workspace.
  *
  * What this code decides:
  *  - only a member with discovery.manage, in a business with Discovery licensed, saves
@@ -85,19 +87,22 @@ function toView(row: ViewRow): SenderMailboxView {
   };
 }
 
-async function authorise(workspaceId: string): Promise<string> {
-  const businessId = await getBusinessIdForWorkspace(workspaceId);
-  if (!businessId) throw new Error("Workspace not found.");
+async function authorise(businessId: string): Promise<void> {
   await requireModule(businessId, "discovery");
   await requirePermission(businessId, "discovery.manage");
-  return businessId;
 }
 
-export async function getSenderMailbox(workspaceId: string): Promise<SenderMailboxView | null> {
+export async function getBusinessMailbox(businessId: string): Promise<SenderMailboxView | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("sender_mailboxes").select(VIEW_COLUMNS).eq("workspace_id", workspaceId).maybeSingle();
+  const { data, error } = await supabase.from("sender_mailboxes").select(VIEW_COLUMNS).eq("business_id", businessId).maybeSingle();
   if (error) throw error;
   return data ? toView(data as ViewRow) : null;
+}
+
+/** The mailbox an offering sends from: its business's. */
+export async function getSenderMailbox(workspaceId: string): Promise<SenderMailboxView | null> {
+  const businessId = await getBusinessIdForWorkspace(workspaceId);
+  return businessId ? getBusinessMailbox(businessId) : null;
 }
 
 const MailboxInput = z.object({
@@ -129,17 +134,17 @@ export type SaveMailboxOutcome = { status: "saved"; signInHint?: string } | { st
  * every connection.
  */
 export async function saveSenderMailbox(
-  workspaceId: string,
+  businessId: string,
   input: SenderMailboxInput,
   deps: { lookup?: HostLookup; resolveMx?: MxResolver } = {},
 ): Promise<SaveMailboxOutcome> {
-  const businessId = await authorise(workspaceId);
+  await authorise(businessId);
   const parsed = MailboxInput.safeParse(input);
   if (!parsed.success) return { status: "invalid", message: parsed.error.issues[0]?.message ?? "Check the mailbox details." };
   const values = parsed.data;
 
   const supabase = await createClient();
-  const { data: existingRow, error: readError } = await supabase.from("sender_mailboxes").select(VIEW_COLUMNS).eq("workspace_id", workspaceId).maybeSingle();
+  const { data: existingRow, error: readError } = await supabase.from("sender_mailboxes").select(VIEW_COLUMNS).eq("business_id", businessId).maybeSingle();
   if (readError) throw readError;
   const existing = existingRow as ViewRow | null;
   if (!existing && !values.password) return { status: "invalid", message: "Enter the mailbox's password or app password." };
@@ -186,7 +191,7 @@ export async function saveSenderMailbox(
   };
   const { error } = existing
     ? await supabase.from("sender_mailboxes").update(row).eq("id", existing.id)
-    : await supabase.from("sender_mailboxes").insert({ workspace_id: workspaceId, ...row });
+    : await supabase.from("sender_mailboxes").insert({ business_id: businessId, ...row });
   if (error) throw error;
 
   try {
@@ -196,7 +201,7 @@ export async function saveSenderMailbox(
       entityType: "discovery_sender_mailbox",
       entityId: existing?.id ?? null,
       // Where it connects and as whom; never the password, in any form.
-      after: { workspaceId, smtpHost: smtp.host, smtpPort: smtpPort ?? 587, readsReplies: imapHost !== null, passwordChanged: Boolean(values.password) },
+      after: { smtpHost: smtp.host, smtpPort: smtpPort ?? 587, readsReplies: imapHost !== null, passwordChanged: Boolean(values.password) },
     });
   } catch (auditError) {
     console.error("Could not record a mailbox change:", auditError instanceof Error ? auditError.message : auditError);
@@ -211,16 +216,17 @@ export type SendingMailbox = {
   fromEmail: string;
   dailyLimit: number;
   connection: MailboxConnection;
-  imap: { host: string; port: number; lastSeenUid: number | null; uidValidity: number | null } | null;
+  /** How far it was read is kept per offering (`syncMailboxInbox`). */
+  imap: { host: string; port: number } | null;
 };
 
-type SecretRow = ViewRow & { secret_encrypted: string; imap_port: number | null; last_seen_uid: number | null; last_seen_uid_validity: number | null };
+type SecretRow = ViewRow & { secret_encrypted: string; imap_port: number | null };
 
-async function readWithSecret(workspaceId: string, client: SupabaseClient): Promise<SecretRow | null> {
+async function readWithSecret(businessId: string, client: SupabaseClient): Promise<SecretRow | null> {
   const { data, error } = await client
     .from("sender_mailboxes")
-    .select(`${VIEW_COLUMNS}, secret_encrypted, imap_port, last_seen_uid, last_seen_uid_validity`)
-    .eq("workspace_id", workspaceId)
+    .select(`${VIEW_COLUMNS}, secret_encrypted, imap_port`)
+    .eq("business_id", businessId)
     .maybeSingle();
   if (error) throw error;
   return (data as SecretRow | null) ?? null;
@@ -241,20 +247,26 @@ function toSending(row: SecretRow): SendingMailbox | null {
     fromEmail: row.from_email,
     dailyLimit: row.daily_limit,
     connection: { host: row.smtp_host, port: row.smtp_port, username: row.username, password },
-    imap: row.imap_host && row.imap_port ? { host: row.imap_host, port: row.imap_port, lastSeenUid: row.last_seen_uid, uidValidity: row.last_seen_uid_validity } : null,
+    imap: row.imap_host && row.imap_port ? { host: row.imap_host, port: row.imap_port } : null,
   };
 }
 
 /**
- * The workspace's mailbox, only if it is verified, for a caller that has already been
- * authorised to send for that workspace. Needs the service role: a member's session
+ * The business's mailbox, only if it is verified, for a caller that has already been
+ * authorised to send for that business. Needs the service role: a member's session
  * cannot read the password. Null when there is none, it is not verified, or its
  * password cannot be read; the caller must then not send.
  */
-export async function loadMailboxForSending(workspaceId: string, client: SupabaseClient = createAdminClient()): Promise<SendingMailbox | null> {
-  const row = await readWithSecret(workspaceId, client);
+export async function loadBusinessMailboxForSending(businessId: string, client: SupabaseClient = createAdminClient()): Promise<SendingMailbox | null> {
+  const row = await readWithSecret(businessId, client);
   if (!row || row.status !== "verified") return null;
   return toSending(row);
+}
+
+/** The same, for a caller authorised to send for one offering's workspace. */
+export async function loadMailboxForSending(workspaceId: string, client: SupabaseClient = createAdminClient()): Promise<SendingMailbox | null> {
+  const businessId = await getBusinessIdForWorkspace(workspaceId, client);
+  return businessId ? loadBusinessMailboxForSending(businessId, client) : null;
 }
 
 export type MailboxTestOutcome = { status: "verified"; sentTo: string } | { status: "failed"; message: string };
@@ -264,8 +276,8 @@ export type MailboxTestOutcome = { status: "verified"; sentTo: string } | { stat
  * account address, and marks the mailbox verified only if the mail server accepted it.
  * A test whose outcome is unknown does not verify the mailbox.
  */
-export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}): Promise<MailboxTestOutcome> {
-  const businessId = await authorise(workspaceId);
+export async function sendMailboxTest(businessId: string, deps: SmtpDeps = {}): Promise<MailboxTestOutcome> {
+  await authorise(businessId);
   const supabase = await createClient();
   const {
     data: { user },
@@ -273,12 +285,12 @@ export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}):
   if (!user?.email) return { status: "failed", message: "Your account has no email address to send the test to." };
 
   const admin = createAdminClient();
-  const row = await readWithSecret(workspaceId, admin);
+  const row = await readWithSecret(businessId, admin);
   if (!row) return { status: "failed", message: "Save the mailbox's details first." };
   const mailbox = toSending(row);
   if (!mailbox) return { status: "failed", message: "The stored password couldn't be read. Enter it again and save." };
 
-  const text = `This is a test from WonderArk. Your mailbox ${mailbox.fromEmail} is connected.\n\nCampaign emails for this offering will be sent from it.`;
+  const text = `This is a test from WonderArk. Your mailbox ${mailbox.fromEmail} is connected.\n\nCampaign emails for all your offerings will be sent from it.`;
   const result = await sendViaSmtp(
     mailbox.connection,
     {
@@ -309,7 +321,7 @@ export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}):
       action: verified ? "discovery.sender_mailbox.verified" : "discovery.sender_mailbox.test_failed",
       entityType: "discovery_sender_mailbox",
       entityId: row.id,
-      after: { workspaceId, outcome: result.status },
+      after: { outcome: result.status },
     });
   } catch (auditError) {
     console.error("Could not record a mailbox test:", auditError instanceof Error ? auditError.message : auditError);

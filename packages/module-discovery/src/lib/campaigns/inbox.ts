@@ -20,6 +20,10 @@ import { recordBounce } from "./stops";
  * If the mailbox is set to be read and cannot be, the caller must not send for that
  * workspace in this tick: whether someone replied is a check, and a check that cannot
  * be made means no send. The reason is kept on the mailbox for the campaign page.
+ *
+ * DISC-CAMP-P0-02.5: the mailbox is shared by all of the business's offerings, and each
+ * looks in it only for the people it wrote to. So how far it was read is kept per
+ * workspace (`sender_mailbox_reads`): one offering's read never hides a reply from another.
  */
 
 export type InboxSync = { ok: true; replies: number; bounces: number; ignored: number } | { ok: false; reason: string };
@@ -74,12 +78,21 @@ export async function syncMailboxInbox(db: SupabaseClient, workspaceId: string, 
     if (id) sentById.set(id, { prospectId: row.prospect_id, contactId: row.contact_id });
   }
 
+  const { data: position, error: readPositionError } = await db
+    .from("sender_mailbox_reads")
+    .select("last_seen_uid, last_seen_uid_validity")
+    .eq("workspace_id", workspaceId)
+    .eq("mailbox_id", mailbox.id)
+    .maybeSingle();
+  if (readPositionError) throw readPositionError;
+  const lastSeenUid = (position?.last_seen_uid as number | null | undefined) ?? null;
+
   const inbox = await readInbox(
     { host: mailbox.imap.host, port: mailbox.imap.port, username: mailbox.connection.username, password: mailbox.connection.password },
     {
       since: new Date(launched[0] ?? now.getTime() - 7 * 24 * 60 * 60 * 1000),
-      lastSeenUid: mailbox.imap.lastSeenUid,
-      uidValidity: mailbox.imap.uidValidity,
+      lastSeenUid,
+      uidValidity: (position?.last_seen_uid_validity as number | null | undefined) ?? null,
       knownSenders: new Set(addressOf.values()),
       sentTo: new Set([...addressOf.entries()].filter(([enrollmentId]) => sentEnrollments.has(enrollmentId)).map(([, address]) => address)),
       sentMessageIds: new Set(sentById.keys()),
@@ -123,10 +136,14 @@ export async function syncMailboxInbox(db: SupabaseClient, workspaceId: string, 
   // Only once everything read has been dealt with: an error above leaves the position
   // where it was, and the next tick reads the same messages again (each is idempotent).
   const { error: positionError } = await db
-    .from("sender_mailboxes")
-    .update({ last_seen_uid: inbox.lastUid ?? mailbox.imap.lastSeenUid, last_seen_uid_validity: inbox.uidValidity, last_error: null })
-    .eq("id", mailbox.id);
+    .from("sender_mailbox_reads")
+    .upsert(
+      { workspace_id: workspaceId, mailbox_id: mailbox.id, last_seen_uid: inbox.lastUid ?? lastSeenUid, last_seen_uid_validity: inbox.uidValidity, updated_at: now.toISOString() },
+      { onConflict: "workspace_id" },
+    );
   if (positionError) throw positionError;
+  const { error: clearError } = await db.from("sender_mailboxes").update({ last_error: null }).eq("id", mailbox.id);
+  if (clearError) throw clearError;
   return { ok: true, replies, bounces, ignored: inbox.ignored };
 }
 

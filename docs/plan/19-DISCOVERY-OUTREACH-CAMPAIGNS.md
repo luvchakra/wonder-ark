@@ -24,7 +24,7 @@ at risk.
    the user adds them.
 2. WonderArk writes one message per step **per line of work** in the audience (plumbers, clinics, IT firms ...), from
    the offering, its Ideal customer and what the workspace knows about itself. The user can read and edit them.
-3. **Launch**, which needs a verified mailbox; without one its place shows "Needs setup: connect a mailbox". The
+3. **Launch**, which needs a verified mailbox; without one its place shows "Connect mailbox". The
    dialog says exactly what will happen: how many prospects, how many emails a day at most, that
    follow-ups stop when a prospect replies, bounces or unsubscribes, and that it can be paused at any time.
 4. After that it runs without the user: sends each day inside the limit, follows up, stops on a reply, classifies
@@ -99,7 +99,7 @@ stored there: that table is a business's named, reusable templates (FSM's settin
 the Discovery licence, and a step's text belongs to one campaign, step and line of work. This follows the precedent
 of `platform.email_templates` (`20260912410000`), which records the same distinction.
 
-- `sender_mailboxes` (one per workspace, unique `workspace_id`): `from_name, from_email, smtp_host, smtp_port,
+- `sender_mailboxes` (one per business since `02.5`, unique `business_id`; `workspace_id` remains on earlier rows only): `from_name, from_email, smtp_host, smtp_port,
   username, secret_encrypted, imap_host, imap_port` (nullable), `status` (`unverified`, `verified`, `failed`),
   `last_error, verified_at, last_seen_uid, daily_limit` (default 30, most 200), `created_by`. Only the service role
   can mark a mailbox verified (after "Send a test to me" succeeds); changing the host, port, user, password or From
@@ -109,7 +109,7 @@ of `platform.email_templates` (`20260912410000`), which records the same distinc
   send_to_hour, timezone, auto_enroll boolean, personal_opening boolean, include_unverified boolean,
   last_enrollment jsonb` (how many were enrolled and why the rest were left out), `launched_at, launched_by,
   created_by, created_at, updated_at`. No `product_id`: a workspace is one offering's workspace. No `daily_limit`:
-  the limit is the mailbox's. A campaign cannot become `active` without a verified mailbox (a trigger, not only the
+  the limit is the mailbox's, shared by all of the business's offerings. A campaign cannot become `active` without a verified mailbox (a trigger, not only the
   page).
 - `outreach_campaign_steps`: `id, campaign_id, workspace_id, position, channel` (`email`, `call`, `whatsapp`,
   `linkedin`), `delay_days, purpose` (`intro`, `follow_up`, `last_note`, `call`), unique `(campaign_id, position)`.
@@ -123,7 +123,7 @@ of `platform.email_templates` (`20260912410000`), which records the same distinc
   `skipped`), `reason, message_id, local_day, claimed_at, finished_at`, unique `(enrollment_id, step_id)`. Written
   by the service role only; an outcome is final.
 - `discovery.claim_outreach_send(enrollment, step)`: security definer, service role only, advisory lock per
-  workspace. Returns the existing row if there is one. Otherwise it re-checks the licence, the campaign and
+  business (per workspace before `02.5`). Returns the existing row if there is one. Otherwise it re-checks the licence, the campaign and
   enrollment status, that the step is the enrollment's next one, that the mailbox is verified and the day's count,
   and either inserts the `requested` row or returns `deferred` with the reason and writes nothing.
 
@@ -215,6 +215,7 @@ messages a business starts.
 ### DISC-CAMP-P0-02.2 — Tick: pre-checks, claim, render, send, schedule next step; cap and send window
 ### DISC-CAMP-P0-02.3 — sendMessage compare-and-set, audit entry, provider idempotency key
 ### DISC-CAMP-P0-02.4 — Sender mailbox: connect, guard the host, send a test, SMTP sending
+### DISC-CAMP-P0-02.5 — One mailbox per business, connected once in settings and used by every offering
 ### DISC-CAMP-P0-03.1 — Write messages per step and line of work; merge-field renderer; edit and provenance labels
 ### DISC-CAMP-P0-03.2 — Optional personal opening line, validated and metered
 ### DISC-CAMP-P0-03.3 — Emails read as a letter: greeting, paragraphs, closing line and signature
@@ -320,6 +321,23 @@ Where the build differs from the text above. The live repo wins (`CLAUDE.md`).
 - **A blank server field keeps what is saved** while the address is unchanged, because a closed fold posts
   nothing. A changed address starts again from its own domain. An incoming server therefore cannot be removed by
   blanking it; it can be replaced.
+
+One mailbox per business (`02.5`, owner request 2026-12-24: "in settings once, and then it should be available for
+usage"), as built. Where it differs from `02.4` above, this holds:
+
+- **Connected on one page**, `/<business>/admin/mailbox`, linked from Admin as "Mailbox". Campaigns and the
+  website-to-campaign flow show which mailbox sends and link there; after Connect the person goes back to the page
+  they came from (`mailboxReturnPath` accepts only a Discovery page of the same business). The form has no other home.
+- **Migration `20261224130000`.** A mailbox connected on an offering becomes its business's: same row, same encrypted
+  password, still verified. It stops, changing nothing, if a business has different addresses on its offerings. It can
+  be run before the code is deployed; the code cannot be deployed before it.
+- **The daily limit counts every offering's sends**, in the claim (now locked per business) and for "Send
+  automatically". A mailbox that can't sign in pauses all of the business's running campaigns.
+- **How far replies were read is per offering** (`sender_mailbox_reads`), because each looks only for the people it
+  wrote to. One shared position would let one offering's read hide another's reply.
+- **Investor emails** use the business's mailbox too when it has one, like prospect emails and emails to people who
+  signed up. Service and Finance emails still go from the platform's mailbox.
+- **Sign in with Google or Microsoft** is not built. It would be another way to connect on the same page.
 
 Preview, Activate and Schedule (`05.3`, `05.4`), as built:
 
