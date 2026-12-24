@@ -29,4 +29,8 @@ describe("next.config", () => {
     // Later rules win in Next, so the page's own rule must come after the site-wide one.
     expect(rules.findIndex((r) => r.source === "/careers/status")).toBeGreaterThan(rules.findIndex((r) => r.source === "/:path*"));
   });
+
+  it("serves the brand icon at /favicon.ico rather than reading it as a business address", async () => {
+    expect(await nextConfig.rewrites!()).toContainEqual({ source: "/favicon.ico", destination: "/brand/favicon-48.png" });
+  });
 });

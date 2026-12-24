@@ -60,6 +60,18 @@ describe("updateSession — where a visitor is sent", () => {
     expect(response.headers.get("location")).toBe("https://app.example.com/login");
   });
 
+  it("tells the page to go to sign-in when a button is pressed after the session ended", async () => {
+    signedIn(null);
+
+    const response = await updateSession(
+      new NextRequest("https://app.example.com/dashboard", { method: "POST", headers: { "next-action": "abc" } }),
+    );
+
+    // A plain redirect would re-post the action to /login and show a raw error.
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-action-redirect")).toBe("/login;push");
+  });
+
   it("lets a signed-out visitor see the marketing page", async () => {
     signedIn(null);
 
