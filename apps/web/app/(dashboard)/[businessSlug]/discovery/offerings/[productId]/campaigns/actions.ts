@@ -16,7 +16,6 @@ import {
   saveCampaignTemplate,
   updateCampaignSettings,
 } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
-import { saveSenderMailbox, sendMailboxTest } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
 import { sendCampaignTest } from "@cofounderai/module-discovery/lib/campaigns/preview";
 import { markTaskDone } from "@cofounderai/module-discovery/lib/campaigns/tasks";
 import { runCampaignTick } from "@cofounderai/module-discovery/lib/campaigns/tick";
@@ -157,43 +156,6 @@ export async function sendTestAction(campaignId: string, segment: string, step: 
     unstable_rethrow(error);
     return { status: "failed", message: error instanceof Error ? error.message : "The test could not be sent." };
   }
-}
-
-/**
- * Connect: saves what the form holds, then sends one message through the mailbox to the
- * acting user's own account address. The mailbox is verified only when the mail server
- * accepted that message. With the servers left blank they are worked out from the
- * address (`saveSenderMailbox`). The fold's fields are absent from the form while it is
- * closed, which reads the same as blank.
- */
-export async function testMailboxAction(
-  businessId: string,
-  productId: string,
-  workspaceId: string,
-  campaignId: string,
-  _prevState: AiActionState,
-  formData: FormData,
-): Promise<AiActionState> {
-  return runAiAction(async () => {
-    const field = (name: string) => String(formData.get(name) ?? "");
-    const saved = await saveSenderMailbox(workspaceId, {
-      fromName: field("fromName"),
-      fromEmail: field("fromEmail"),
-      smtpHost: field("smtpHost"),
-      smtpPort: field("smtpPort"),
-      username: field("username"),
-      password: field("password"),
-      imapHost: field("imapHost"),
-      dailyLimit: field("dailyLimit"),
-    });
-    const path = `${await campaignsPath(businessId, productId)}/${campaignId}`;
-    if (saved.status === "invalid") throw new Error(saved.message);
-    const tested = await sendMailboxTest(workspaceId);
-    revalidatePath(path);
-    if (tested.status === "failed") {
-      throw new Error(`Saved, but the test wasn't sent. ${tested.message}${saved.signInHint && /sign-in/.test(tested.message) ? ` ${saved.signInHint}` : ""}`);
-    }
-  });
 }
 
 /**

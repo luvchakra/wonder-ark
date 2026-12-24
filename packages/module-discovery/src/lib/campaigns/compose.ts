@@ -261,8 +261,8 @@ export function scheduleLines(input: {
   return [
     `Emails go out on ${days}, between ${campaign.send_from_hour}:00 and ${campaign.send_to_hour}:00 (${campaign.timezone}), at the daily check at ${check.time}.`,
     own !== null && own < mailboxDailyLimit
-      ? `At most ${own} emails a day for this campaign. The mailbox allows ${mailboxDailyLimit} a day across all of this offering's campaigns.`
-      : `At most ${mailboxDailyLimit} emails a day, the mailbox's limit, shared by all of this offering's campaigns.`,
+      ? `At most ${own} emails a day for this campaign. The mailbox allows ${mailboxDailyLimit} a day across all your offerings.`
+      : `At most ${mailboxDailyLimit} emails a day, the mailbox's limit, shared by all your offerings.`,
     sequence,
   ];
 }

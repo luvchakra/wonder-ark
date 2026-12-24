@@ -6,7 +6,7 @@ import { Fold } from "@cofounderai/core/ui/fold";
 import { Input } from "@cofounderai/core/ui/input";
 import { AiActionForm } from "@cofounderai/module-discovery/components/ai/ai-action-form";
 import { ActivateButton } from "@cofounderai/module-discovery/components/campaigns/activate-button";
-import { MailboxForm, TemplateList, activateLines } from "@cofounderai/module-discovery/components/campaigns/campaign-parts";
+import { TemplateList, activateLines, mailboxStatusLine } from "@cofounderai/module-discovery/components/campaigns/campaign-parts";
 import { CampaignPreviewView } from "@cofounderai/module-discovery/components/campaigns/preview-parts";
 import { ConfirmProfile, LaunchSteps, approvedLine } from "@cofounderai/module-discovery/components/launch/launch-parts";
 import { LaunchRunner } from "@cofounderai/module-discovery/components/launch/launch-runner";
@@ -14,19 +14,19 @@ import { SwitchBuyers } from "@cofounderai/module-discovery/components/launch/sw
 import { SuggestionReviewList } from "@cofounderai/module-discovery/components/prospects/suggestion-review-list";
 import { getAiApprovalMode } from "@cofounderai/module-discovery/lib/ai-approval/queries";
 import { getCampaignResults } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
-import { MAILBOX_DAILY_LIMIT_DEFAULT, getSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
+import { getSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
 import { buildCampaignPreview } from "@cofounderai/module-discovery/lib/campaigns/preview";
 import { CAMPAIGN_STATUS_LABEL, dailyCheckIn } from "@cofounderai/module-discovery/lib/campaigns/types";
 import { audienceTypeOf } from "@cofounderai/module-discovery/lib/icp/audience";
 import { loadLaunch, type LaunchState } from "@cofounderai/module-discovery/lib/launch/launch";
 import { listProspectSuggestions } from "@cofounderai/module-discovery/lib/prospects/queries";
+import { mailboxSettingsHref } from "@/lib/mailbox-settings";
 import { sendTestAction } from "../../[productId]/campaigns/actions";
 import {
   addCompanyAction,
   advanceLaunchAction,
   chooseCompaniesAction,
   confirmLaunchAction,
-  connectMailboxAction,
   searchAgainAction,
   startCampaignAction,
 } from "../actions";
@@ -42,7 +42,7 @@ import { switchBuyersAction } from "../people-actions";
  *   read, customer, write   the app works; nothing to press (Continue after a reload)
  *   confirm                 Looks right, find companies   (3 fields, filled in)
  *   choose                  Write to these companies      (a tick per company)
- *   start, no mailbox       Connect                       (address and password)
+ *   start, no mailbox       Connect mailbox               (once per business, in its settings)
  *   start                   Start sending                 (the real emails above it)
  *   running                 Open prospects
  *
@@ -196,6 +196,7 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
   const { campaign, steps, templates } = detail;
   const mailbox = await getSenderMailbox(state.workspace.id);
   const campaignPath = `${offeringPath}/campaigns/${campaign.id}`;
+  const settingsHref = mailboxSettingsHref(path.split("/discovery/")[0]!, path);
   const chosen = approvedLine(state.approved);
   const summary = (
     <p className="text-sm">
@@ -213,11 +214,10 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
           <h2 id="mailbox-heading" className="text-base font-medium">
             Your emails are written. Connect the mailbox to send them from.
           </h2>
-          <MailboxForm
-            mailbox={mailbox}
-            action={connectMailboxAction.bind(null, businessId, productId, state.workspace.id, campaign.id)}
-            defaultLimit={MAILBOX_DAILY_LIMIT_DEFAULT}
-          />
+          <p className="text-sm">{mailbox ? mailboxStatusLine(mailbox) : "You do this once, and all your offerings can use it."}</p>
+          <Button asChild className="self-start">
+            <Link href={settingsHref}>Connect mailbox</Link>
+          </Button>
         </section>
         {summary}
         <Fold label="Read the emails">

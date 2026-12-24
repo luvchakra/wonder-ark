@@ -1,15 +1,16 @@
 /** DISC-AUTO-P0-03.1: what "Send automatically" sends, and what it leaves for the person. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ sentToday: 0, messages: [] as Record<string, unknown>[], sendResult: { status: "sent" } as Record<string, unknown> }));
+const h = vi.hoisted(() => ({ sentToday: 0, countedFor: [] as string[], messages: [] as Record<string, unknown>[], sendResult: { status: "sent" } as Record<string, unknown> }));
 vi.mock("../../db/server", () => ({
   createClient: async () => ({
     from: () => {
-      const q = { select: () => q, eq: () => q, gte: async () => ({ count: h.sentToday, error: null }) };
+      const q = { select: () => q, eq: () => q, in: (_column: string, ids: string[]) => ((h.countedFor = ids), q), gte: async () => ({ count: h.sentToday, error: null }) };
       return q;
     },
   }),
 }));
+vi.mock("../tenancy/queries", () => ({ getBusinessIdForWorkspace: vi.fn(async () => "b1"), listWorkspaceIdsForBusiness: vi.fn(async () => ["w1", "w2"]) }));
 vi.mock("../messages/queries", () => ({ listMessages: vi.fn(async () => h.messages) }));
 vi.mock("../messages/mutations", () => ({ approveMessage: vi.fn(async () => ({})) }));
 vi.mock("../messages/send", () => ({ sendMessage: vi.fn(async () => h.sendResult) }));
@@ -40,6 +41,8 @@ describe("sendFirstEmailAutomatically", () => {
     h.messages = [msg("m1")];
     await expect(sendFirstEmailAutomatically("w1", "p1")).rejects.toBeInstanceOf(DailySendLimitReached);
     expect(sendMessage).not.toHaveBeenCalled();
+    // DISC-CAMP-P0-02.5: one mailbox, so every offering's emails count towards its limit.
+    expect(h.countedFor).toEqual(["w1", "w2"]);
   });
 
   it("leaves LinkedIn and WhatsApp drafts, and failed or approved ones, for the person", async () => {

@@ -51,7 +51,7 @@ const { runCampaignTick } = await import("./tick");
 const W = "w1";
 const NOW = new Date("2026-11-12T06:05:00.000Z");
 const publicLookup = async () => [{ address: "142.250.183.109", family: 4 }];
-const mailbox = (imap: Record<string, unknown> | null = { host: "imap.acme.example", port: 993, lastSeenUid: null, uidValidity: null }) => ({
+const mailbox = (imap: Record<string, unknown> | null = { host: "imap.acme.example", port: 993 }) => ({
   id: "mb1",
   fromName: "Asha",
   fromEmail: "asha@acme.example",
@@ -85,7 +85,8 @@ const envelope = (uid: number, from: string, overrides: Partial<InboxEnvelope> =
 function setup(extra: Record<string, Record<string, unknown>[]> = {}) {
   db = createMemoryDb(
     {
-      sender_mailboxes: [{ id: "mb1", workspace_id: W, status: "verified", last_seen_uid: null, last_seen_uid_validity: null, last_error: null }],
+      sender_mailboxes: [{ id: "mb1", workspace_id: W, status: "verified", last_error: null }],
+      sender_mailbox_reads: [],
       outreach_campaigns: [{ id: "c1", workspace_id: W, status: "active", launched_at: "2026-11-10T00:00:00.000Z", send_days: [1, 2, 3, 4, 5], send_from_hour: 9, send_to_hour: 18, timezone: "Asia/Kolkata", auto_enroll: false, include_unverified: false, audience: {} }],
       outreach_campaign_steps: [
         { id: "s1", campaign_id: "c1", workspace_id: W, position: 1, channel: "email", delay_days: 0, purpose: "intro" },
@@ -128,6 +129,7 @@ const tick = () => runCampaignTick({ now: NOW, imap: { lookup: publicLookup, con
 const enrollments = () => db.rows("outreach_enrollments");
 const inboundRows = () => db.rows("messages").filter((row) => row.direction === "inbound");
 const stored = () => db.rows("sender_mailboxes")[0]!;
+const position = (workspaceId = W) => db.rows("sender_mailbox_reads").find((row) => row.workspace_id === workspaceId);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -162,7 +164,28 @@ describe("reading the mailbox", () => {
     // The unrelated message: its body was never fetched and nothing about it is stored.
     expect(texts).toEqual([11]);
     expect(JSON.stringify([db.rows("messages"), db.rows("conversations"), stored()])).not.toMatch(/PRIVATE|Lunch|friend@elsewhere/);
-    expect(stored()).toMatchObject({ last_seen_uid: 11, last_seen_uid_validity: 77, last_error: null });
+    expect(position()).toMatchObject({ mailbox_id: "mb1", last_seen_uid: 11, last_seen_uid_validity: 77 });
+    expect(stored().last_error).toBeNull();
+  });
+
+  // DISC-CAMP-P0-02.5: the business's offerings share one mailbox.
+  it("keeps one offering's reading from hiding a reply meant for another", async () => {
+    const other = "w-other";
+    db.rows("outreach_campaigns").push({ ...db.rows("outreach_campaigns")[0]!, id: "c9", workspace_id: other });
+    db.rows("prospects").push({ id: "p9", workspace_id: other, company_name: "Nine", outcome: "open", company_email: null });
+    db.rows("contacts").push({ id: "k9", workspace_id: other, prospect_id: "p9", email: "nine@prospect.example", email_status: null, first_name: null });
+    db.rows("outreach_enrollments").push({ ...db.rows("outreach_enrollments")[0]!, id: "e9", campaign_id: "c9", workspace_id: other, prospect_id: "p9", contact_id: "k9" });
+    inbox = { envelopes: [envelope(11, "buyer@prospect.example"), envelope(12, "nine@prospect.example")], bodies: { 11: "For the first", 12: "For the other" } };
+
+    // The first offering reads past message 12, which is not from anyone it wrote to.
+    expect(await sync()).toMatchObject({ ok: true, replies: 1 });
+    expect(position()).toMatchObject({ last_seen_uid: 12 });
+    expect(position(other)).toBeUndefined();
+
+    expect(await syncMailboxInbox(db.client as never, other, mailbox() as never, { lookup: publicLookup, connect }, NOW)).toMatchObject({ ok: true, replies: 1 });
+    expect(inboundRows().map((row) => [row.workspace_id, row.prospect_id])).toEqual([[W, "p1"], [other, "p9"]]);
+    expect(enrollments().find((row) => row.id === "e9")).toMatchObject({ status: "replied" });
+    expect(position(other)).toMatchObject({ last_seen_uid: 12 });
   });
 
   // DISC-CAMP-P0-04.2: people often answer from another address than the one written to.
@@ -237,7 +260,7 @@ describe("reading the mailbox", () => {
     expect(result).toEqual({ ok: false, reason: "The incoming mail server couldn't be reached or refused the sign-in." });
     expect(String(stored().last_error)).toContain("Replies couldn't be read, so nothing was sent.");
     expect(JSON.stringify(stored())).not.toContain("secret-w1");
-    expect(stored().last_seen_uid).toBeNull();
+    expect(position()).toBeUndefined();
   });
 
   it("leaves the read position where it was when dealing with a message fails", async () => {
@@ -249,7 +272,7 @@ describe("reading the mailbox", () => {
       return original(table);
     }) as never);
     await expect(sync()).rejects.toThrow("database is down");
-    expect(stored().last_seen_uid).toBeNull();
+    expect(position()).toBeUndefined();
   });
 });
 

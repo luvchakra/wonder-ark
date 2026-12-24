@@ -153,11 +153,11 @@ describe("the preview", () => {
   it("says the schedule in words, from the campaign's own settings", async () => {
     expect((await ready()).schedule).toEqual([
       "Emails go out on Mon, Tue, Wed, Thu, Fri, between 9:00 and 18:00 (Asia/Kolkata), at the daily check at 11:35.",
-      "At most 30 emails a day, the mailbox's limit, shared by all of this offering's campaigns.",
+      "At most 30 emails a day, the mailbox's limit, shared by all your offerings.",
       "2 emails to each prospect: step 2 3 days after step 1.",
     ]);
     setup({}, { daily_limit: 10 });
-    expect((await ready()).schedule[1]).toBe("At most 10 emails a day for this campaign. The mailbox allows 30 a day across all of this offering's campaigns.");
+    expect((await ready()).schedule[1]).toBe("At most 10 emails a day for this campaign. The mailbox allows 30 a day across all your offerings.");
   });
 
   it("steps through the later steps and the next prospect", async () => {

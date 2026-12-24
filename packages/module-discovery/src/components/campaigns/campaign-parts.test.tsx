@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
-const { AudienceForm, CampaignList, CampaignResultsView, MailboxForm, ScheduleForm, StepList, TemplateList, activateLines, leftOutText } = await import("./campaign-parts");
+const { AudienceForm, CampaignList, CampaignResultsView, MailboxForm, ScheduleForm, SendingFrom, StepList, TemplateList, activateLines, leftOutText } = await import("./campaign-parts");
 const { CampaignPreviewView } = await import("./preview-parts");
 const { dailyCheckIn } = await import("../../lib/campaigns/types");
 
@@ -79,6 +79,15 @@ describe("the campaign list", () => {
 });
 
 describe("Sending from", () => {
+  it("on a campaign is one line and a link to the settings, never a form (DISC-CAMP-P0-02.5)", () => {
+    const show = (value: Parameters<typeof SendingFrom>[0]["mailbox"]) => renderToStaticMarkup(<SendingFrom mailbox={value} settingsHref="/acme/admin/mailbox?next=x" />);
+    expect(text(show(mailbox))).toBe("Emails go out from asha@acme.example. Mailbox settings");
+    expect(text(show(null))).toBe("Needs setup: no mailbox is connected. Mailbox settings");
+    expect(text(show({ ...mailbox, status: "failed", lastError: "The mail server refused the sign-in." }))).toContain("The last test failed: The mail server refused the sign-in.");
+    expect(controls(show(mailbox))).toBe(1);
+    expect(show(null)).toContain('href="/acme/admin/mailbox?next=x"');
+  });
+
   it("needs only the address and the password, with one action and the servers folded away", () => {
     const html = renderToStaticMarkup(<MailboxForm mailbox={null} action={noop} defaultLimit={30} />);
     // Two fields, the fold and Connect.
@@ -217,7 +226,7 @@ describe("the Activate dialog's lines", () => {
       "12 prospects are enrolled now.",
       "Each gets the 2 emails you previewed, from asha@acme.example. Nobody approves each email first.",
       "Emails go out on Mon, Tue, Wed, Thu, Fri, between 9:00 and 18:00 (Asia/Kolkata), at the daily check at 11:35.",
-      "At most 30 emails a day, the mailbox's limit, shared by all of this offering's campaigns.",
+      "At most 30 emails a day, the mailbox's limit, shared by all your offerings.",
       "2 emails to each prospect: step 2 3 days after step 1.",
       "A few go straight away if it is within those hours now; the rest at the daily check.",
       "Follow-ups to a prospect stop when it replies, its email bounces, it unsubscribes, or you mark it won or lost.",

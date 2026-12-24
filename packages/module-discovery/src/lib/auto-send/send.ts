@@ -3,6 +3,7 @@ import { listMessages } from "../messages/queries";
 import { approveMessage } from "../messages/mutations";
 import { sendMessage } from "../messages/send";
 import { getSenderMailbox, MAILBOX_DAILY_LIMIT_DEFAULT } from "../campaigns/mailbox";
+import { getBusinessIdForWorkspace, listWorkspaceIdsForBusiness } from "../tenancy/queries";
 
 /**
  * DISC-AUTO-P0-03.1: sends a prospect's first email draft without a separate Send press,
@@ -13,7 +14,7 @@ import { getSenderMailbox, MAILBOX_DAILY_LIMIT_DEFAULT } from "../campaigns/mail
  * (which needs the person's confirmation, so it is left for them), the idempotent claim and
  * the audit log all apply, with `automatic: true` on the audit row.
  *
- * At most the mailbox's daily limit (30 unless changed) of emails go out per workspace per
+ * At most the mailbox's daily limit (30 unless changed) of emails go out per business per
  * UTC day, counting every email sent that day, campaign ones included.
  */
 export class DailySendLimitReached extends Error {
@@ -30,13 +31,15 @@ export class LeftForPerson extends Error {
   }
 }
 
+/** Emails sent today from the business's mailbox, by all its offerings: the limit is the mailbox's. */
 export async function sentToday(workspaceId: string, now: Date = new Date()): Promise<number> {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const businessId = await getBusinessIdForWorkspace(workspaceId);
   const supabase = await createClient();
   const { count, error } = await supabase
     .from("messages")
     .select("id", { count: "exact", head: true })
-    .eq("workspace_id", workspaceId)
+    .in("workspace_id", businessId ? await listWorkspaceIdsForBusiness(businessId) : [workspaceId])
     .eq("channel", "email")
     .eq("status", "sent")
     .gte("sent_at", start);

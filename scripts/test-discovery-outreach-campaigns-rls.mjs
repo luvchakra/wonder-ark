@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * DISC-CAMP-P0-01.1 / DISC-CAMP-P0-02.4 (docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md):
+ * DISC-CAMP-P0-01.1 / DISC-CAMP-P0-02.4 / DISC-CAMP-P0-02.5 (docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md):
  * what the database itself guarantees about outreach campaigns.
  *
  * Proves: each tenant reads and writes only its own mailbox, campaigns, steps, templates,
@@ -12,7 +12,9 @@
  * (enrollment, step), is deferred (nothing written) when the campaign is paused, the
  * licence is not active, the mailbox is not verified or the day's limit is used up; a
  * send's outcome is final; a prospect is in one active campaign at a time; launch,
- * pause, every claim and every outcome are in the audit log without an address.
+ * pause, every claim and every outcome are in the audit log without an address; one
+ * mailbox serves every offering of its business and no other business's, its daily limit
+ * holds across them, and it outlives the offering it was first connected on.
  */
 import { join } from "node:path";
 import { withTestDatabase } from "./lib/rls-test-harness.mjs";
@@ -46,8 +48,8 @@ async function main() {
             insert into core.licenses (account_id, business_id, module_key, status) values (v_account, v_business, 'discovery', 'active');
             insert into discovery.products (business_id, name) values (v_business, 'Product of ' || v_user) returning id into v_product;
             select id into v_workspace from discovery.workspaces where product_id = v_product;
-            insert into discovery.sender_mailboxes (workspace_id, from_name, from_email, smtp_host, smtp_port, username, secret_encrypted, daily_limit)
-              values (v_workspace, 'Sender', 'sender@example.com', 'smtp.example.com', 587, 'sender@example.com', 'ciphertext-of-' || v_user, 2);
+            insert into discovery.sender_mailboxes (business_id, from_name, from_email, smtp_host, smtp_port, username, secret_encrypted, daily_limit)
+              values (v_business, 'Sender', 'sender@example.com', 'smtp.example.com', 587, 'sender@example.com', 'ciphertext-of-' || v_user, 2);
             insert into discovery.outreach_campaigns (workspace_id, name) values (v_workspace, 'First campaign') returning id into v_campaign;
             insert into discovery.outreach_campaign_steps (campaign_id, workspace_id, position, delay_days, purpose)
               values (v_campaign, v_workspace, 1, 0, 'intro'), (v_campaign, v_workspace, 2, 3, 'follow_up');
@@ -67,6 +69,9 @@ async function main() {
         psql(`select w.id from discovery.workspaces w join discovery.products p on p.id = w.product_id join core.businesses b on b.id = p.business_id where b.name = '${name}'`);
       const aliceWorkspace = workspaceOf("Alice Co");
       const bobWorkspace = workspaceOf("Bob Co");
+      const businessOf = (name) => psql(`select id from core.businesses where name = '${name}'`);
+      const aliceBusiness = businessOf("Alice Co");
+      const bobBusiness = businessOf("Bob Co");
       const campaignOf = (workspace) => psql(`select id from discovery.outreach_campaigns where workspace_id = '${workspace}' order by created_at limit 1`);
       const aliceCampaign = campaignOf(aliceWorkspace);
       const bobCampaign = campaignOf(bobWorkspace);
@@ -83,15 +88,15 @@ async function main() {
       assertEqual(psqlAs(ALICE, `select count(*) from (select id, from_email, status from discovery.sender_mailboxes) m`), "1", "Alice reads only her own mailbox's settings");
       assertThrows(() => psqlAs(ALICE, `select secret_encrypted from discovery.sender_mailboxes`), "a member cannot select the mailbox password");
       assertThrows(() => psqlAs(ALICE, `select * from discovery.sender_mailboxes`), "a member's select * is refused rather than returning the ciphertext");
-      psqlAs(ALICE, `update discovery.sender_mailboxes set status = 'verified', verified_at = now() where workspace_id = '${aliceWorkspace}'`);
-      assertEqual(psql(`select status from discovery.sender_mailboxes where workspace_id = '${aliceWorkspace}'`), "unverified", "a member cannot mark a mailbox verified");
+      psqlAs(ALICE, `update discovery.sender_mailboxes set status = 'verified', verified_at = now() where business_id = '${aliceBusiness}'`);
+      assertEqual(psql(`select status from discovery.sender_mailboxes where business_id = '${aliceBusiness}'`), "unverified", "a member cannot mark a mailbox verified");
       assertThrows(
-        () => psqlAs(ALICE, `insert into discovery.sender_mailboxes (workspace_id, from_name, from_email, smtp_host, smtp_port, username, secret_encrypted) values ('${aliceWorkspace}', 'x', 'x@example.com', 'smtp.example.com', 587, 'x', 'c')`),
-        "a workspace has one mailbox",
+        () => psqlAs(ALICE, `insert into discovery.sender_mailboxes (business_id, from_name, from_email, smtp_host, smtp_port, username, secret_encrypted) values ('${aliceBusiness}', 'x', 'x@example.com', 'smtp.example.com', 587, 'x', 'c')`),
+        "a business has one mailbox",
       );
-      assertThrows(() => psql(`update discovery.sender_mailboxes set smtp_port = 25 where workspace_id = '${aliceWorkspace}'`), "a port other than 465 or 587 is refused");
-      assertThrows(() => psql(`update discovery.sender_mailboxes set imap_host = 'imap.example.com', imap_port = 143 where workspace_id = '${aliceWorkspace}'`), "an IMAP port other than 993 is refused");
-      assertThrows(() => psql(`update discovery.sender_mailboxes set daily_limit = 201 where workspace_id = '${aliceWorkspace}'`), "a daily limit above 200 is refused");
+      assertThrows(() => psql(`update discovery.sender_mailboxes set smtp_port = 25 where business_id = '${aliceBusiness}'`), "a port other than 465 or 587 is refused");
+      assertThrows(() => psql(`update discovery.sender_mailboxes set imap_host = 'imap.example.com', imap_port = 143 where business_id = '${aliceBusiness}'`), "an IMAP port other than 993 is refused");
+      assertThrows(() => psql(`update discovery.sender_mailboxes set daily_limit = 201 where business_id = '${aliceBusiness}'`), "a daily limit above 200 is refused");
 
       console.log("Verifying a campaign cannot be launched without a verified mailbox...");
       assertThrows(() => psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'active' where id = '${aliceCampaign}'`), "launch is refused while the mailbox is unverified");
@@ -126,7 +131,7 @@ async function main() {
         ["a removed step", `delete from discovery.outreach_campaign_steps where campaign_id = '${aliceCampaign}' and position = 3`],
         ["a new text", `insert into discovery.outreach_templates (campaign_id, step_id, workspace_id, segment, subject, body, origin) values ('${aliceCampaign}', '${aliceStep1}', '${aliceWorkspace}', 'plumber', 'Hi', 'Hello plumber', 'user_provided')`],
         ["a removed text", `delete from discovery.outreach_templates where campaign_id = '${aliceCampaign}' and segment = 'plumber'`],
-        ["the From name", `update discovery.sender_mailboxes set from_name = 'Someone Else' where workspace_id = '${aliceWorkspace}'`],
+        ["the From name", `update discovery.sender_mailboxes set from_name = 'Someone Else' where business_id = '${aliceBusiness}'`],
       ]) {
         confirm(aliceCampaign);
         assertEqual(confirmed(aliceCampaign), ALICE, `confirmed again before changing ${label}`);
@@ -143,7 +148,7 @@ async function main() {
       assertThrows(() => psqlAs(ALICE, `insert into discovery.outreach_campaign_steps (campaign_id, workspace_id, position, delay_days, purpose) values ('${aliceCampaign}', '${aliceWorkspace}', 3, 31, 'last_note')`), "a follow-up more than 30 days later is refused");
       psql(`update discovery.outreach_campaign_steps set delay_days = 3 where id = '${aliceStep2}'`);
       psql(`update discovery.outreach_campaigns set send_days = '{1,2,3,4,5}', send_to_hour = 18, daily_limit = null, auto_enroll = false where id = '${aliceCampaign}'`);
-      psql(`update discovery.sender_mailboxes set from_name = 'Sender', status = 'verified' where workspace_id = '${aliceWorkspace}'`);
+      psql(`update discovery.sender_mailboxes set from_name = 'Sender', status = 'verified' where business_id = '${aliceBusiness}'`);
       confirm(aliceCampaign);
       psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'active' where id = '${aliceCampaign}'`);
       assertEqual(psql(`select status || ':' || (launched_at is not null) || ':' || launched_by from discovery.outreach_campaigns where id = '${aliceCampaign}'`), `active:true:${ALICE}`, "launch records when and by whom");
@@ -189,8 +194,8 @@ async function main() {
       );
       psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'paused' where id = '${bobCampaign}'`);
       assertEqual(psql(`select status from discovery.outreach_campaigns where id = '${bobCampaign}'`), "active", "Alice's pause of Bob's campaign changes nothing");
-      psqlAs(ALICE, `update discovery.sender_mailboxes set smtp_host = 'evil.example.com' where workspace_id = '${bobWorkspace}'`);
-      assertEqual(psql(`select smtp_host from discovery.sender_mailboxes where workspace_id = '${bobWorkspace}'`), "smtp.example.com", "Alice's change to Bob's mailbox changes nothing");
+      psqlAs(ALICE, `update discovery.sender_mailboxes set smtp_host = 'evil.example.com' where business_id = '${bobBusiness}'`);
+      assertEqual(psql(`select smtp_host from discovery.sender_mailboxes where business_id = '${bobBusiness}'`), "smtp.example.com", "Alice's change to Bob's mailbox changes nothing");
       psqlAs(ALICE, `delete from discovery.outreach_templates where workspace_id = '${bobWorkspace}'`);
       assertEqual(psql(`select count(*) from discovery.outreach_templates where workspace_id = '${bobWorkspace}'`), "2", "Alice's delete of Bob's templates removes nothing");
 
@@ -231,15 +236,15 @@ async function main() {
       assertEqual(claim(e3, aliceStep1), "-|deferred|daily_limit|false", "a failed send still counts toward the day: it may have gone");
 
       console.log("Verifying nothing is claimed for a paused campaign, an unverified mailbox or an inactive enrollment...");
-      psql(`update discovery.sender_mailboxes set daily_limit = 50 where workspace_id = '${aliceWorkspace}'`);
+      psql(`update discovery.sender_mailboxes set daily_limit = 50 where business_id = '${aliceBusiness}'`);
       psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'paused', pause_reason = 'Paused by a person' where id = '${aliceCampaign}'`);
       assertEqual(claim(e3, aliceStep1), "-|deferred|campaign_not_active|false", "paused: nothing is claimed");
       psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'active' where id = '${aliceCampaign}'`);
       assertEqual(psql(`select coalesce(pause_reason, 'none') from discovery.outreach_campaigns where id = '${aliceCampaign}'`), "none", "resuming clears the pause reason");
-      psqlAs(ALICE, `update discovery.sender_mailboxes set smtp_host = 'smtp2.example.com' where workspace_id = '${aliceWorkspace}'`);
-      assertEqual(psql(`select status from discovery.sender_mailboxes where workspace_id = '${aliceWorkspace}'`), "unverified", "changing the mail server makes the mailbox unverified");
+      psqlAs(ALICE, `update discovery.sender_mailboxes set smtp_host = 'smtp2.example.com' where business_id = '${aliceBusiness}'`);
+      assertEqual(psql(`select status from discovery.sender_mailboxes where business_id = '${aliceBusiness}'`), "unverified", "changing the mail server makes the mailbox unverified");
       assertEqual(claim(e3, aliceStep1), "-|deferred|mailbox_not_verified|false", "unverified mailbox: nothing is claimed");
-      psql(`update discovery.sender_mailboxes set status = 'verified' where workspace_id = '${aliceWorkspace}'`);
+      psql(`update discovery.sender_mailboxes set status = 'verified' where business_id = '${aliceBusiness}'`);
       psqlAs(ALICE, `update discovery.outreach_enrollments set status = 'stopped', stop_reason = 'Replied' where id = '${e3}'`);
       assertEqual(claim(e3, aliceStep1), "-|deferred|enrollment_not_active|false", "a stopped enrollment: nothing is claimed");
       psqlAs(ALICE, `update discovery.outreach_enrollments set status = 'active', stop_reason = null where id = '${e3}'`);
@@ -253,9 +258,9 @@ async function main() {
       assertEqual(claim(e1, aliceStep2), "-|deferred|campaign_daily_limit|false", "the campaign's own limit of 2 defers its third send of the day, though the mailbox allows 50");
       assertEqual(psql(`select count(*) from discovery.outreach_sends where enrollment_id = '${e1}' and step_id = '${aliceStep2}'`), "0", "and writes nothing, so the step stays due");
       psql(`update discovery.outreach_campaigns set daily_limit = 4 where id = '${aliceCampaign}'`);
-      psql(`update discovery.sender_mailboxes set daily_limit = 2 where workspace_id = '${aliceWorkspace}'`);
+      psql(`update discovery.sender_mailboxes set daily_limit = 2 where business_id = '${aliceBusiness}'`);
       assertEqual(claim(e1, aliceStep2), "-|deferred|daily_limit|false", "the mailbox's limit still holds when the campaign's is higher");
-      psql(`update discovery.sender_mailboxes set daily_limit = 50 where workspace_id = '${aliceWorkspace}'`);
+      psql(`update discovery.sender_mailboxes set daily_limit = 50 where business_id = '${aliceBusiness}'`);
       psql(`update discovery.outreach_campaigns set daily_limit = null where id = '${aliceCampaign}'`);
       psql(`update discovery.outreach_enrollments set next_step_position = 1 where id = '${e1}'`);
 
@@ -317,6 +322,63 @@ async function main() {
       psql(inbound(aliceWorkspace, prospectOf, "null"));
       psql(`insert into discovery.messages (workspace_id, prospect_id, channel, content, status, provider_message_id) values ('${aliceWorkspace}', '${prospectOf}', 'email', 'Out', 'sent', 'same-id'), ('${aliceWorkspace}', '${prospectOf}', 'email', 'Out', 'sent', 'same-id')`);
       assertEqual(psql(`select count(*) from discovery.messages where workspace_id = '${aliceWorkspace}' and direction = 'inbound'`), "3", "inbound rows without a key, and outbound rows, are not constrained");
+
+      console.log("Verifying one mailbox serves every offering of its business and nobody else (20261224130000)...");
+      psql(`update discovery.sender_mailboxes set status = 'verified', daily_limit = 50`);
+      psql(`insert into discovery.products (business_id, name) values ('${aliceBusiness}', 'Second offering')`);
+      const second = psql(`select w.id from discovery.workspaces w join discovery.products p on p.id = w.product_id where p.name = 'Second offering'`);
+      psql(`
+        insert into discovery.outreach_campaigns (id, workspace_id, name) values ('99999999-0000-0000-0000-0000000000c2', '${second}', 'Second campaign');
+        insert into discovery.outreach_campaign_steps (campaign_id, workspace_id, position, delay_days, purpose) values ('99999999-0000-0000-0000-0000000000c2', '${second}', 1, 0, 'intro');
+        insert into discovery.prospects (id, workspace_id, company_name) values ('99999999-0000-0000-0000-0000000000b2', '${second}', 'Second prospect');
+        insert into discovery.contacts (id, workspace_id, prospect_id, email) values ('99999999-0000-0000-0000-0000000000a2', '${second}', '99999999-0000-0000-0000-0000000000b2', 'second@prospect.example');
+        insert into discovery.outreach_enrollments (id, campaign_id, workspace_id, prospect_id, contact_id, next_due_at) values ('99999999-0000-0000-0000-0000000000e2', '99999999-0000-0000-0000-0000000000c2', '${second}', '99999999-0000-0000-0000-0000000000b2', '99999999-0000-0000-0000-0000000000a2', now());
+      `);
+      const confirmSecond = () => psqlAs(ALICE, `update discovery.outreach_campaigns set preview_confirmed_at = now() where name = 'Second campaign'`);
+      const secondConfirmed = () => psql(`select preview_confirmed_at is not null from discovery.outreach_campaigns where name = 'Second campaign'`);
+      confirmSecond();
+      psql(`update discovery.sender_mailboxes set from_name = 'Someone new' where business_id = '${bobBusiness}'`);
+      assertEqual(secondConfirmed(), "t", "another business's mailbox change leaves this preview confirmed");
+      psql(`update discovery.sender_mailboxes set from_name = 'Someone new' where business_id = '${aliceBusiness}'`);
+      assertEqual(secondConfirmed(), "f", "a new From name clears the previews of every offering of the business");
+      confirmSecond();
+      psql(`update discovery.sender_mailboxes set status = 'failed' where business_id = '${aliceBusiness}'`);
+      assertThrows(() => psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'active' where name = 'Second campaign'`), "another business's verified mailbox does not let a campaign start");
+      psql(`update discovery.sender_mailboxes set status = 'verified' where business_id = '${aliceBusiness}'`);
+      psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'active' where name = 'Second campaign'`);
+      const secondStep = stepOf("99999999-0000-0000-0000-0000000000c2", 1);
+      const used = psql(`select count(*) from discovery.outreach_sends where workspace_id = '${aliceWorkspace}' and status <> 'skipped' and local_day = (now() at time zone (select timezone from discovery.outreach_campaigns where name = 'Second campaign'))::date`);
+      psql(`update discovery.sender_mailboxes set daily_limit = ${used} where business_id = '${aliceBusiness}'`);
+      assertEqual(claim("99999999-0000-0000-0000-0000000000e2", secondStep), "-|deferred|daily_limit|false", "the first offering's sends use up the day's limit for the second");
+      psql(`update discovery.sender_mailboxes set daily_limit = 50 where business_id = '${aliceBusiness}'`);
+      assertEqual(claim("99999999-0000-0000-0000-0000000000e2", secondStep).split("|").slice(1).join("|"), "requested|-|true", "within the limit the second offering sends with no mailbox of its own");
+
+      console.log("Verifying a mailbox cannot reach another business, and outlives its first offering...");
+      assertThrows(() => psqlAs(ALICE, `update discovery.sender_mailboxes set business_id = '${bobBusiness}' where business_id = '${aliceBusiness}'`), "a mailbox cannot be moved to another business");
+      const mailboxId = psql(`select id from discovery.sender_mailboxes where business_id = '${aliceBusiness}'`);
+      const bobMailbox = psql(`select id from discovery.sender_mailboxes where business_id = '${bobBusiness}'`);
+      psql(`insert into discovery.sender_mailbox_reads (workspace_id, mailbox_id, last_seen_uid, last_seen_uid_validity) values ('${aliceWorkspace}', '${mailboxId}', 5, 1), ('${second}', '${mailboxId}', 9, 1), ('${bobWorkspace}', '${bobMailbox}', 7, 1)`);
+      assertEqual(psqlAs(ALICE, `select count(*) from discovery.sender_mailbox_reads`), "2", "Alice reads only her offerings' reading positions");
+      assertThrows(() => psqlAs(ALICE, `update discovery.sender_mailbox_reads set last_seen_uid = 1`), "a member cannot move a reading position");
+      psql(`update core.licenses set status = 'expired' where business_id = '${aliceBusiness}' and module_key = 'discovery'`);
+      assertEqual(psqlAs(ALICE, `select count(*) from discovery.sender_mailbox_reads`), "0", "expired licence: no reading position is visible");
+      psql(`update core.licenses set status = 'active' where business_id = '${aliceBusiness}' and module_key = 'discovery'`);
+      psqlAs(ALICE, `update discovery.sender_mailboxes set imap_host = 'imap2.example.com', imap_port = 993 where business_id = '${aliceBusiness}'`);
+      assertEqual(psql(`select string_agg(last_seen_uid::text, ',') from discovery.sender_mailbox_reads`), "7", "another inbox is read from the start by every offering of that business only");
+      psql(`delete from discovery.sender_mailboxes where business_id = '${bobBusiness}'`);
+      assertThrows(
+        () => psqlAs(ALICE, `insert into discovery.sender_mailboxes (business_id, from_name, from_email, smtp_host, smtp_port, username, secret_encrypted) values ('${bobBusiness}', 'x', 'x@example.com', 'smtp.example.com', 587, 'x', 'c')`),
+        "Alice cannot connect a mailbox for Bob's business",
+      );
+      assertThrows(
+        () => psqlAs(ALICE, `insert into discovery.sender_mailboxes (business_id, workspace_id, from_name, from_email, smtp_host, smtp_port, username, secret_encrypted) values ('${aliceBusiness}', '${bobWorkspace}', 'x', 'x@example.com', 'smtp.example.com', 587, 'x', 'c')`),
+        "nor by naming his offering",
+      );
+      // As the code before 20261224130000 writes it: by offering, with no business given.
+      psqlAs(BOB, `insert into discovery.sender_mailboxes (workspace_id, from_name, from_email, smtp_host, smtp_port, username, secret_encrypted) values ('${bobWorkspace}', 'Bob', 'bob@example.com', 'smtp.example.com', 587, 'bob', 'c')`);
+      assertEqual(psql(`select count(*) from discovery.sender_mailboxes where business_id = '${bobBusiness}'`), "1", "a mailbox saved for an offering is its business's");
+      psqlAs(BOB, `delete from discovery.products where business_id = '${bobBusiness}'`);
+      assertEqual(psql(`select count(*) from discovery.sender_mailboxes where business_id = '${bobBusiness}' and workspace_id is null`), "1", "deleting that offering keeps the business's mailbox");
 
       console.log("\nAll outreach-campaign checks passed.");
     },

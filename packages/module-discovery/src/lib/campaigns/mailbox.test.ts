@@ -31,7 +31,7 @@ vi.mock("../../db/server", () => ({ createClient: h.createClient }));
 vi.mock("../../db/admin", () => ({ createAdminClient: h.createAdminClient }));
 vi.mock("../tenancy/queries", () => ({ getBusinessIdForWorkspace: h.getBusinessIdForWorkspace, getBusiness: vi.fn(async () => ({ id: "b1", name: "Acme Software" })) }));
 
-const { getSenderMailbox, loadMailboxForSending, saveSenderMailbox, sendMailboxTest } = await import("./mailbox");
+const { getBusinessMailbox, getSenderMailbox, loadBusinessMailboxForSending, loadMailboxForSending, saveSenderMailbox, sendMailboxTest } = await import("./mailbox");
 
 const WORKSPACE = "w1";
 const BUSINESS = "b1";
@@ -78,10 +78,10 @@ afterEach(() => {
 
 describe("saving a mailbox", () => {
   it("stores the settings with the password encrypted, and shows no password back", async () => {
-    const outcome = await saveSenderMailbox(WORKSPACE, input, { lookup: publicLookup });
+    const outcome = await saveSenderMailbox(BUSINESS, input, { lookup: publicLookup });
 
     expect(outcome).toEqual({ status: "saved" });
-    expect(stored()).toMatchObject({ workspace_id: WORKSPACE, from_email: "asha@acme.example", smtp_host: "smtp.acme.example", smtp_port: 587, daily_limit: 30, imap_host: null });
+    expect(stored()).toMatchObject({ business_id: BUSINESS, from_email: "asha@acme.example", smtp_host: "smtp.acme.example", smtp_port: 587, daily_limit: 30, imap_host: null });
     expect(stored().secret_encrypted).toEqual(expect.any(String));
     expect(String(stored().secret_encrypted)).not.toContain(PASSWORD);
     const view = await getSenderMailbox(WORKSPACE);
@@ -94,9 +94,9 @@ describe("saving a mailbox", () => {
 
   it("checks the licence and the permission before anything else", async () => {
     h.requirePermission.mockRejectedValueOnce(new Error("You don't have permission to do this (discovery.manage)."));
-    await expect(saveSenderMailbox(WORKSPACE, input, { lookup: publicLookup })).rejects.toThrow("discovery.manage");
+    await expect(saveSenderMailbox(BUSINESS, input, { lookup: publicLookup })).rejects.toThrow("discovery.manage");
     h.requireModule.mockRejectedValueOnce(new Error("Discovery is not licensed."));
-    await expect(saveSenderMailbox(WORKSPACE, input, { lookup: publicLookup })).rejects.toThrow("not licensed");
+    await expect(saveSenderMailbox(BUSINESS, input, { lookup: publicLookup })).rejects.toThrow("not licensed");
     expect(db.rows("sender_mailboxes")).toHaveLength(0);
     expect(publicLookup).not.toHaveBeenCalled();
     expect(h.requirePermission).toHaveBeenCalledWith(BUSINESS, "discovery.manage");
@@ -109,7 +109,7 @@ describe("saving a mailbox", () => {
     ["a host written as a URL", { smtpHost: "http://smtp.acme.example" }, [], "host name"],
     ["a reply server on a private network", { imapHost: "imap.acme.example" }, [{ address: "192.168.1.9", family: 4 }], "private network"],
   ])("refuses %s and stores nothing", async (_label, change, addresses, words) => {
-    const outcome = await saveSenderMailbox(WORKSPACE, { ...input, ...change }, { lookup: async () => addresses });
+    const outcome = await saveSenderMailbox(BUSINESS, { ...input, ...change }, { lookup: async () => addresses });
     expect(outcome.status).toBe("invalid");
     expect(outcome.status === "invalid" && outcome.message).toContain(words);
     expect(db.rows("sender_mailboxes")).toHaveLength(0);
@@ -126,7 +126,7 @@ describe("saving a mailbox", () => {
       ["Zoho", ["mx.zoho.com"], "smtp.zoho.com", 465, "imap.zoho.com"],
       ["Zoho India", ["mx.zoho.in"], "smtp.zoho.in", 465, "imap.zoho.in"],
     ])("fills the servers from the fixed table for %s", async (_label, exchanges, smtpHost, smtpPort, imapHost) => {
-      const outcome = await saveSenderMailbox(WORKSPACE, only, { lookup: publicLookup, resolveMx: mx(...exchanges) });
+      const outcome = await saveSenderMailbox(BUSINESS, only, { lookup: publicLookup, resolveMx: mx(...exchanges) });
 
       expect(outcome.status).toBe("saved");
       expect(stored()).toMatchObject({
@@ -144,12 +144,12 @@ describe("saving a mailbox", () => {
     });
 
     it("passes on the provider's sign-in hint for a Google mailbox only", async () => {
-      expect(await saveSenderMailbox(WORKSPACE, only, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") })).toEqual({
+      expect(await saveSenderMailbox(BUSINESS, only, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") })).toEqual({
         status: "saved",
         signInHint: "Google mailboxes need an app password here, not your usual password.",
       });
       setup();
-      expect(await saveSenderMailbox(WORKSPACE, only, { lookup: publicLookup, resolveMx: mx("mailstore1.secureserver.net") })).toEqual({ status: "saved" });
+      expect(await saveSenderMailbox(BUSINESS, only, { lookup: publicLookup, resolveMx: mx("mailstore1.secureserver.net") })).toEqual({ status: "saved" });
     });
 
     it.each([
@@ -157,13 +157,13 @@ describe("saving a mailbox", () => {
       ["the domain has no MX records", mx()],
       ["the lookup fails", async () => { throw new Error("ESERVFAIL"); }],
     ])("asks for the servers, and stores nothing, when %s", async (_label, resolveMx) => {
-      const outcome = await saveSenderMailbox(WORKSPACE, only, { lookup: publicLookup, resolveMx });
+      const outcome = await saveSenderMailbox(BUSINESS, only, { lookup: publicLookup, resolveMx });
       expect(outcome).toEqual({ status: "invalid", message: "We couldn't work out the mail servers from that address. Open Server settings and enter them." });
       expect(db.rows("sender_mailboxes")).toHaveLength(0);
     });
 
     it("still puts the suggested host through the address guard", async () => {
-      const outcome = await saveSenderMailbox(WORKSPACE, only, { lookup: async () => [{ address: "10.0.0.5", family: 4 }], resolveMx: mx("mailstore1.secureserver.net") });
+      const outcome = await saveSenderMailbox(BUSINESS, only, { lookup: async () => [{ address: "10.0.0.5", family: 4 }], resolveMx: mx("mailstore1.secureserver.net") });
       expect(outcome).toMatchObject({ status: "invalid" });
       expect(outcome.status === "invalid" && outcome.message).toContain("private network");
       expect(db.rows("sender_mailboxes")).toHaveLength(0);
@@ -171,34 +171,34 @@ describe("saving a mailbox", () => {
 
     it("uses servers a person typed as typed, without looking anything up", async () => {
       const resolveMx = vi.fn(mx("mailstore1.secureserver.net"));
-      await saveSenderMailbox(WORKSPACE, { ...only, smtpHost: "mail.acme.example", smtpPort: 587 }, { lookup: publicLookup, resolveMx });
+      await saveSenderMailbox(BUSINESS, { ...only, smtpHost: "mail.acme.example", smtpPort: 587 }, { lookup: publicLookup, resolveMx });
       expect(resolveMx).not.toHaveBeenCalled();
       expect(stored()).toMatchObject({ smtp_host: "mail.acme.example", smtp_port: 587, imap_host: null });
     });
 
     it("keeps the saved servers when the same address reconnects with the settings folded away", async () => {
-      await saveSenderMailbox(WORKSPACE, { ...only, fromName: "Asha", smtpHost: "mail.acme.example", smtpPort: 587, imapHost: "imap.acme.example", dailyLimit: 50 }, { lookup: publicLookup });
+      await saveSenderMailbox(BUSINESS, { ...only, fromName: "Asha", smtpHost: "mail.acme.example", smtpPort: 587, imapHost: "imap.acme.example", dailyLimit: 50 }, { lookup: publicLookup });
       const resolveMx = vi.fn(mx("mailstore1.secureserver.net"));
 
-      expect(await saveSenderMailbox(WORKSPACE, { fromEmail: "asha@acme.example", password: "new-password" }, { lookup: publicLookup, resolveMx })).toEqual({ status: "saved" });
+      expect(await saveSenderMailbox(BUSINESS, { fromEmail: "asha@acme.example", password: "new-password" }, { lookup: publicLookup, resolveMx })).toEqual({ status: "saved" });
 
       expect(resolveMx).not.toHaveBeenCalled();
       expect(stored()).toMatchObject({ from_name: "Asha", smtp_host: "mail.acme.example", smtp_port: 587, imap_host: "imap.acme.example", daily_limit: 50 });
     });
 
     it("starts again from the new address's own domain when the address changes", async () => {
-      await saveSenderMailbox(WORKSPACE, { ...only, smtpHost: "mail.acme.example", smtpPort: 587 }, { lookup: publicLookup });
-      await saveSenderMailbox(WORKSPACE, { fromEmail: "asha@other.example", password: PASSWORD }, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") });
+      await saveSenderMailbox(BUSINESS, { ...only, smtpHost: "mail.acme.example", smtpPort: 587 }, { lookup: publicLookup });
+      await saveSenderMailbox(BUSINESS, { fromEmail: "asha@other.example", password: PASSWORD }, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") });
       expect(stored()).toMatchObject({ from_email: "asha@other.example", username: "asha@other.example", smtp_host: "smtp.gmail.com", imap_host: "imap.gmail.com" });
     });
   });
 
   it("needs a password the first time, and keeps the stored one when an edit leaves it blank", async () => {
-    expect(await saveSenderMailbox(WORKSPACE, { ...input, password: "" }, { lookup: publicLookup })).toMatchObject({ status: "invalid" });
-    await saveSenderMailbox(WORKSPACE, input, { lookup: publicLookup });
+    expect(await saveSenderMailbox(BUSINESS, { ...input, password: "" }, { lookup: publicLookup })).toMatchObject({ status: "invalid" });
+    await saveSenderMailbox(BUSINESS, input, { lookup: publicLookup });
     const secret = stored().secret_encrypted;
 
-    expect(await saveSenderMailbox(WORKSPACE, { ...input, password: "", dailyLimit: 50, imapHost: "imap.acme.example" }, { lookup: publicLookup })).toEqual({ status: "saved" });
+    expect(await saveSenderMailbox(BUSINESS, { ...input, password: "", dailyLimit: 50, imapHost: "imap.acme.example" }, { lookup: publicLookup })).toEqual({ status: "saved" });
 
     expect(db.rows("sender_mailboxes")).toHaveLength(1);
     expect(stored()).toMatchObject({ daily_limit: 50, imap_host: "imap.acme.example", imap_port: 993 });
@@ -206,7 +206,7 @@ describe("saving a mailbox", () => {
   });
 
   it("holds the daily limit to 200", async () => {
-    const outcome = await saveSenderMailbox(WORKSPACE, { ...input, dailyLimit: 201 }, { lookup: publicLookup });
+    const outcome = await saveSenderMailbox(BUSINESS, { ...input, dailyLimit: 201 }, { lookup: publicLookup });
     expect(outcome).toMatchObject({ status: "invalid" });
     expect(outcome.status === "invalid" && outcome.message).toContain("200");
   });
@@ -214,7 +214,7 @@ describe("saving a mailbox", () => {
 
 describe("Send a test to me", () => {
   beforeEach(async () => {
-    await saveSenderMailbox(WORKSPACE, input, { lookup: publicLookup });
+    await saveSenderMailbox(BUSINESS, input, { lookup: publicLookup });
     Object.assign(stored(), { status: "unverified", verified_at: null, last_error: null });
     h.writeAuditLog.mockClear();
   });
@@ -222,7 +222,7 @@ describe("Send a test to me", () => {
   it("sends to the acting user's own address and verifies the mailbox when the server accepts it", async () => {
     const { send, factory } = transport(async () => ({ messageId: "<t@acme.example>", accepted: [USER_EMAIL] }));
 
-    const outcome = await sendMailboxTest(WORKSPACE, { lookup: publicLookup, createTransport: factory });
+    const outcome = await sendMailboxTest(BUSINESS, { lookup: publicLookup, createTransport: factory });
 
     expect(outcome).toEqual({ status: "verified", sentTo: USER_EMAIL });
     expect(send.mock.calls[0]![0]).toMatchObject({ to: USER_EMAIL, from: { address: "asha@acme.example" } });
@@ -244,7 +244,7 @@ describe("Send a test to me", () => {
       throw error;
     });
 
-    const outcome = await sendMailboxTest(WORKSPACE, { lookup: publicLookup, createTransport: factory });
+    const outcome = await sendMailboxTest(BUSINESS, { lookup: publicLookup, createTransport: factory });
 
     expect(outcome.status).toBe("failed");
     expect(outcome.status === "failed" && outcome.message).toContain(words);
@@ -257,20 +257,48 @@ describe("Send a test to me", () => {
   it("is refused without the permission, before the password is read", async () => {
     h.requirePermission.mockRejectedValueOnce(new Error("You don't have permission to do this (discovery.manage)."));
     const { factory } = transport(async () => ({ messageId: "<t@x>" }));
-    await expect(sendMailboxTest(WORKSPACE, { lookup: publicLookup, createTransport: factory })).rejects.toThrow("discovery.manage");
+    await expect(sendMailboxTest(BUSINESS, { lookup: publicLookup, createTransport: factory })).rejects.toThrow("discovery.manage");
     expect(factory).not.toHaveBeenCalled();
     expect(h.createAdminClient).not.toHaveBeenCalled();
   });
 
   it("says so when no mailbox was saved", async () => {
     setup();
-    expect(await sendMailboxTest(WORKSPACE, { lookup: publicLookup })).toEqual({ status: "failed", message: "Save the mailbox's details first." });
+    expect(await sendMailboxTest(BUSINESS, { lookup: publicLookup })).toEqual({ status: "failed", message: "Save the mailbox's details first." });
+  });
+});
+
+// DISC-CAMP-P0-02.5: connected once in settings, used by every offering.
+describe("one mailbox for the whole business", () => {
+  const OTHER_BUSINESS = "b2";
+  beforeEach(() => {
+    h.getBusinessIdForWorkspace.mockImplementation(async (workspaceId: string) => ({ w1: BUSINESS, w2: BUSINESS, x1: OTHER_BUSINESS })[workspaceId] ?? null);
+  });
+
+  it("is used by every offering, new ones included, without the password being entered again", async () => {
+    await saveSenderMailbox(BUSINESS, input, { lookup: publicLookup });
+    Object.assign(stored(), { status: "verified" });
+    for (const workspace of ["w1", "w2"]) {
+      expect(await getSenderMailbox(workspace)).toMatchObject({ fromEmail: "asha@acme.example", status: "verified" });
+      expect(await loadMailboxForSending(workspace)).toMatchObject({ connection: { password: PASSWORD } });
+    }
+    expect(await getBusinessMailbox(BUSINESS)).toEqual(await getSenderMailbox("w2"));
+    expect(db.rows("sender_mailboxes")).toHaveLength(1);
+  });
+
+  it("is never another business's", async () => {
+    await saveSenderMailbox(BUSINESS, input, { lookup: publicLookup });
+    Object.assign(stored(), { status: "verified" });
+    expect(await getSenderMailbox("x1")).toBeNull();
+    expect(await loadMailboxForSending("x1")).toBeNull();
+    expect(await loadBusinessMailboxForSending(OTHER_BUSINESS)).toBeNull();
+    expect(await getSenderMailbox("w-unknown")).toBeNull();
   });
 });
 
 describe("the mailbox the send path gets", () => {
   it("is only ever a verified one, with the password decrypted for the connection", async () => {
-    await saveSenderMailbox(WORKSPACE, input, { lookup: publicLookup });
+    await saveSenderMailbox(BUSINESS, input, { lookup: publicLookup });
     Object.assign(stored(), { status: "unverified" });
     expect(await loadMailboxForSending(WORKSPACE)).toBeNull();
     Object.assign(stored(), { status: "failed" });
@@ -286,7 +314,7 @@ describe("the mailbox the send path gets", () => {
   });
 
   it("is null, and logs nothing that names the password, when the stored password cannot be read", async () => {
-    setup([{ id: "m1", workspace_id: WORKSPACE, status: "verified", secret_encrypted: "not-a-ciphertext", smtp_host: "smtp.acme.example", smtp_port: 587 }]);
+    setup([{ id: "m1", business_id: BUSINESS, status: "verified", secret_encrypted: "not-a-ciphertext", smtp_host: "smtp.acme.example", smtp_port: 587 }]);
     expect(await loadMailboxForSending(WORKSPACE)).toBeNull();
     expect(exposed()).not.toContain("not-a-ciphertext");
     expect(await loadMailboxForSending("w-none")).toBeNull();

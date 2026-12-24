@@ -32,6 +32,7 @@ const h = vi.hoisted(() => ({
   getProduct: vi.fn(),
   getBusiness: vi.fn(),
   loadMailboxForSending: vi.fn(),
+  listWorkspaceIdsForBusiness: vi.fn(),
   getOpeningLine: vi.fn(),
 }));
 
@@ -42,6 +43,8 @@ vi.mock("@cofounderai/core/db/server", () => ({ createClient: vi.fn() }));
 vi.mock("@cofounderai/core/licensing/queries", () => ({ requireModule: vi.fn() }));
 vi.mock("@cofounderai/core/rbac/require-permission", () => ({ requirePermission: vi.fn() }));
 vi.mock("../tenancy/queries", () => ({
+  // Here every workspace is a business of its own, unless a test says otherwise.
+  listWorkspaceIdsForBusiness: h.listWorkspaceIdsForBusiness,
   getBusinessIdForWorkspace: h.getBusinessIdForWorkspace,
   getWorkspace: h.getWorkspace,
   getProduct: h.getProduct,
@@ -221,6 +224,7 @@ beforeEach(() => {
   optOutListDown = false;
   sendMail = vi.fn(async (message: Record<string, unknown>) => ({ messageId: `<${String(message.to)}@sent>`, accepted: [message.to], rejected: [] }));
   h.getBusinessIdForWorkspace.mockImplementation(async (workspaceId: string) => `business-of-${workspaceId}`);
+  h.listWorkspaceIdsForBusiness.mockImplementation(async (businessId: string) => [businessId.replace("business-of-", "")]);
   h.getWorkspace.mockImplementation(async (workspaceId: string) => ({ id: workspaceId, product_id: `product-of-${workspaceId}` }));
   h.getProduct.mockImplementation(async (productId: string) => ({ id: productId, name: "FieldDesk", business_id: "b", website: "https://fielddesk.example" }));
   h.getBusiness.mockResolvedValue({ id: "b", name: "Acme Software", website: null });
@@ -675,6 +679,18 @@ describe("automatic pauses", () => {
     expect(db.rows("sender_mailboxes")[0]).toMatchObject({ status: "failed" });
     expect(JSON.stringify([db.rows("outreach_campaigns"), db.rows("sender_mailboxes"), sends(), messages()])).not.toContain("secret-w1");
     expect(enrollments().filter((row) => row.status === "active")).toHaveLength(2);
+  });
+
+  // DISC-CAMP-P0-02.5: the mailbox is the business's, so none of its offerings can send.
+  it("pauses the business's other offerings too when their shared mailbox cannot sign in, and nobody else's", async () => {
+    seed(1);
+    const running = db.rows("outreach_campaigns")[0]!;
+    db.rows("outreach_campaigns").push({ ...running, id: "c2", workspace_id: W2 }, { ...running, id: "c3", workspace_id: "w3" });
+    h.listWorkspaceIdsForBusiness.mockResolvedValue([W1, W2]);
+    sendMail.mockRejectedValue(Object.assign(new Error("535"), { code: "EAUTH", responseCode: 535 }));
+
+    expect((await tick({ campaignId: "c1" })).paused).toEqual(["c1", "c2"]);
+    expect(db.rows("outreach_campaigns").map((row) => [row.id, row.status])).toEqual([["c1", "paused"], ["c2", "paused"], ["c3", "active"]]);
   });
 
   it("pauses a campaign whose bounces pass 8% after 20 sent emails, and not before", async () => {

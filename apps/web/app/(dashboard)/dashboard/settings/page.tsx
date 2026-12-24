@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2, KeyRound, Receipt, Users } from "lucide-react";
+import { Building2, KeyRound, Mail, Receipt, Users } from "lucide-react";
 import { getCurrentAccount, listBusinesses } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { listLicensesForBusiness } from "@cofounderai/core/licensing/queries";
 import { getHiddenFeaturesByBusiness } from "@cofounderai/core/entitlements/launch-features";
@@ -107,6 +107,15 @@ export default async function SettingsHubPage() {
                         API keys
                       </Link>
                     )}
+                    {modules.has("discovery") ? (
+                      <Link
+                        href={`/${businessSlug}/admin/mailbox`}
+                        className="flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground"
+                      >
+                        <Mail className="size-3" aria-hidden="true" />
+                        Mailbox
+                      </Link>
+                    ) : null}
                     {modules.has("gst") ? (
                       <Link
                         href={`/${businessSlug}/finance/profile`}

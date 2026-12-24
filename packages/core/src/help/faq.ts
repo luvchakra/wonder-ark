@@ -262,7 +262,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "What does activating a campaign do, and how do I stop it?",
     answer:
-      "On an offering's Prospects tab, the Companies list's Campaigns section sends a short sequence of emails to your prospects from a mailbox you connect under Sending from. First open Preview: it shows who would be enrolled, the schedule, and the actual email for a real prospect in each line of work, and Send me a test sends that email to your own mailbox. Press This looks right, and Activate appears. Activate enrols those prospects and then sends without you approving each email, at most the daily limit (the mailbox's 30 a day unless you change it, or fewer if you set one for the campaign under Schedule), within the days and hours under Schedule. Follow-ups to a prospect stop when it replies, its email bounces, it unsubscribes, or you mark it won or lost. Pause stops all sending at once and Resume starts it again. Campaigns send only email; a call, WhatsApp or LinkedIn step is yours to do from the Prospects tab.",
+      "On an offering's Prospects tab, the Companies list's Campaigns section sends a short sequence of emails to your prospects from your business's mailbox. First open Preview: it shows who would be enrolled, the schedule, and the actual email for a real prospect in each line of work, and Send me a test sends that email to your own mailbox. Press This looks right, and Activate appears. Activate enrols those prospects and then sends without you approving each email, at most the daily limit (the mailbox's 30 a day unless you change it, or fewer if you set one for the campaign under Schedule), within the days and hours under Schedule. Follow-ups to a prospect stop when it replies, its email bounces, it unsubscribes, or you mark it won or lost. Pause stops all sending at once and Resume starts it again. Campaigns send only email; a call, WhatsApp or LinkedIn step is yours to do from the Prospects tab.",
     guideSlug: "discovery",
     sectionId: "working-an-offering",
   },
@@ -284,9 +284,9 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Day to day",
-    question: "Why does a campaign say Needs setup: connect a mailbox?",
+    question: "How do I connect the mailbox my emails go out from?",
     answer:
-      "Campaign emails go out from your own mailbox, not from WonderArk's. Open Sending from on the campaign, enter the mailbox's email address and its password or app password, and click Connect. For a GoDaddy, Google, Microsoft 365 or Zoho mailbox the mail servers are filled in from the address (a Google mailbox needs an app password); for any other provider enter them under Server settings. Connect sends one test email to your own address, and the mailbox is verified when your mail server accepts it. If you change the server, the username, the password or the address, connect again.",
+      "Campaign emails go out from your own mailbox, not from WonderArk's. You connect it once for the business, and every offering and campaign uses it. Press Connect mailbox on a campaign, or open Admin in the account menu and press Mailbox under your business. Enter the mailbox's email address and its password or app password, and click Connect. For a GoDaddy, Google, Microsoft 365 or Zoho mailbox the mail servers are filled in from the address (a Google mailbox needs an app password); for any other provider enter them under Server settings. Connect sends one test email to your own address, and the mailbox is verified when your mail server accepts it. If you change the server, the username, the password or the address, connect again.",
     guideSlug: "discovery",
     sectionId: "working-an-offering",
   },
