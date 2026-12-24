@@ -32,16 +32,18 @@ const BUSINESS_WORDS = /\b(b2b|businesses|companies|enterprises?|smbs?|smes?|tea
 
 /**
  * DISC-CONS-P0-01.1: the answer to "Who buys this?" that the offering's own profile
- * suggests, from words it already holds (its category, target market and the website
- * onboarding's profile). Deterministic (CLAUDE.md principle 4): a plain word match, so
- * it only preselects an answer for the person to confirm and never saves anything.
+ * suggests. The reading of its website says who it is sold to (DISC-LAUNCH-P0-02.1); a
+ * profile from before it was asked falls back to a plain word match over its category,
+ * target market and description. Only a suggestion for the person to confirm or change.
  * Null when the profile says nothing either way.
  */
 export function suggestAudienceType(product: {
   category?: string | null;
   target_market?: string | null;
-  product_profile?: { category?: string | null; target_roles?: string[] | null; description?: string | null } | null;
+  product_profile?: { sold_to?: string | null; category?: string | null; target_roles?: string[] | null; description?: string | null } | null;
 }): AudienceType | null {
+  const read = product.product_profile?.sold_to;
+  if ((AUDIENCE_TYPES as readonly unknown[]).includes(read)) return read as AudienceType;
   const text = [
     product.category,
     product.target_market,

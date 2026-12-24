@@ -1,7 +1,7 @@
 import { UNTRUSTED_RULES, untrusted } from "../shared/untrusted";
 import type { StepChannel, StepPurpose, TaskChannel } from "../../lib/campaigns/types";
 
-export const WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION = "write_campaign_messages_v1";
+export const WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION = "write_campaign_messages_v2";
 
 /** The merge fields the model may use. `first_name` is left out on purpose: many
  * prospects are written to at a shared mailbox, and a message that needs a first name
@@ -69,6 +69,7 @@ ${UNTRUSTED_RULES}
 Rules for every email:
 - 50 to 120 words. Plain, specific and polite. No hype, no pressure, no invented facts.
 - Mention only what the offering profile below supports. Never invent customers, numbers, prices, awards or features.
+- The recipient is a stranger. Never say or suggest that you already work with them, or with other companies like them ("we work with {{company}} and other teams"). Say what the offering does instead.
 - Use these placeholders exactly as written where the detail belongs, and no others: ${fields}. They are filled in later for each recipient. Never write a placeholder in square brackets or any other form, and never write a recipient's name.
 - Do not include any link, web address, phone number or attachment. The email's footer adds the sender's details and the unsubscribe link.
 - A truthful subject line of at most 9 words that says what the email is about. No "Re:" or "Fwd:".

@@ -4,7 +4,7 @@ import { createClient } from "../../db/server";
 import {
   WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION,
   writeCampaignMessagesPrompt,
-} from "../../prompts/outreach/write_campaign_messages_v1";
+} from "../../prompts/outreach/write_campaign_messages_v2";
 import { hashInput } from "../ai/hash";
 import { resolveAiModel, toAiProviderError } from "../ai/router";
 import { recordAiRun } from "../ai/usage";
@@ -54,6 +54,11 @@ const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|in|org|net|io|co|app|ai|biz|
 const PHONE = /(\+?\d[\d\s().-]{8,}\d)/;
 const ADDRESS = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
+/** "We work with {{company}} and other teams", "our customers in Pune": a relationship nobody
+ * told us about. Seen in a live draft on 2026-12-24 (DISC-LAUNCH-P0-01.1). */
+const CLAIMED_CUSTOMERS =
+  /\b(?:we|i)(?:['’]ve| have)? (?:already |currently |also |often |regularly )?(?:work|worked|working|partner|partnered) (?:closely )?with\b|\bour (?:other |existing |current )?(?:clients|customers)\b/i;
+
 /** Why a written message cannot be stored, or null. Pure. A call, WhatsApp or LinkedIn
  * draft (DISC-CAMP-P0-06.1) has no subject: only its text is checked, by the same rules. */
 export function writtenMessageProblem(subject: string, body: string, generalOnly: boolean, channel: StepChannel = "email"): string | null {
@@ -70,6 +75,7 @@ export function writtenMessageProblem(subject: string, body: string, generalOnly
   if (ADDRESS.test(text)) return "contains an email address";
   if (PHONE.test(text)) return "contains a phone number";
   if (/\[[^\]]{1,40}\]/.test(text)) return "bracket placeholder";
+  if (CLAIMED_CUSTOMERS.test(text)) return "claims customers we can't confirm";
   return null;
 }
 

@@ -4,7 +4,7 @@ import { OFFERING_TYPE_VALUES } from "../offerings/types";
 /**
  * Structured product understanding output (blueprint §12, §17). Every field must be
  * traceable to the source material the model was given -- see
- * prompts/product/understand_product_v2.ts for the anti-hallucination instructions.
+ * prompts/product/understand_product_v3.ts for the anti-hallucination instructions.
  */
 export const ProductProfileSchema = z.object({
   description: z
@@ -15,6 +15,9 @@ export const ProductProfileSchema = z.object({
   category: z
     .string()
     .describe("What kind of product this is, e.g. 'B2B SaaS - invoice reconciliation'"),
+  sold_to: z
+    .enum(["business", "consumer", "both"])
+    .describe("Who signs up and pays: companies, individuals for themselves, or each of them"),
   problem: z.string().describe("The problem this product solves, per the sources"),
   solution: z.string().describe("How the product solves it"),
   features: z.array(z.string()),
@@ -36,7 +39,8 @@ export const ProductProfileSchema = z.object({
     ),
 });
 
-export type ProductProfile = z.infer<typeof ProductProfileSchema>;
+/** `sold_to` is absent from profiles written before understand_product_v3. */
+export type ProductProfile = Omit<z.infer<typeof ProductProfileSchema>, "sold_to"> & { sold_to?: "business" | "consumer" | "both" };
 
 /**
  * Structured business understanding output -- the business-level equivalent of
