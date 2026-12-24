@@ -488,7 +488,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-14.1` | Platform Keys | ✅ Done | `apps/web/.env.example` +18 |
 | `PLATFORM-P1-14.2` | Import from deployment | ✅ Done | `apps/web/app/platform/(protected)/keys/actions.ts` +4 |
 | `PLATFORM-P1-14.3` | Minimum Deployment Variables | ✅ Done | `packages/core/src/billing/razorpay.test.ts` +1 |
-| `PLATFORM-P1-15.1` | Live Database Matches the Code | ✅ Done | `apps/web/e2e/multi-user/background-work.spec.ts` +7 |
+| `PLATFORM-P1-15.1` | Live Database Matches the Code | ✅ Done | `apps/web/e2e/multi-user/background-work.spec.ts` +8 |
 | `PLATFORM-P1-16.1` | Launch Lean | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/crm/dashboard/page.tsx` +30 |
 
 ## Discovery — offering-centric upgrade
