@@ -90,6 +90,17 @@ async function main() {
       assertEqual(postAs(ALICE, alice, "2026-03-10", "document:inv-march").length, 36, "a date before any period exists posts: nothing to lock against");
 
       // ---------------------------------------------------------------------------------
+      console.log("2b. A closed period lets an entry be marked reversed, and nothing else (EVENTS-01)...");
+      psql(`update gst.accounting_periods set status = 'locked' where business_id = '${alice}' and start_date = '2026-05-01'`);
+      const change = (set) => () => psql(`update gst.journal_entries set ${set} where id = '${may}'`);
+      assertThrows(change("memo = 'changed'"), "editing an entry in a locked period refused");
+      assertThrows(change("status = 'reversed', memo = 'changed'"), "marking it reversed while changing something else refused");
+      change("status = 'reversed'")();
+      assertEqual(psql(`select status from gst.journal_entries where id = '${may}'`), "reversed", "marking it reversed goes through");
+      assertThrows(change("status = 'posted'"), "turning it back to posted refused");
+      psql(`update gst.accounting_periods set status = 'open' where business_id = '${alice}' and start_date = '2026-05-01'`);
+
+      // ---------------------------------------------------------------------------------
       console.log("3. Duplicate backfill: the idempotency key refuses a second posting of the same document...");
       assertThrows(() => postAs(ALICE, alice, "2026-05-15", "document:inv-may"), "second posting with the same key refused");
       assertEqual(asAlice(`select count(*) from gst.journal_entries where idempotency_key = 'document:inv-may'`), "1", "exactly one entry");

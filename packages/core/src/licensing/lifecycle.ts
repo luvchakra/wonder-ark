@@ -1,3 +1,4 @@
+import { drainSoon } from "../events/drain-soon";
 import { createAdminClient } from "../db/admin";
 import { replayParkedEvents } from "../events/drain";
 import { getLifecyclePolicy } from "../billing/lifecycle-policy";
@@ -54,6 +55,7 @@ async function recordLicenseEvent(
     payload: { module_key: moduleKey, license_id: licenseId },
   });
   if (eventError) throw eventError;
+  drainSoon(businessId);
 }
 
 /**

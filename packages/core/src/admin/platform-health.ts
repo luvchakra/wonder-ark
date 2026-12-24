@@ -2,6 +2,7 @@ import { createAdminClient } from "../db/admin";
 import { platformSender } from "../email/platform-mailer";
 import { requireSuperadmin } from "../rbac/platform-admin";
 import { platformKey } from "./platform-key-store";
+import { checkSchema, type SchemaCheck } from "./platform-schema-check";
 
 /**
  * PLATFORM-P1-07.1 (System Health), PLATFORM-P1-07.2 (Error Rate), PLATFORM-P1-07.3 (Queue
@@ -61,6 +62,8 @@ export type QueueRow = {
 export type HealthSnapshot = {
   checkedAt: string;
   database: { ok: boolean; latencyMs: number | null; error: string | null };
+  /** PLATFORM-P1-15.1: whether the live database matches the code. */
+  schema: SchemaCheck;
   ai: {
     enabledProviders: number;
     configuredProviders: number;
@@ -244,7 +247,7 @@ export async function collectHealthSnapshot(): Promise<HealthSnapshot> {
     return emptySnapshot(database);
   }
 
-  const [providers, keys, ai24, ai7, emailFailed24, emailFailed7, connections, wa24, wa7, buckets, queues, integrations, wh24, wh7, billingProviders, api24, api7, inv24, inv7] =
+  const [providers, keys, ai24, ai7, emailFailed24, emailFailed7, connections, wa24, wa7, buckets, queues, integrations, wh24, wh7, billingProviders, api24, api7, inv24, inv7, schema] =
     await Promise.all([
       platform.from("ai_providers").select("provider, enabled"),
       // Which providers have a stored key -- the provider name only, never the key.
@@ -266,6 +269,7 @@ export async function collectHealthSnapshot(): Promise<HealthSnapshot> {
       rateLimited(core, 7 * DAY),
       invoiceNowWindow(gst, DAY),
       invoiceNowWindow(gst, 7 * DAY),
+      checkSchema(platform),
     ]);
 
   for (const result of [providers, keys, connections, integrations, billingProviders]) {
@@ -293,6 +297,7 @@ export async function collectHealthSnapshot(): Promise<HealthSnapshot> {
   return {
     checkedAt: new Date().toISOString(),
     database,
+    schema,
     ai: {
       enabledProviders: enabled.length,
       configuredProviders: enabled.filter((p) => keyed.has(p.provider)).length,
@@ -337,6 +342,7 @@ function emptySnapshot(database: HealthSnapshot["database"]): HealthSnapshot {
   return {
     checkedAt: new Date().toISOString(),
     database,
+    schema: { problems: [], error: "Not checked: the database is unreachable." },
     ai: { enabledProviders: 0, configuredProviders: 0, platformKeyEnv: false, last24h: none, last7d: none },
     email: { sendConfigured: false, failed24h: 0, failed7d: 0 },
     whatsapp: { webhookConfigured: false, connections: {}, errors24h: 0, errors7d: 0 },
@@ -373,7 +379,18 @@ export function deriveComponents(s: HealthSnapshot): HealthComponent[] {
   const now = Date.parse(s.checkedAt);
   const components: HealthComponent[] = [];
 
-  components.push({ key: "database", label: "Database", status: "ok", detail: `Responded in ${s.database.latencyMs} ms` });
+  const { problems, error: schemaError } = s.schema;
+  components.push({
+    key: "database",
+    label: "Database",
+    status: problems.length > 0 ? "degraded" : schemaError ? "unavailable" : "ok",
+    detail:
+      problems.length > 0
+        ? `Doesn't match the code: ${listProblems(problems)}`
+        : schemaError
+          ? `Responded in ${s.database.latencyMs} ms. Couldn't compare it with the code: ${schemaError}`
+          : `Responded in ${s.database.latencyMs} ms. Matches the code.`,
+  });
 
   const aiReady = s.ai.configuredProviders > 0 || s.ai.platformKeyEnv;
   components.push({
@@ -441,6 +458,12 @@ export function deriveComponents(s: HealthSnapshot): HealthComponent[] {
   return components;
 }
 
+/** The first few differences by name, and how many more there are. */
+function listProblems(problems: string[]): string {
+  const shown = problems.slice(0, 3).join("; ");
+  return problems.length > 3 ? `${shown}; and ${problems.length - 3} more` : shown;
+}
+
 export type OpsAlert = { key: string; severity: "warning" | "critical"; message: string; details: Record<string, unknown> };
 
 /** PLATFORM-P1-07.4: the alerts firing for this snapshot. Recorded and emailed by
@@ -452,6 +475,22 @@ export function evaluateAlerts(s: HealthSnapshot): OpsAlert[] {
   const now = Date.parse(s.checkedAt);
   const alerts: OpsAlert[] = [];
   const queue = (key: QueueRow["key"]) => s.queues.find((q) => q.key === key);
+
+  if (s.schema.problems.length > 0) {
+    alerts.push({
+      key: "database.schema_mismatch",
+      severity: "critical",
+      message: `The live database doesn't match the code: ${listProblems(s.schema.problems)}. A migration may not have been applied.`,
+      details: { count: s.schema.problems.length, problems: s.schema.problems.slice(0, 50) },
+    });
+  } else if (s.schema.error) {
+    alerts.push({
+      key: "database.schema_check_failed",
+      severity: "warning",
+      message: "Couldn't check whether the live database matches the code.",
+      details: { error: s.schema.error },
+    });
+  }
 
   const events = queue("domain_events");
   const overdue = overdueHours(events?.oldestWaitingAt ?? null, now);

@@ -1,3 +1,4 @@
+import { drainSoon } from "../events/drain-soon";
 import { createAdminClient } from "../db/admin";
 import { logBilling } from "./observability";
 
@@ -37,4 +38,5 @@ export async function publishBillingNotification(
   const { error } = await core.from("domain_events").insert({ business_id: businessId, type, payload });
   // A notification is never worth failing the billing change it describes.
   if (error) logBilling("billing.notification", { business_id: businessId, operation: type, status: "failed", error_code: error.code ?? "unknown" });
+  else drainSoon(businessId);
 }

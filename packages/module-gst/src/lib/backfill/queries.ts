@@ -68,6 +68,7 @@ async function listUnpostedPaymentAllocations(businessId: string, limit: number)
     .from("journal_entries")
     .select("source_entity_id")
     .eq("business_id", businessId)
+    .neq("status", "draft")
     .in(
       "source_entity_id",
       candidates.map((c) => c.id),

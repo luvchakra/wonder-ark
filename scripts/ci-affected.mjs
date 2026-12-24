@@ -92,6 +92,8 @@ export function selectAffected(changedFiles, dbScripts = allDbTestScripts(), { e
       }
       // Every migration can add a view; this one checks they are all security_invoker.
       for (const script of dbScripts) if (script.startsWith("test-views-")) db.add(script);
+      // ... and every migration changes what the live database is compared with.
+      if (dbScripts.includes("test-platform-schema-manifest.mjs")) db.add("test-platform-schema-manifest.mjs");
       continue;
     }
     const script = file.match(/^scripts\/(test-[^/]+\.mjs)$/);

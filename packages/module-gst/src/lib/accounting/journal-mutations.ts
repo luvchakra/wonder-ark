@@ -69,46 +69,104 @@ export interface JournalEntryInput {
 }
 
 /**
- * Writes one journal entry and its lines.
+ * Writes one journal entry and its lines (EVENTS-01).
  *
- * Entry and lines go in as two statements rather than one RPC, which is safe because the
- * balance invariant is a DEFERRABLE constraint trigger: it is checked at commit, not per
- * row, so the entry can exist momentarily without its lines without being rejected for
- * it.
+ * Each call to the database API is its own transaction, so the deferred balance check runs
+ * at the end of the first one: an entry inserted as `posted` before its lines exist is
+ * always refused. The entry therefore goes in as a draft, gets its lines, and is posted
+ * last, when the database can check that it balances.
+ *
+ * Stopping part-way leaves a draft, which no report counts. When the entry carries an
+ * idempotency key, the next attempt finds that draft and finishes it. Lines are written in
+ * one statement, so a draft has all of them or none, and nothing is ever deleted: two
+ * attempts racing each other collide on the line numbers instead of damaging the entry.
  */
-async function insertEntry(
+export async function insertEntry(
   supabase: Supabase,
   businessId: string,
-  entry: Record<string, unknown>,
+  entry: Record<string, unknown> & { status: "draft" | "posted" },
   lines: JournalLineDraft[],
 ): Promise<string> {
   const { data, error } = await supabase
     .from("journal_entries")
-    .insert({ business_id: businessId, ...entry })
+    .insert({ business_id: businessId, ...entry, status: "draft", posted_at: null })
     .select("id")
     .single();
-  if (error) throw error;
-  const entryId = (data as { id: string }).id;
 
-  const { error: lineError } = await supabase.from("journal_lines").insert(
-    lines.map((line, i) => ({
-      business_id: businessId,
-      entry_id: entryId,
-      line_number: i + 1,
-      account_id: line.accountId,
-      debit: line.debit,
-      credit: line.credit,
-      memo: line.memo ?? null,
-      party_id: line.partyId ?? null,
-      item_id: line.itemId ?? null,
-      location: line.location ?? null,
-      project_ref: line.projectRef ?? null,
-      tax_code: line.taxCode ?? null,
-      gst_amount: line.gstAmount ?? null,
-    })),
-  );
-  if (lineError) throw lineError;
+  let entryId: string;
+  let hasLines = false;
+  if (error) {
+    const unfinished = await findUnfinishedEntry(supabase, businessId, error, entry.idempotency_key);
+    if (!unfinished) throw error;
+    entryId = unfinished.id;
+    hasLines = unfinished.hasLines;
+  } else {
+    entryId = (data as { id: string }).id;
+  }
+
+  if (!hasLines) {
+    const { error: lineError } = await supabase.from("journal_lines").insert(
+      lines.map((line, i) => ({
+        business_id: businessId,
+        entry_id: entryId,
+        line_number: i + 1,
+        account_id: line.accountId,
+        debit: line.debit,
+        credit: line.credit,
+        memo: line.memo ?? null,
+        party_id: line.partyId ?? null,
+        item_id: line.itemId ?? null,
+        location: line.location ?? null,
+        project_ref: line.projectRef ?? null,
+        tax_code: line.taxCode ?? null,
+        gst_amount: line.gstAmount ?? null,
+      })),
+    );
+    if (lineError) throw lineError;
+  }
+
+  if (entry.status === "posted") {
+    const { data: posted, error: postError } = await supabase
+      .from("journal_entries")
+      .update({ status: "posted", posted_at: new Date().toISOString() })
+      .eq("business_id", businessId)
+      .eq("id", entryId)
+      .eq("status", "draft")
+      .select("id");
+    if (postError) throw postError;
+    // An update that matches nothing is not an error to the database, so say so here.
+    if (!posted || posted.length === 0) throw new Error("The journal entry was saved as a draft but could not be posted.");
+  }
   return entryId;
+}
+
+/** The draft an earlier attempt left under the same idempotency key, when that is why the
+ * insert was refused. Null for any other error, or when that entry is already posted. */
+async function findUnfinishedEntry(
+  supabase: Supabase,
+  businessId: string,
+  insertError: { code?: string },
+  idempotencyKey: unknown,
+): Promise<{ id: string; hasLines: boolean } | null> {
+  if (insertError.code !== "23505" || typeof idempotencyKey !== "string") return null;
+
+  const { data, error } = await supabase
+    .from("journal_entries")
+    .select("id, status")
+    .eq("business_id", businessId)
+    .eq("idempotency_key", idempotencyKey)
+    .maybeSingle();
+  if (error) throw error;
+  const existing = data as { id: string; status: string } | null;
+  if (existing?.status !== "draft") return null;
+
+  const { data: lineRows, error: lineError } = await supabase
+    .from("journal_lines")
+    .select("id")
+    .eq("business_id", businessId)
+    .eq("entry_id", existing.id);
+  if (lineError) throw lineError;
+  return { id: existing.id, hasLines: (lineRows ?? []).length > 0 };
 }
 
 /** A manual journal entry — the adjustment, accrual or correction no module produces on
@@ -144,7 +202,6 @@ export async function createJournalEntry(
       posting_rule_key: input.source?.ruleKey ?? null,
       posting_rule_version: input.source?.ruleVersion ?? null,
       idempotency_key: input.idempotencyKey ?? null,
-      posted_at: status === "posted" ? new Date().toISOString() : null,
     },
     input.lines,
   );
@@ -198,6 +255,8 @@ export async function reverseJournalEntry(
   const supabase = await createClient();
   return writeReversal(supabase, businessId, entryId, {
     postingDate,
+    // Same key as the automatic path, so one entry can never be reversed twice.
+    idempotencyKey: reversalKey(entryId),
     mintNumber: () => nextNumber(businessId, ENTRY_NUMBER_SCOPE, ENTRY_NUMBER_PREFIX),
   });
 }
@@ -212,7 +271,7 @@ async function writeReversal(
   supabase: Supabase,
   businessId: string,
   entryId: string,
-  options: { postingDate?: string; mintNumber: () => Promise<string>; idempotencyKey?: string },
+  options: { postingDate?: string; mintNumber: () => Promise<string>; idempotencyKey: string },
 ): Promise<string> {
   const [{ data: entryRow, error: entryError }, { data: lineRows, error: lineError }] = await Promise.all([
     supabase
@@ -283,22 +342,30 @@ async function writeReversal(
       source_module: entry.source_module,
       source_entity_type: entry.source_entity_type,
       source_entity_id: entry.source_entity_id,
-      ...(options.idempotencyKey ? { idempotency_key: options.idempotencyKey } : {}),
-      posted_at: new Date().toISOString(),
+      idempotency_key: options.idempotencyKey,
     },
     lines,
   );
 
-  await markReversed(supabase, businessId, entryId);
+  await markReversed(businessId, entryId);
   return reversalId;
 }
 
-async function markReversed(supabase: Supabase, businessId: string, entryId: string): Promise<void> {
-  const { error } = await supabase
+const reversalKey = (entryId: string) => `reversal:${entryId}`;
+
+/**
+ * Marks the original as reversed. Always with the service role: row-level security makes a
+ * posted entry unchangeable for everyone signed in, so the same update through a person's
+ * session silently matches nothing. Both callers have already authorised the reversal, and
+ * this can only turn this business's `posted` entry into `reversed`.
+ */
+async function markReversed(businessId: string, entryId: string): Promise<void> {
+  const { error } = await createAdminClient()
     .from("journal_entries")
     .update({ status: "reversed" })
     .eq("business_id", businessId)
-    .eq("id", entryId);
+    .eq("id", entryId)
+    .eq("status", "posted");
   if (error) throw error;
 }
 
@@ -356,16 +423,17 @@ export async function reverseVoidedPaymentSettlements(
   const reversed: string[] = [];
   const refused: { entryId: string; reason: string }[] = [];
   for (const { id: entryId } of (data ?? []) as { id: string }[]) {
-    const idempotencyKey = `reversal:${entryId}`;
+    const idempotencyKey = reversalKey(entryId);
     const { data: existing, error: existingError } = await supabase
       .from("journal_entries")
-      .select("id")
+      .select("id, status")
       .eq("business_id", businessId)
       .eq("idempotency_key", idempotencyKey)
       .maybeSingle();
     if (existingError) throw existingError;
-    if (existing) {
-      await markReversed(supabase, businessId, entryId);
+    // A draft is an attempt that stopped before posting: `writeReversal` finishes it.
+    if (existing && (existing as { status: string }).status !== "draft") {
+      await markReversed(businessId, entryId);
       reversed.push((existing as { id: string }).id);
       continue;
     }
@@ -461,12 +529,13 @@ export async function postFinanceEvent(
 
   const { data: existing, error: existingError } = await supabase
     .from("journal_entries")
-    .select("id")
+    .select("id, status")
     .eq("business_id", businessId)
     .eq("idempotency_key", result.idempotencyKey)
     .maybeSingle();
   if (existingError) throw existingError;
-  if (existing) return { posted: true, entryId: (existing as { id: string }).id, duplicate: true };
+  // A draft is an attempt that stopped before posting: `insertEntry` finishes it below.
+  if (existing && (existing as { status: string }).status !== "draft") return { posted: true, entryId: (existing as { id: string }).id, duplicate: true };
 
   const roles = [...new Set(result.lines.map((line) => line.role))];
   const accountByRole = await resolveRoles(supabase, businessId, roles);
@@ -520,7 +589,6 @@ export async function postFinanceEvent(
       idempotency_key: result.idempotencyKey,
       posting_rule_key: result.ruleKey,
       posting_rule_version: result.ruleVersion,
-      posted_at: new Date().toISOString(),
     },
     result.lines.map((line) => ({
       // An account the person chose by hand wins over the role's default, but only for

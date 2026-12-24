@@ -19,19 +19,19 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 640 |
+| ✅ Done | 641 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
-| ⬜ Not started | 0 |
-| **Total** | **723** |
+| ⬜ Not started | 1 |
+| **Total** | **725** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
-| [Platform build-out](./plan/04-CLAUDE-CODE-BACKLOG.md) | 74 | 1 | 0 | 75 |
-| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 135 | 7 | 0 | 142 |
+| [Platform build-out](./plan/04-CLAUDE-CODE-BACKLOG.md) | 74 | 1 | 1 | 76 |
+| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 136 | 7 | 0 | 143 |
 | [Discovery — offering-centric upgrade](./plan/10-DISCOVERY-OFFERING-CENTRIC-BACKLOG.md) | 56 | 1 | 1 | 58 |
 | [Discovery — opportunity intelligence](./plan/08-DISCOVERY-OPPORTUNITY-INTELLIGENCE-BACKLOG.md) | 0 | 30 | 0 | 30 |
 | [Compliance / Finance — global tax](./plan/11-COMPLIANCE-GLOBAL-TAX-BACKLOG.md) | 87 | 41 | 0 | 128 |
@@ -46,10 +46,11 @@ file is stale, so it cannot quietly drift out of date.
 
 ## What is left
 
-1 stories are neither built nor deliberately set aside:
+2 stories are neither built nor deliberately set aside:
 
 | ID | Story | Status | Note |
 |---|---|---|---|
+| `EVENTS-01` | Queued work runs right after the action | ⬜ Not started | — |
 | `DISC-OFFER-P0-03.3` | Offering Navigation | ❔ Unverified | Discussed in `docs/design/discovery-offering-backlog-audit.md`, but no code cites it — confirm before relying on this |
 
 ## Platform build-out
@@ -102,6 +103,7 @@ Source: [`docs/plan/04-CLAUDE-CODE-BACKLOG.md`](./plan/04-CLAUDE-CODE-BACKLOG.md
 | `D-8` | core.tags + core.taggings (scopes work/contact), core.custom_field_defs + core.custom_field_values (entity + optional se | ✅ Done | Epic 3 complete — `docs/NEXT-ACTIVITIES.md` |
 | `D-9` | core.domain_events + publisher + core.jobs-based drain loop (cron route), retries with backoff, no_consumer parking, rep | ✅ Done | Epic 3 complete — `docs/NEXT-ACTIVITIES.md` |
 | `D-10` | core.audit_log + a write helper invoked by every state transition. | ✅ Done | Epic 3 complete — `docs/NEXT-ACTIVITIES.md` |
+| `EVENTS-01` | Queued work runs right after the action | ⬜ Not started | — |
 
 ### Epic 4 — Inventory migration (details in 03-STOCKPILOT-MIGRATION.md)
 
@@ -486,6 +488,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-14.1` | Platform Keys | ✅ Done | `apps/web/.env.example` +18 |
 | `PLATFORM-P1-14.2` | Import from deployment | ✅ Done | `apps/web/app/platform/(protected)/keys/actions.ts` +4 |
 | `PLATFORM-P1-14.3` | Minimum Deployment Variables | ✅ Done | `packages/core/src/billing/razorpay.test.ts` +1 |
+| `PLATFORM-P1-15.1` | Live Database Matches the Code | ✅ Done | `apps/web/e2e/multi-user/background-work.spec.ts` +7 |
 
 ## Discovery — offering-centric upgrade
 

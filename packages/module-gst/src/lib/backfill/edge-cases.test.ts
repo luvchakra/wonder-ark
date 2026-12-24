@@ -17,11 +17,21 @@ const db = vi.hoisted(() => ({
   seq: 0,
 }));
 
+/** The database's own rule, checked at the end of every request: a posted entry has at
+ * least two lines and balances. Each call to the API is its own transaction. */
+function unpostable(entry: Row): string | null {
+  const lines = (db.tables.journal_lines ?? []).filter((l) => l.entry_id === entry.id);
+  if (lines.length < 2) return `a posted journal entry needs at least two lines (got ${lines.length})`;
+  const sum = (side: string) => lines.reduce((total, l) => total + Number(l[side]), 0);
+  return sum("debit") === sum("credit") ? null : "journal entry is unbalanced";
+}
+
 function makeClient() {
   const run = (table: string, filters: ((r: Row) => boolean)[]) => (db.tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
   const query = (table: string) => {
     const filters: ((r: Row) => boolean)[] = [];
     let inserted: Row[] | null = null;
+    let patch: Row | null = null;
     let error: unknown = null;
     const api = {
       select: () => api,
@@ -38,6 +48,7 @@ function makeClient() {
             const clash = (db.tables.journal_entries ?? []).some(
               (e) => r.idempotency_key && e.business_id === r.business_id && e.idempotency_key === r.idempotency_key,
             );
+            if (r.status === "posted") error = { code: "P0001", message: unpostable(r) };
             if (clash) error = { code: "23505", message: "duplicate key value violates unique constraint journal_entries_idempotency_key_idx" };
           }
         }
@@ -57,8 +68,16 @@ function makeClient() {
         const rows = inserted ?? run(table, filters);
         return rows[0] ? { data: rows[0], error: null } : { data: null, error: { message: "not found" } };
       },
-      then: (resolve: (v: { data: Row[] | null; error: unknown }) => unknown) =>
-        resolve(error ? { data: null, error } : { data: inserted ?? run(table, filters), error: null }),
+      update: (values: Row) => ((patch = values), api),
+      then: (resolve: (v: { data: Row[] | null; error: unknown }) => unknown) => {
+        const rows = inserted ?? run(table, filters);
+        if (patch?.status === "posted") {
+          const problem = rows.map(unpostable).find(Boolean);
+          if (problem) error = { code: "P0001", message: problem };
+        }
+        if (patch && !error) for (const r of rows) Object.assign(r, patch);
+        return resolve(error ? { data: null, error } : { data: rows, error: null });
+      },
     };
     return api;
   };
@@ -149,6 +168,7 @@ describe("FIN-11: historical backfill", () => {
     const result = await runFinanceBackfill(BUSINESS);
     expect(result).toMatchObject({ scannedDocuments: 5, posted: 3, alreadyPosted: 0, exceptions: 2 });
     expect(db.tables.journal_entries).toHaveLength(3);
+    expect(db.tables.journal_entries!.every((e) => e.status === "posted" && e.posted_at)).toBe(true);
     // Each posted entry balances: 1180 receivable against 1000 revenue + 180 GST.
     for (const entry of db.tables.journal_entries!) {
       const lines = db.tables.journal_lines!.filter((l) => l.entry_id === entry.id);

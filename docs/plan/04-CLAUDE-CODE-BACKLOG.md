@@ -66,6 +66,10 @@ Notation: `[BLOCKER]` must finish before anything downstream. Sizes are rough: S
 | `D-9` | `core.domain_events` + publisher + `core.jobs`-based drain loop (cron route), retries with backoff, `no_consumer` parking, replay-on-license-activation. Include a poison-message test. | core | M |
 | `D-10` | `core.audit_log` + a write helper invoked by every state transition. | core | S |
 
+| ID | Story | Size |
+|---|---|---|
+| `EVENTS-01` | **Queued work runs right after the action** (owner, 2026-12-24). `publish()` schedules a drain of that business's due events once the response is sent (`drain-soon.ts`), so an issued invoice reaches the ledger in seconds. The daily drain stays as the safety net and now clears everything due within its time budget instead of 20 events. Each event is claimed before it runs, so two drains never run the same one. Work the publisher already attempts itself passes `immediate: false`. | M |
+
 ---
 
 ## Epic 4 — Inventory migration (details in `03-STOCKPILOT-MIGRATION.md`)

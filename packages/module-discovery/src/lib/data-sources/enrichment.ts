@@ -342,6 +342,7 @@ export async function queueProspectEnrichment(workspaceId: string, prospectIds: 
     await publish({
       businessId,
       type: ENRICHMENT_REQUESTED_EVENT,
+      immediate: false,
       payload: { prospectId },
       requiredModule: "discovery",
     });

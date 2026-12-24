@@ -481,7 +481,7 @@ describe("queueing and the attempt after approval", () => {
       businessId: TENANT_ID,
       type: ENRICHMENT_REQUESTED_EVENT,
       payload: { prospectId: "p1" },
-      requiredModule: "discovery",
+      immediate: false, requiredModule: "discovery",
     });
   });
 
