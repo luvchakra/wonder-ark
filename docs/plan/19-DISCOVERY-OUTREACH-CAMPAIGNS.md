@@ -471,6 +471,8 @@ From a website to people signing up (`DISC-LAUNCH-P0-02.1/02.2`, owner request 2
   now answers `sold_to` itself (`understand_product_v3`, a closed list); the word match remains only for
   older profiles. For companies, when the free directory lists nobody, the first search now goes on to
   the AI web search once (`runFirstSearch`), and the flow's pages finish with a plain page load.
+  A draft had opened "We work with" a company that is a stranger: the prompt forbids it and
+  `writtenMessageProblem` refuses it (`write_campaign_messages_v2`).
 - **Posts (02.2):** one AI call (`launch_posts_v2`) writes three, kept as marketing content with
   `source_refs.launch_post`. Code refuses any with a link, address or placeholder and adds the tracked link itself
   (`utm_source`), so each sign-up's `utm` says where it came from.

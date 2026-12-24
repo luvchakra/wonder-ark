@@ -1347,7 +1347,7 @@ Source: [`docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md`](./plan/19-DISCOVERY-OUT
 | `DISC-CAMP-P0-06.1` | Call, WhatsApp and LinkedIn steps as Today rows with drafts | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/campaigns/[campaignId]/page.tsx` +22 |
 | `DISC-CAMP-P0-07.1` | Cron route, daily schedule, hourly workflow | ✅ Done | `.github/workflows/discovery-campaign-tick.yml` +5 |
 | `DISC-CAMP-P0-07.2` | Add new prospects automatically | ✅ Done | `packages/module-discovery/src/lib/campaigns/tick.ts` |
-| `DISC-LAUNCH-P0-01.1` | From a website address to a running campaign, one question at a time | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/page.tsx` +18 |
+| `DISC-LAUNCH-P0-01.1` | From a website address to a running campaign, one question at a time | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/page.tsx` +19 |
 | `DISC-LAUNCH-P0-01.2` | A company's published shared mailbox, read from its own website | ✅ Done | `packages/module-discovery/src/lib/launch/hostile-website.test.ts` +2 |
 | `DISC-LAUNCH-P0-02.1` | From a website address to people signing up, for offerings sold to consumers | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/prospects/page.tsx` +19 |
 | `DISC-LAUNCH-P0-02.2` | Posts to share for a consumer offering, each with its own link | ✅ Done | `packages/module-discovery/src/components/launch/copy-and-open.tsx` +4 |
