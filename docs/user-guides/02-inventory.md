@@ -62,6 +62,12 @@ or charged as IGST.
   **Record credit note**: full, or partial by **Taxable value**
   with tax credited in proportion and an optional reason. Credit notes need the
   invoice-cancel permission and net off what's payable.
+- **Printing or emailing a sales invoice** — open the invoice and choose **Print or email**. You
+  see it as your customer will, with anything still missing (your address or GSTIN, the
+  customer's address or state, an HSN code) listed above it for you alone. **Print or save as
+  PDF** opens your browser's print window. **Email to customer** shows the address first, then
+  sends a link that works for 90 days; it needs the invoice-edit permission and an email address
+  on the customer. The e-invoice QR code isn't printed.
 - **Customers** and **Suppliers** — the lists the orders above draw on. Customers are the
   same list Service uses when both are licensed.
 - **Inventory** — live stock per warehouse: On hand, Available, Reserved, Damaged, Expired,

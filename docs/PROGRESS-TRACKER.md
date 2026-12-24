@@ -770,7 +770,7 @@ Source: [`docs/plan/11-COMPLIANCE-GLOBAL-TAX-BACKLOG.md`](./plan/11-COMPLIANCE-G
 | `COMPLY-P0-04.3` | HSN/SAC | ✅ Done | `packages/module-gst/src/lib/information-returns/queries.ts` +5 |
 | `COMPLY-P0-04.4` | Place of Supply | ✅ Done | `packages/module-gst/src/lib/canada-gst-hst/place-of-supply.ts` +11 |
 | `COMPLY-P0-04.5` | GST Tax Determination | ✅ Done | `packages/module-gst/src/lib/eu-vat-determination/determine.ts` +11 |
-| `COMPLY-P0-04.6` | GST Invoice Validation | ✅ Done | `packages/module-gst/src/lib/einvoice-schema-validation/queries.ts` +4 |
+| `COMPLY-P0-04.6` | GST Invoice Validation | ✅ Done | `packages/core/src/components/documents/invoice-document.tsx` +9 |
 | `COMPLY-P0-04.7` | GST Rule Versioning | ✅ Done | `packages/module-gst/src/lib/einvoice-eligibility/threshold.ts` +14 |
 
 ### COMPLY-P0-05 — India E-Invoice

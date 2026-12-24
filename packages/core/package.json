@@ -32,6 +32,7 @@
     "./items/*": "./src/items/*.ts",
     "./numbering/*": "./src/numbering/*.ts",
     "./documents/*": "./src/documents/*.ts",
+    "./documents-ui/*": "./src/components/documents/*.tsx",
     "./payments/*": "./src/payments/*.ts",
     "./privacy/*": "./src/privacy/*.ts",
     "./tags/*": "./src/tags/*.ts",

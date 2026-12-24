@@ -5,6 +5,7 @@ import type { AuditLogEntry } from "./types";
  * module's own trigger adds its action here, not a parallel label map. */
 export const ACTION_LABEL: Record<string, string> = {
   "document.status_changed": "Document status changed",
+  "document.emailed": "Document emailed to customer",
   "stock.adjusted": "Stock adjusted",
   "stock.contract_adjusted": "Stock adjusted via module contract",
   "business_settings.updated": "Business settings changed",

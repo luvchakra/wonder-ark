@@ -49,7 +49,7 @@ export interface AddChargeLineInput {
   /** Either an existing catalog item, or `adHoc` to create one inline (PRD §2: "charge
    * lines from core.items, ad-hoc lines"). */
   itemId?: string;
-  adHoc?: { name: string; unitPrice: number; taxRate: number };
+  adHoc?: { name: string; unitPrice: number; taxRate: number; hsnCode?: string | null };
   quantity: number;
   taxable: boolean;
   jobChargeTypeId?: string | null;
@@ -61,6 +61,7 @@ export interface UpdateChargeLineInput {
   taxRate?: number;
   taxable?: boolean;
   jobChargeTypeId?: string | null;
+  hsnCode?: string | null;
 }
 
 /** Everything the public, unauthenticated `/p/e/[token]` page needs to render -- resolved

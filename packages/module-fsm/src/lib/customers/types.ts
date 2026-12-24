@@ -9,8 +9,21 @@ export interface FsmCustomer {
   name: string;
   email: string | null;
   phone: string | null;
+  billing_address: string | null;
+  state: string | null;
+  gstin: string | null;
   is_active: boolean;
   created_at: string;
   open_job_count: number;
   open_opportunity_count: number;
+}
+
+export interface FsmCustomerPatch {
+  name?: string;
+  email?: string | null;
+  phone?: string | null;
+  /** What the customer's GST invoice shows, and what decides CGST/SGST or IGST. */
+  billingAddress?: string | null;
+  state?: string | null;
+  gstin?: string | null;
 }

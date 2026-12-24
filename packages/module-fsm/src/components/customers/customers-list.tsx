@@ -10,7 +10,11 @@ import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@cofounderai/core/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@cofounderai/core/ui/table";
 import { formatDate } from "@cofounderai/core/lib/format";
-import type { FsmCustomer } from "../../lib/customers/types";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@cofounderai/core/ui/collapsible";
+import { NativeSelect } from "@cofounderai/core/ui/native-select";
+import { Textarea } from "@cofounderai/core/ui/textarea";
+import { INDIAN_STATES } from "@cofounderai/core/lib/gst";
+import type { FsmCustomer, FsmCustomerPatch } from "../../lib/customers/types";
 
 /** Editing was deliberately left out of this screen at first (PRD §5's route description
  * is a list, not a management screen -- fsm never creates a customer independently, only
@@ -30,7 +34,7 @@ export function CustomersList({
   canEdit: boolean;
   updateAction: (
     partyId: string,
-    patch: { name?: string; email?: string | null; phone?: string | null },
+    patch: FsmCustomerPatch,
   ) => Promise<{ error: string } | void>;
 }) {
   const [editing, setEditing] = useState<FsmCustomer | null>(null);
@@ -47,6 +51,9 @@ export function CustomersList({
       name: String(form.get("name") ?? "").trim(),
       email: String(form.get("email") ?? "").trim() || null,
       phone: String(form.get("phone") ?? "").trim() || null,
+      billingAddress: String(form.get("billing_address") ?? "").trim() || null,
+      state: String(form.get("state") ?? "") || null,
+      gstin: String(form.get("gstin") ?? "").trim() || null,
     });
     if (result && "error" in result) {
       setError(result.error);
@@ -159,6 +166,34 @@ export function CustomersList({
                 <Label htmlFor="cust-phone">Phone</Label>
                 <Input id="cust-phone" name="phone" defaultValue={editing.phone ?? ""} />
               </div>
+              {/* Kept mounted, so saving with it closed doesn't clear what's inside. */}
+              <Collapsible>
+                <CollapsibleTrigger className="text-sm font-medium underline underline-offset-2">Invoice details</CollapsibleTrigger>
+                <CollapsibleContent forceMount className="mt-3 flex flex-col gap-4 data-[state=closed]:hidden">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cust-address">Billing address</Label>
+                    <Textarea id="cust-address" name="billing_address" rows={2} defaultValue={editing.billing_address ?? ""} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cust-state">State</Label>
+                    <NativeSelect id="cust-state" name="state" defaultValue={editing.state ?? ""}>
+                      <option value="">Not set</option>
+                      {editing.state && !INDIAN_STATES.some((s) => s.name === editing.state) ? (
+                        <option value={editing.state}>{editing.state}</option>
+                      ) : null}
+                      {INDIAN_STATES.map((s) => (
+                        <option key={s.code} value={s.name}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="cust-gstin">GSTIN (if registered)</Label>
+                    <Input id="cust-gstin" name="gstin" maxLength={15} defaultValue={editing.gstin ?? ""} />
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
               {error ? <p className="text-sm text-destructive">{error}</p> : null}
               <DialogFooter>
                 <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
