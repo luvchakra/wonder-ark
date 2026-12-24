@@ -24,7 +24,7 @@ async function main() {
     dbNamePrefix: "sales_returns_workflow_test",
     migrationsDir: MIGRATIONS_DIR,
     stubFile: STUB_FILE,
-    testFn: async ({ psql, psqlAs, assertEqual, assertThrows }) => {
+    testFn: async ({ psql, psqlAs, psqlAsAsync, assertEqual, assertThrows }) => {
       const asAlice = (sql) => psqlAs(ALICE, sql);
       const asCarol = (sql) => psqlAs(CAROL, sql);
       const asBob = (sql) => psqlAs(BOB, sql);
@@ -154,13 +154,22 @@ async function main() {
       asAlice(`select inventory.generate_sales_invoice('${so3}')`);
       const return3 = asAlice(`insert into inventory.sales_returns (org_id, sales_order_id) values ('${business}', '${so3}') returning id;`);
       asAlice(`insert into inventory.sales_return_items (org_id, sales_return_id, product_id, quantity, unit_price, restock, is_damaged) values ('${business}', '${return3}', '${item}', 2, 50, true, true);`);
+      const available = () => asAlice(`select quantity - reserved - damaged - expired from inventory.stock_levels where item_id = '${item}' and warehouse_id = '${wh}'`);
+      const availableBefore = available();
+      // ARK-31: a reorder point above the good stock keeps an alert open; damaged goods must not clear it.
+      asAlice(`insert into core.item_inventory_attrs (item_id, business_id, reorder_point) values ('${item}', '${business}', ${availableBefore});`);
+      asAlice(`insert into inventory.stock_movements (business_id, item_id, warehouse_id, type, quantity) values ('${business}', '${item}', '${wh}', 'adjustment', 0);`);
+      const openAlerts = () => asAlice(`select count(*) from inventory.alerts where business_id = '${business}' and status = 'open'`);
+      assertEqual(openAlerts(), "1", "good stock at its reorder point opens an alert");
       const damagedBefore = asAlice(`select damaged from inventory.stock_levels where item_id = '${item}' and warehouse_id = '${wh}'`);
       asAlice(`select inventory.approve_sales_return('${return3}')`);
       assertEqual(
         asAlice(`select damaged from inventory.stock_levels where item_id = '${item}' and warehouse_id = '${wh}'`),
         (Number(damagedBefore) + 2).toFixed(2),
-        "a damaged restock line posts a 'damage' movement into the damaged bucket",
+        "a damaged restock line goes into the damaged bucket",
       );
+      assertEqual(available(), availableBefore, "a damaged return leaves the good stock available unchanged (ARK-31)");
+      assertEqual(openAlerts(), "1", "damaged goods coming back don't clear a low-stock alert (ARK-31)");
       const creditNote3 = asAlice(`select credit_note_id from inventory.sales_returns where id = '${return3}'`);
       assertEqual(asAlice(`select is_full from inventory.credit_notes where id = '${creditNote3}'`), "t", "a return covering an order's entire invoiced value issues a full credit note");
 
@@ -189,6 +198,26 @@ async function main() {
         () => asAlice(`select inventory.approve_sales_return('${return5b}')`),
         "approving a second return that exceeds what was actually sold (3 sold, 3 already returned) is rejected",
       );
+
+      const so5c = makeShippedSo(3);
+      asAlice(`select inventory.generate_sales_invoice('${so5c}')`);
+      const draftReturn = (...quantities) => {
+        const id = asAlice(`insert into inventory.sales_returns (org_id, sales_order_id) values ('${business}', '${so5c}') returning id;`);
+        for (const qty of quantities) {
+          asAlice(`insert into inventory.sales_return_items (org_id, sales_return_id, product_id, quantity, unit_price) values ('${business}', '${id}', '${item}', ${qty}, 50);`);
+        }
+        return id;
+      };
+      const return5c = draftReturn(2, 2);
+      assertThrows(
+        () => asAlice(`select inventory.approve_sales_return('${return5c}')`),
+        "2 + 2 of one product on two lines of a return is rejected when 3 were sold (ARK-31)",
+      );
+      const rivalReturns = [draftReturn(2), draftReturn(2)];
+      const beforeRace = available();
+      const race = await Promise.allSettled(rivalReturns.map((id) => psqlAsAsync(ALICE, `select inventory.approve_sales_return('${id}')`)));
+      assertEqual(String(race.filter((r) => r.status === "fulfilled").length), "1", "two returns approved at once cannot together exceed what was sold (ARK-31)");
+      assertEqual(available(), (Number(beforeRace) + 2).toFixed(2), "only one of them puts stock back");
 
       // ---------------------------------------------------------------------
       // 3. Status-transition permission gating

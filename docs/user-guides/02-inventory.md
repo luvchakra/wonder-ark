@@ -72,14 +72,16 @@ or charged as IGST.
   same list Service uses when both are licensed.
 - **Inventory** — live stock per warehouse: On hand, Available, Reserved, Damaged, Expired,
   Incoming and In transit. **Record movement** corrects stock outside the PO/SO flow
-  (Inbound, Outbound, Adjustment, Reserve, Unreserve, Damage, Expired or Return).
+  (Inbound, Outbound, Adjustment, Reserve, Unreserve, Damage, Expired or Return). On hand
+  counts damaged and expired units; Available leaves them out, along with reserved ones. You
+  can't reserve more than is available, even when a product is on several lines of an order.
 - **Stock Transfers** — move stock between warehouses with an in-transit record:
   **Submit for approval** → **Approve** → **Mark in transit** → **Receive** each line (with
   a Damaged count) → **Complete**. Stock leaves the first warehouse when it goes in transit
   and arrives when it's received. You can cancel until it's received.
 - **Sales Returns** — **Create return** against a shipped or delivered order. Tick
   **Restock** for items going back on the shelf (untick it for a credit-only return) and
-  **Damaged** for write-offs. **Approve return** is when stock moves and the credit note is
+  **Damaged** for write-offs, which come back on hand as Damaged and never as Available. **Approve return** is when stock moves and the credit note is
   issued, so the order needs its sales invoice first. Finish with **Mark completed**.
 - **Alerts** — low-stock alerts, also in the topbar bell. **Acknowledge**, **Resolve** or
   **Dismiss** each one.

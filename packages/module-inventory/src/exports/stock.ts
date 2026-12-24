@@ -1,14 +1,16 @@
 // EXP-INV-06 -- Stock levels export (/inventory/stock).
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
-import type { StockLevel } from "../lib/stock/types";
+import { usableQuantity, type StockLevel } from "../lib/stock/types";
 import { listStockLevelsForExport } from "./queries";
 import { INVENTORY_EXPORT_PERMISSIONS } from "./shared";
 
 /** The Stock page's own arithmetic: available = on hand - reserved - damaged - expired;
- * low when a reorder point is set and on hand is at or below it. */
-export function reorderStatus(level: Pick<StockLevel, "quantity" | "reorder_point">): string {
-  if (Number(level.quantity) <= 0) return "Out of stock";
-  if (Number(level.reorder_point) > 0 && Number(level.quantity) <= Number(level.reorder_point)) return "Low stock";
+ * low when a reorder point is set and usable stock (on hand - damaged - expired) is at
+ * or below it. */
+export function reorderStatus(level: Pick<StockLevel, "quantity" | "damaged" | "expired" | "reorder_point">): string {
+  const usable = usableQuantity(level);
+  if (usable <= 0) return "Out of stock";
+  if (Number(level.reorder_point) > 0 && usable <= Number(level.reorder_point)) return "Low stock";
   return "Healthy";
 }
 
