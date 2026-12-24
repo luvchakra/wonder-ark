@@ -17,5 +17,7 @@ export async function publishCrmEvent<T extends CrmEventType>(
   requiredModule?: string,
   client?: SupabaseClient,
 ): Promise<void> {
-  await publish({ businessId, type, payload, requiredModule }, client);
+  // The WhatsApp webhook answers right after its own response; this event is only its fallback.
+  const immediate = type !== "crm.whatsapp.auto_reply_requested";
+  await publish({ businessId, type, payload, requiredModule, immediate }, client);
 }

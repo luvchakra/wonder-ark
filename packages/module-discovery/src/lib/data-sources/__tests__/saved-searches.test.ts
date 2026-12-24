@@ -209,7 +209,7 @@ describe("the daily check queues due searches", () => {
         businessId: TENANT_ID,
         type: SAVED_SEARCH_RUN_REQUESTED_EVENT,
         payload: { savedSearchId: "ss1", dueAt: DUE },
-        requiredModule: "discovery",
+        immediate: false, requiredModule: "discovery",
       },
       h.coreAdmin,
     );

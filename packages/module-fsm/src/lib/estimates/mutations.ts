@@ -5,6 +5,7 @@ import { aggregateGst, computeLineGst, resolveStateCode } from "@cofounderai/cor
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { SITE_URL } from "@cofounderai/core/site";
 import { publish } from "@cofounderai/core/events/mutations";
+import { drainSoon } from "@cofounderai/core/events/drain-soon";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { createClient as createFsmClient } from "../../db/server";
@@ -398,6 +399,7 @@ export async function approveEstimateByToken(rawToken: string): Promise<{ jobId:
 
   await core.from("documents").update({ status: "approved" }).eq("id", token.documentId);
   await core.from("domain_events").insert({ business_id: token.businessId, type: "estimate.approved", payload: { opportunityId, jobId } });
+  drainSoon(token.businessId);
 
   return { jobId };
 }
@@ -421,6 +423,7 @@ export async function declineEstimateByToken(rawToken: string): Promise<void> {
     type: "estimate.declined",
     payload: { opportunityId: (doc.source_ref as { opportunity_id?: string })?.opportunity_id },
   });
+  drainSoon(token.businessId);
 }
 
 /** Staff-side "approve internally" (PRD §2 Estimates row MUST list) -- same effect as a

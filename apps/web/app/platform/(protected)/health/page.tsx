@@ -298,6 +298,7 @@ export default async function SystemHealthPage() {
         <CollapsibleContent className="pt-2 text-xs text-zinc-400">
           <ul className="list-disc space-y-1 pl-5">
             <li>Database unreachable (critical).</li>
+            <li>The live database doesn&apos;t match the code: a migration wasn&apos;t applied (critical).</li>
             <li>A domain event waiting more than {ALERT_THRESHOLDS.domainEventOverdueHours}h: the daily drain isn&apos;t running (critical).</li>
             <li>Any billing webhook dead-lettered, or a provider webhook rejected in 24h (critical).</li>
             <li>A storage bucket missing (critical).</li>

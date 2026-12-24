@@ -9,7 +9,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase, writtenRow } from "../test-support/fake-supabase";
 
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
+const { drainSoon } = vi.hoisted(() => ({ drainSoon: vi.fn() }));
 vi.mock("../db/server", () => ({ createClient }));
+vi.mock("./drain-soon", () => ({ drainSoon }));
 
 const { publish } = await import("./mutations");
 
@@ -76,5 +78,13 @@ describe("publish", () => {
     await expect(publish({ businessId: BUSINESS, type: "fsm.job_completed" })).rejects.toThrow(
       "row-level security",
     );
+  });
+
+  it("has the event processed right after the response, unless told to leave it (EVENTS-01)", async () => {
+    mockInsert({ data: { id: "e1" }, error: null });
+    await publish({ businessId: BUSINESS, type: "payment.allocated" });
+    expect(drainSoon).toHaveBeenCalledExactlyOnceWith(BUSINESS);
+    await publish({ businessId: BUSINESS, type: "prospect.enrichment_requested", immediate: false });
+    expect(drainSoon).toHaveBeenCalledTimes(1);
   });
 });

@@ -3,6 +3,7 @@ import { platformSender, sendPlatformEmail } from "../email/platform-mailer";
 import { z } from "zod";
 import { createAdminClient } from "../db/admin";
 import { createClient } from "../db/server";
+import { drainSoon } from "../events/drain-soon";
 import { renderEmailHtml, renderEmailText } from "../email/render";
 import { BRAND_NAME } from "../lib/brand";
 import { SITE_URL } from "../site";
@@ -328,25 +329,39 @@ export async function acceptInvitation(token: string): Promise<Result<{ business
   const supabase = await core();
   const { data, error } = await supabase.rpc("accept_invitation", { p_token_hash: hashInvitationToken(token) });
   if (error) return fromDbError(error);
+  drainSoon(data as string);
   return { ok: true, value: { businessId: data as string } };
+}
+
+/** The database queues the member's email with the change itself; this sends it now rather
+ * than at the daily run. The change is already saved, so a failed lookup changes nothing. */
+async function notifyMemberSoon(supabase: Awaited<ReturnType<typeof core>>, memberId: string): Promise<void> {
+  const { data } = await supabase.from("business_members").select("business_id").eq("id", memberId).maybeSingle();
+  if (data) drainSoon(data.business_id as string);
 }
 
 export async function changeMemberRole(memberId: string, roleId: string): Promise<Result> {
   const supabase = await core();
   const { error } = await supabase.rpc("change_member_role", { p_member_id: memberId, p_role_id: roleId });
-  return error ? fromDbError(error) : { ok: true };
+  if (error) return fromDbError(error);
+  await notifyMemberSoon(supabase, memberId);
+  return { ok: true };
 }
 
 export async function setMemberStatus(memberId: string, status: "active" | "suspended" | "removed", reason: string | null): Promise<Result> {
   const supabase = await core();
   const { error } = await supabase.rpc("set_member_status", { p_member_id: memberId, p_status: status, p_reason: reason });
-  return error ? fromDbError(error) : { ok: true };
+  if (error) return fromDbError(error);
+  await notifyMemberSoon(supabase, memberId);
+  return { ok: true };
 }
 
 export async function transferOwnership(businessId: string, memberId: string): Promise<Result> {
   const supabase = await core();
   const { error } = await supabase.rpc("transfer_ownership", { p_business_id: businessId, p_member_id: memberId });
-  return error ? fromDbError(error) : { ok: true };
+  if (error) return fromDbError(error);
+  drainSoon(businessId);
+  return { ok: true };
 }
 
 export const roleSchema = z.object({

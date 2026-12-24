@@ -11,6 +11,7 @@ const DB = [
   "test-gst-credentials-rls.mjs",
   "test-inventory-rls.mjs",
   "test-sales-returns-workflow.mjs",
+  "test-platform-schema-manifest.mjs",
   "test-views-security-invoker.mjs",
 ];
 const select = (files, event) => selectAffected(files, DB, { event });
@@ -37,14 +38,14 @@ test("app code runs related unit tests, a changed-files lint and the build, but 
 });
 
 test("a module migration runs that module's DB tests plus the views check", () => {
-  assert.equal(select(["supabase/migrations/20261001000000_fsm_job_notes.sql"]).db, "test-fsm-rls.mjs test-views-security-invoker.mjs");
+  assert.equal(select(["supabase/migrations/20261001000000_fsm_job_notes.sql"]).db, "test-fsm-rls.mjs test-platform-schema-manifest.mjs test-views-security-invoker.mjs");
   assert.equal(
     select(["supabase/migrations/20261001000000_gst_rules.sql"]).db,
-    "test-finance-fixtures.mjs test-gst-credentials-rls.mjs test-views-security-invoker.mjs",
+    "test-finance-fixtures.mjs test-gst-credentials-rls.mjs test-platform-schema-manifest.mjs test-views-security-invoker.mjs",
   );
   assert.equal(
     select(["supabase/migrations/20261001000000_inventory_bins.sql"]).db,
-    "test-inventory-rls.mjs test-sales-returns-workflow.mjs test-views-security-invoker.mjs",
+    "test-inventory-rls.mjs test-platform-schema-manifest.mjs test-sales-returns-workflow.mjs test-views-security-invoker.mjs",
   );
 });
 

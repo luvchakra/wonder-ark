@@ -12,6 +12,7 @@ function healthy(overrides: Partial<HealthSnapshot> = {}): HealthSnapshot {
   return {
     checkedAt: NOW,
     database: { ok: true, latencyMs: 12, error: null },
+    schema: { problems: [], error: null },
     ai: { enabledProviders: 1, configuredProviders: 1, platformKeyEnv: false, last24h: { failed: 0, total: 40 }, last7d: { failed: 1, total: 300 } },
     email: { sendConfigured: true, failed24h: 0, failed7d: 0 },
     whatsapp: { webhookConfigured: true, connections: { connected: 2 }, errors24h: 0, errors7d: 0 },
@@ -110,5 +111,22 @@ describe("evaluateAlerts (PLATFORM-P1-07.4)", () => {
       integrations: [{ key: "whatsapp", name: "WhatsApp", status: "needs_reauthorization" }],
     });
     expect(keys(s)).toEqual(["storage.missing_buckets", "billing.webhook_rejected", "integrations.broken"]);
+  });
+});
+
+describe("the live database and the code (PLATFORM-P1-15.1)", () => {
+  const behind = healthy({ schema: { problems: ["a: missing", "b: missing", "c: different", "d: missing"], error: null } });
+
+  it("raises a critical alert naming the first differences", () => {
+    const [alert] = evaluateAlerts(behind);
+    expect(alert).toMatchObject({ key: "database.schema_mismatch", severity: "critical", details: { count: 4 } });
+    expect(alert!.message).toContain("a: missing; b: missing; c: different; and 1 more");
+    expect(statusOf(behind, "database")).toBe("degraded");
+  });
+
+  it("never reports a match when the comparison couldn't be made", () => {
+    const s = healthy({ schema: { problems: [], error: "timeout" } });
+    expect(statusOf(s, "database")).toBe("unavailable");
+    expect(evaluateAlerts(s).map((a) => [a.key, a.severity])).toEqual([["database.schema_check_failed", "warning"]]);
   });
 });

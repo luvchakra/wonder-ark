@@ -1,5 +1,6 @@
 import { createClient } from "../db/server";
 import { publish } from "../events/mutations";
+import { drainSoon } from "../events/drain-soon";
 import type { Payment, PaymentAllocation, PaymentMethod, VoidedAllocation } from "./types";
 
 function coreClient() {
@@ -114,5 +115,6 @@ export async function voidPayment(input: {
 
   const { data, error } = await supabase.rpc("void_payment", { p_payment_id: input.paymentId, p_reason: reason });
   if (error) throw error;
+  drainSoon(input.businessId);
   return ((data ?? []) as VoidedAllocation[]).map((a) => ({ ...a, amount: Number(a.amount) }));
 }

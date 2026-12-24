@@ -205,6 +205,7 @@ export async function enqueueDueSavedSearches(now: Date = new Date()): Promise<{
           {
             businessId,
             type: SAVED_SEARCH_RUN_REQUESTED_EVENT,
+            immediate: false,
             payload: { savedSearchId: row.id, dueAt },
             requiredModule: "discovery",
           },

@@ -118,6 +118,8 @@ export async function listUnpostedDocuments(
     .from("journal_entries")
     .select("source_document_id")
     .eq("business_id", businessId)
+    // A draft is a posting that stopped part-way, not one that reached the ledger.
+    .neq("status", "draft")
     .in("source_document_id", candidates.map((d) => d.id));
   if (postedError) throw postedError;
 

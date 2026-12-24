@@ -61,8 +61,8 @@ describe("approveSuggestionsAndQueueEnrichment", () => {
 
     expect(h.approve).toHaveBeenCalledWith("w1", ["s1", "s2", "s3", "s4"]);
     expect(h.publish.mock.calls.map(([input]) => input)).toEqual([
-      { businessId: "b1", type: ENRICHMENT_REQUESTED_EVENT, payload: { prospectId: "p1" }, requiredModule: "discovery" },
-      { businessId: "b1", type: ENRICHMENT_REQUESTED_EVENT, payload: { prospectId: "p3" }, requiredModule: "discovery" },
+      { businessId: "b1", type: ENRICHMENT_REQUESTED_EVENT, payload: { prospectId: "p1" }, immediate: false, requiredModule: "discovery" },
+      { businessId: "b1", type: ENRICHMENT_REQUESTED_EVENT, payload: { prospectId: "p3" }, immediate: false, requiredModule: "discovery" },
     ]);
     expect(result).toMatchObject({ added: 3, duplicates: 1, enrichmentQueuedFor: ["p1", "p3"] });
   });

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "../db/server";
+import { drainSoon } from "./drain-soon";
 import type { DomainEvent } from "./types";
 
 /**
@@ -18,6 +19,10 @@ import type { DomainEvent } from "./types";
  * licensed yet) -- the drain loop parks it instead of failing it, and
  * activateLicense() (C-4) replays every parked event for that module once it's bought.
  * Leave it unset for an event any licensed-by-default consumer can act on immediately.
+ *
+ * The event is acted on right after the current response (./drain-soon.ts). `immediate:
+ * false` leaves it to the daily drain: for work the publisher already attempts itself, where
+ * the event is only the fallback, or that is too heavy to follow a request.
  */
 export async function publish(
   input: {
@@ -25,6 +30,7 @@ export async function publish(
     type: string;
     payload?: Record<string, unknown>;
     requiredModule?: string;
+    immediate?: boolean;
   },
   client?: SupabaseClient,
 ): Promise<DomainEvent> {
@@ -40,5 +46,6 @@ export async function publish(
     .select()
     .single();
   if (error) throw error;
+  if (input.immediate !== false) drainSoon(input.businessId);
   return data;
 }

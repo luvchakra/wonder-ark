@@ -5,6 +5,7 @@ import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { isPeriodPostable } from "./balance";
+import { insertEntry } from "./journal-mutations";
 import {
   dueOccurrences,
   recurringIdempotencyKey,
@@ -136,12 +137,13 @@ export async function runRecurringEntry(
 
     const { data: existing, error: existingError } = await gst
       .from("journal_entries")
-      .select("id")
+      .select("id, status")
       .eq("business_id", businessId)
       .eq("idempotency_key", idempotencyKey)
       .maybeSingle();
     if (existingError) throw existingError;
-    if (existing) {
+    // A draft is an attempt that stopped before posting: `insertEntry` finishes it below.
+    if (existing && (existing as { status: string }).status !== "draft") {
       result.skipped += 1;
       highWaterMark = occurrence;
       continue;
@@ -174,10 +176,10 @@ export async function runRecurringEntry(
     });
     if (numberError) throw numberError;
 
-    const { data: entry, error: entryError } = await gst
-      .from("journal_entries")
-      .insert({
-        business_id: businessId,
+    await insertEntry(
+      gst,
+      businessId,
+      {
         entry_number: number,
         posting_date: occurrence,
         period_id: periodRow?.id ?? null,
@@ -189,25 +191,9 @@ export async function runRecurringEntry(
         idempotency_key: idempotencyKey,
         posting_rule_key: "recurring",
         posting_rule_version: 1,
-        posted_at: new Date().toISOString(),
-      })
-      .select("id")
-      .single();
-    if (entryError) throw entryError;
-
-    const entryId = (entry as { id: string }).id;
-    const { error: lineError } = await gst.from("journal_lines").insert(
-      row.template_lines.map((line, i) => ({
-        business_id: businessId,
-        entry_id: entryId,
-        line_number: i + 1,
-        account_id: line.accountId,
-        debit: line.debit,
-        credit: line.credit,
-        memo: line.memo ?? null,
-      })),
+      },
+      row.template_lines,
     );
-    if (lineError) throw lineError;
 
     result.posted += 1;
     highWaterMark = occurrence;

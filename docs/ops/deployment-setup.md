@@ -55,6 +55,15 @@ None of this is needed by an ordinary business user signing up on an
 existing WonderArk deployment — it's only relevant to whoever operates the
 deployment itself.
 
+### Database changes
+
+Migrations in `supabase/migrations/` are not applied by a deployment. After merging one,
+run its SQL in the Supabase project's SQL editor, in filename order. Then open **Platform
+Admin → System Health**: it compares the live database with the code and names anything
+missing or different (PLATFORM-P1-15.1). The daily alert check raises the same mismatch.
+
+When you add a migration, run `npm run build:schema-manifest` and commit the result.
+
 ## 2. Enabling Google sign-in
 
 The application code for Google sign-in is already in place — the

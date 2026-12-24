@@ -2103,3 +2103,18 @@ AI-credit purchases read Razorpay's keys from Billing → Providers (the store s
 already use) before the deployment's `RAZORPAY_*` variables, so no payment key needs setting
 in the deployment. What must stay there, and why, is listed in
 `docs/ops/deployment-setup.md` and on the Keys page.
+
+## PLATFORM-P1-15.1 — Live Database Matches the Code (owner, 2026-12-24)
+
+Migrations are applied to the hosted database by hand, and nothing noticed when one was
+missed. `platform.schema_snapshot()` (service role only) returns a fingerprint of every
+table, view, constraint, index, policy, grant, trigger and function in the platform's own
+schemas. `packages/core/src/admin/schema-manifest.json` holds the same fingerprints, built
+from the migrations by `npm run build:schema-manifest`. System Health compares the two:
+anything missing, different or extra is a critical alert that names the objects, and the
+daily alert email carries it. If the function itself is missing, that counts as a mismatch;
+if the comparison can't run, the page says so and never reports a match.
+
+CI fails when a migration is added without rebuilding the manifest
+(`scripts/test-platform-schema-manifest.mjs`), and the nightly run checks the manifest
+against a full Supabase stack (`e2e/multi-user/background-work.spec.ts`).

@@ -13,7 +13,17 @@ const db = vi.hoisted(() => ({
   licensed: true,
   seq: 0,
   periodStatus: "open",
+  failNext: null as string | null,
 }));
+
+/** The database's own rule, checked at the end of every request: a posted entry has at
+ * least two lines and balances. Each call to the API is its own transaction. */
+function unpostable(entry: Row): string | null {
+  const lines = (db.tables.journal_lines ?? []).filter((l) => l.entry_id === entry.id);
+  if (lines.length < 2) return `a posted journal entry needs at least two lines (got ${lines.length})`;
+  const sum = (side: string) => lines.reduce((total, l) => total + Number(l[side]), 0);
+  return sum("debit") === sum("credit") ? null : "journal entry is unbalanced";
+}
 
 function makeClient() {
   const query = (table: string) => {
@@ -32,8 +42,13 @@ function makeClient() {
       order: () => api,
       insert: (input: Row | Row[]) => {
         const list: Row[] = (Array.isArray(input) ? input : [input]).map((r) => ({ id: `${table}-${++db.seq}`, ...r }));
+        if (db.failNext === `insert ${table}`) {
+          db.failNext = null;
+          error = { message: "connection lost" };
+        }
         if (table === "journal_entries") {
           for (const r of list) {
+            if (r.status === "posted") error = { code: "P0001", message: unpostable(r) };
             if (
               r.idempotency_key &&
               (db.tables.journal_entries ?? []).some((e) => e.business_id === r.business_id && e.idempotency_key === r.idempotency_key)
@@ -59,8 +74,17 @@ function makeClient() {
         return found ? { data: found, error: null } : { data: null, error: { message: "not found" } };
       },
       then: (resolve: (v: { data: Row[] | null; error: unknown }) => unknown) => {
-        if (patch) for (const r of rows()) Object.assign(r, patch);
-        return resolve(error ? { data: null, error } : { data: inserted ?? rows(), error: null });
+        const matched = inserted ?? rows();
+        if (patch && db.failNext === `update ${table}`) {
+          db.failNext = null;
+          error = { message: "connection lost" };
+        }
+        if (patch?.status === "posted") {
+          const problem = matched.map(unpostable).find(Boolean);
+          if (problem) error = { code: "P0001", message: problem };
+        }
+        if (patch && !error) for (const r of matched) Object.assign(r, patch);
+        return resolve(error ? { data: null, error } : { data: matched, error: null });
       },
     };
     return api;
@@ -80,9 +104,9 @@ vi.mock("../../db/admin", () => ({ createAdminClient: () => makeClient() }));
 vi.mock("../../db/server", () => ({ createClient: async () => makeClient() }));
 vi.mock("@cofounderai/core/licensing/queries", () => ({ requireModule: vi.fn() }));
 vi.mock("@cofounderai/core/rbac/require-permission", () => ({ requirePermission: vi.fn() }));
-vi.mock("@cofounderai/core/numbering/mutations", () => ({ nextNumber: vi.fn() }));
+vi.mock("@cofounderai/core/numbering/mutations", () => ({ nextNumber: vi.fn(async () => "JE-manual") }));
 
-const { reverseVoidedPaymentSettlements } = await import("./journal-mutations");
+const { createJournalEntry, reverseJournalEntry, reverseVoidedPaymentSettlements } = await import("./journal-mutations");
 
 const BUSINESS = "b-1";
 const OTHER = "b-2";
@@ -113,6 +137,7 @@ beforeEach(() => {
   db.tables = { journal_entries: [], journal_lines: [] };
   db.licensed = true;
   db.periodStatus = "open";
+  db.failNext = null;
   db.seq = 0;
 });
 
@@ -200,5 +225,56 @@ describe("reverseVoidedPaymentSettlements", () => {
     expect(result.refused).toEqual([{ entryId: "e1", reason: expect.stringContaining("locked") }]);
     expect(entry("e1").status).toBe("posted");
     expect(reversalsOf("e1")).toHaveLength(0);
+  });
+});
+
+describe("an entry that stops part-way (EVENTS-01)", () => {
+  it.each(["insert journal_lines", "update journal_entries"])(
+    "is left as a draft when '%s' fails, and the retry finishes that same entry",
+    async (step) => {
+      settlement("e1", "alloc-a");
+      db.failNext = step;
+      await expect(reverseVoidedPaymentSettlements(BUSINESS, ["alloc-a"])).rejects.toMatchObject({ message: "connection lost" });
+      expect(reversalsOf("e1").map((e) => e.status)).toEqual(["draft"]);
+      expect(entry("e1").status).toBe("posted");
+
+      const retry = await reverseVoidedPaymentSettlements(BUSINESS, ["alloc-a"]);
+
+      const [reversal, ...others] = reversalsOf("e1");
+      expect(others).toHaveLength(0);
+      expect(retry.reversed).toEqual([reversal!.id]);
+      expect(reversal!.status).toBe("posted");
+      expect(db.tables.journal_lines!.filter((l) => l.entry_id === reversal!.id)).toHaveLength(2);
+      expect(entry("e1").status).toBe("reversed");
+    },
+  );
+});
+
+describe("entries a person posts", () => {
+  const lines = [
+    { accountId: "bank", debit: 100, credit: 0 },
+    { accountId: "sales", debit: 0, credit: 100 },
+  ];
+
+  it("posts a manual entry with its lines, and keeps a draft a draft", async () => {
+    const posted = await createJournalEntry(BUSINESS, { postingDate: "2026-12-24", lines, status: "posted" });
+    const draft = await createJournalEntry(BUSINESS, { postingDate: "2026-12-24", lines });
+    expect(entry(posted)).toMatchObject({ status: "posted", posted_at: expect.any(String) });
+    expect(entry(draft)).toMatchObject({ status: "draft", posted_at: null });
+  });
+
+  it("refuses a second entry under the same key once the first is posted", async () => {
+    const input = { postingDate: "2026-12-24", lines, status: "posted" as const, idempotencyKey: "bank_txn:1" };
+    await createJournalEntry(BUSINESS, input);
+    await expect(createJournalEntry(BUSINESS, input)).rejects.toMatchObject({ code: "23505" });
+    expect(db.tables.journal_entries).toHaveLength(1);
+  });
+
+  it("marks the original reversed, so it cannot be reversed twice", async () => {
+    const id = await createJournalEntry(BUSINESS, { postingDate: "2026-12-24", lines, status: "posted" });
+    await reverseJournalEntry(BUSINESS, id);
+    expect(entry(id).status).toBe("reversed");
+    await expect(reverseJournalEntry(BUSINESS, id)).rejects.toThrow("already been reversed");
+    expect(reversalsOf(id)).toHaveLength(1);
   });
 });

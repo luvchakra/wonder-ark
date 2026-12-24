@@ -1,3 +1,4 @@
+import { drainSoon } from "@cofounderai/core/events/drain-soon";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { createParty } from "@cofounderai/core/parties/mutations";
 import { createAdminClient } from "../../db/admin";
@@ -121,6 +122,7 @@ export async function ingestInboundCrmMessage(payload: InboundCrmMessagePayload)
       type: "ticket.created",
       payload: { ticketId: ticket.id, channelId: account.channel_id, provider: payload.provider },
     });
+    drainSoon(account.business_id);
   }
 
   // core.threads/messages are polymorphic against (entity_type, entity_id) -- 'crm_ticket'

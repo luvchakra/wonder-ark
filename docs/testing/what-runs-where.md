@@ -32,6 +32,9 @@ labelled PR" rule.
 - **DB/RLS tests per migrated area** (`scripts/run-db-tests.mjs`). Tenant isolation and
   license gating are non-negotiable (CLAUDE.md), and a migration's own area takes
   seconds.
+- **The schema manifest, for every migration** (`scripts/test-platform-schema-manifest.mjs`).
+  It fails when `schema-manifest.json` wasn't rebuilt, because the live-database check
+  compares against that file.
 - **The build when app code changed.** With its cache it takes about 50 s, runs in
   parallel, and catches a broken build before it costs a Vercel deployment.
 - **No E2E on PRs or on `main`.** The suite needs a whole Supabase stack, a browser and a
