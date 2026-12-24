@@ -1,8 +1,62 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
+import { isGstCharge, loadGstStates, missingGstStateReason } from "@cofounderai/core/documents/gst-states";
 import { drainSoon } from "@cofounderai/core/events/drain-soon";
 import { publish } from "@cofounderai/core/events/mutations";
+import { apportionTaxableValues, computeLineGst } from "@cofounderai/core/lib/gst";
 import { createClient } from "../../db/server";
 import { refreshPaymentStatusAfterCredit } from "./payments";
+
+/**
+ * ARK-30: an invoice copies its order's tax, and an order saved while a state was missing
+ * has none. Refuses while a state is still missing, and fills in the tax once both are known,
+ * on the basis `createSalesOrder` uses. Done on the order, before the invoice exists, so a
+ * failure here leaves nothing issued.
+ */
+async function ensureOrderGst(salesOrderId: string): Promise<void> {
+  const core = await createCoreClient({ schema: "core" });
+  const { data: order, error: orderError } = await core
+    .from("documents")
+    .select("business_id, party_id, discount_amount, shipping_amount")
+    .eq("id", salesOrderId)
+    .eq("doc_type", "sales_order")
+    .maybeSingle();
+  if (orderError) throw orderError;
+  if (!order) throw new Error("Sales order not found");
+
+  const { data: lines, error: linesError } = await core
+    .from("document_lines")
+    .select("id, quantity, unit_price, tax_rate, taxable, cgst_amount, sgst_amount, igst_amount")
+    .eq("document_id", salesOrderId);
+  if (linesError) throw linesError;
+
+  const states = await loadGstStates(core, order.business_id, order.party_id);
+  const missing = missingGstStateReason(states, lines);
+  if (missing) throw new Error(missing);
+  if (states.registrationType !== "regular") return;
+
+  const taxableValues = apportionTaxableValues(
+    lines.map((l) => Number(l.quantity) * Number(l.unit_price)),
+    Number(order.discount_amount),
+    Number(order.shipping_amount),
+  );
+  for (const [i, line] of lines.entries()) {
+    if (!isGstCharge(line) || Number(line.cgst_amount) + Number(line.sgst_amount) + Number(line.igst_amount) !== 0) continue;
+    const gst = computeLineGst({
+      taxableValue: taxableValues[i]!,
+      gstRatePercent: Number(line.tax_rate),
+      sellerStateCode: states.sellerStateCode,
+      buyerStateCode: states.buyerStateCode,
+    });
+    const { data: updated, error } = await core
+      .from("document_lines")
+      .update({ cgst_amount: gst.cgstAmount, sgst_amount: gst.sgstAmount, igst_amount: gst.igstAmount })
+      .eq("id", line.id)
+      .select("id");
+    if (error) throw error;
+    // Row security refuses an update by matching no rows, not with an error.
+    if (!updated?.length) throw new Error("This order was saved without GST, and you don't have permission to add it.");
+  }
+}
 
 /** Ported from stockpilot-ai-ops's `generateInvoice` mutation -- calls SP-3b's existing
  * generate_sales_invoice() RPC, which copies the order's header totals + line-level tax
@@ -17,6 +71,7 @@ import { refreshPaymentStatusAfterCredit } from "./payments";
  * this module's own equivalent of "issued". `requiredModule: 'gst'` parks the event for
  * an unlicensed business rather than failing it permanently for lack of a handler. */
 export async function generateSalesInvoice(salesOrderId: string): Promise<string> {
+  await ensureOrderGst(salesOrderId);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("generate_sales_invoice", { _document_id: salesOrderId });
   if (error) throw error;

@@ -568,7 +568,8 @@ export async function getCrmQuoteFunnelCounts(businessId: string): Promise<Contr
         .select("total_amount, source_ref")
         .eq("business_id", businessId)
         .eq("doc_type", "invoice")
-        .eq("source_module", "fsm");
+        .eq("source_module", "fsm")
+        .neq("status", "voided");
       if (invoicesError) return { ok: false, error: invoicesError.message };
       revenue = invoices
         .filter((inv) => completedJobIds.has((inv.source_ref as { job_id?: string })?.job_id ?? ""))

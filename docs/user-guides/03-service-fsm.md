@@ -54,12 +54,15 @@ areas or zones today.
    create a duplicate job.
 4. **Invoice** — click **Invoice** on the job (at any status), or let it be created on
    completion if that setting is on. It copies the lines of an approved estimate; otherwise
-   it starts empty. Reorder lines with the up and down arrows. **Send invoice** emails the
-   customer a link to a read-only invoice page (valid for 90 days); sending is refused when
-   the invoice has no charges, the customer has no email, or email isn't set up. **Record
-   payment** when the customer pays; part payments are fine. The invoice becomes Paid by
+   it starts empty. Reorder lines with the up and down arrows. **Send invoice** issues it and
+   emails the customer a link to a read-only invoice page (valid for 90 days); sending is
+   refused when the invoice has no charges, a state it needs for GST is missing, the customer
+   has no email, or email isn't set up. Once an invoice is issued its charges are fixed (see
+   [Correcting an issued invoice](#correcting-an-issued-invoice)). **Record payment** when the
+   customer pays an issued invoice; part payments are fine. The invoice becomes Paid by
    itself once nothing is owed, and Finance shows the same. **More** holds **View and print**
-   and **Void**, which cancels the whole invoice with a credit note and can't be undone. If
+   and, once it's issued, **Void**, which cancels the whole invoice with a credit note and
+   can't be undone. If Finance is licensed, the void reverses the sale in the ledger too. If
    Finance is licensed, an e-invoice / e-way bill panel appears here too.
 
 ### Working a job
@@ -91,6 +94,16 @@ links to the other). "Additional work required" lets CRM know, so a follow-up ca
   schedule — the built-in **Field Technician** template doesn't include it, so add it if your
   technicians should use them.
 
+## Correcting an issued invoice
+
+An issued, sent or paid invoice can't be edited, because your customer has it and your accounts
+and GST returns may already include it. To correct one:
+
+1. If a payment is recorded on it, void the payment first. You record it again on the new invoice.
+2. Open the invoice and choose **More → Void**.
+3. Go back to the job and click **Invoice**. You get a new draft with the same charges, which you
+   can change and issue under a new number.
+
 ## Giving a customer a proper GST invoice
 
 **More → View and print** shows the invoice as your customer sees it: both parties' names,
@@ -108,8 +121,10 @@ add it:
   details**;
 - an HSN/SAC code: the pencil on the charge. The first code you give an item is remembered.
 
-Fill in both states before you issue the invoice: they decide between CGST + SGST and IGST, and
-without them no GST is added. A business registered under the composition scheme gets a **Bill of
+Both states must be filled in before an invoice that charges GST can be issued: they decide
+between CGST + SGST and IGST. Your own is in **Finance → GST profile**; the customer's is in their
+details or billing address. If you don't charge GST, choose **Unregistered** in the GST profile or
+untick **Taxable** on the charges. A business registered under the composition scheme gets a **Bill of
 Supply** instead of a **Tax Invoice**. The e-invoice QR code isn't printed.
 
 ## Correcting a payment: void, never edit

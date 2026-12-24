@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase, writtenRow, type RecordedCall } from "@cofounderai/core/test-support/fake-supabase";
 
-const state = vi.hoisted(() => ({ calls: [] as unknown[], status: "draft", lines: [] as unknown[], client: null as unknown }));
+const state = vi.hoisted(() => ({ calls: [] as unknown[], status: "draft", customerState: "Kerala" as string | null, lines: [] as unknown[], client: null as unknown }));
 const recompute = vi.hoisted(() => vi.fn());
 const publish = vi.hoisted(() => vi.fn());
 
@@ -21,11 +21,15 @@ describe("issueInvoice", () => {
     publish.mockReset();
     state.calls = [];
     state.status = "draft";
-    state.lines = [{ id: "l" }];
+    state.customerState = "Kerala";
+    state.lines = [{ id: "l", quantity: 1, unit_price: 100, tax_rate: 18, taxable: true }];
     state.client = createFakeSupabase({
       query: (call) => {
         state.calls.push(call);
-        return { data: { status: state.status }, error: null };
+        if (call.table === "business_settings") return { data: { state: "Karnataka", gst_registration_type: "regular" }, error: null };
+        if (call.table === "tax_identities") return { data: { state: state.customerState }, error: null };
+        if (call.table === "addresses") return { data: null, error: null };
+        return { data: { status: state.status, party_id: "p" }, error: null };
       },
       rpc: () => ({ data: "INV/26-27/0001", error: null }),
     });
@@ -50,5 +54,12 @@ describe("issueInvoice", () => {
     state.lines = [];
     await expect(issueInvoice("b", "i")).rejects.toThrow("at least one charge");
     expect(written()).toEqual([]);
+  });
+
+  it("ARK-30: refuses, and uses no number, while the customer's state is missing", async () => {
+    state.customerState = null;
+    await expect(issueInvoice("b", "i")).rejects.toThrow("the customer's state");
+    expect(written()).toEqual([]);
+    expect(publish).not.toHaveBeenCalled();
   });
 });

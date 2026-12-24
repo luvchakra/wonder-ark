@@ -54,7 +54,7 @@ function defaultToCurrentMonth(): ReportDateRange {
 async function listFsmInvoicesWithJobContext(businessId: string, range?: ReportDateRange) {
   const core = await coreClient();
   const { data: docs, error } = await withDateRange(
-    core.from("documents").select("id, total_amount, source_ref, doc_date").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm"),
+    core.from("documents").select("id, total_amount, source_ref, doc_date").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
     "doc_date",
     range,
   );
@@ -102,7 +102,7 @@ export const listJobsCompletedReport = cache(async (businessId: string, range?: 
   const [partiesRes, serviceTypesRes, docsRes] = await Promise.all([
     core.from("parties").select("id, name").in("id", partyIds),
     serviceTypeIds.length ? fsm.from("service_types").select("id, name").in("id", serviceTypeIds) : Promise.resolve({ data: [], error: null }),
-    core.from("documents").select("total_amount, source_ref").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm"),
+    core.from("documents").select("total_amount, source_ref").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
   ]);
   if (partiesRes.error) throw partiesRes.error;
   if (serviceTypesRes.error) throw serviceTypesRes.error;
@@ -187,7 +187,7 @@ export const listRevenueByTagReport = cache(async (businessId: string, range?: R
 export const listRevenueByChargeTypeReport = cache(async (businessId: string, range?: ReportDateRange): Promise<RevenueByGroupRow[]> => {
   const core = await coreClient();
   const { data: docs, error: docsError } = await withDateRange(
-    core.from("documents").select("id").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm"),
+    core.from("documents").select("id").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
     "doc_date",
     range,
   );
@@ -256,7 +256,8 @@ export const listCustomerBalancesReport = cache(async (businessId: string): Prom
     .select("id, party_id")
     .eq("business_id", businessId)
     .eq("doc_type", "invoice")
-    .eq("source_module", "fsm");
+    .eq("source_module", "fsm")
+    .neq("status", "voided");
   if (error) throw error;
   if (docs.length === 0) return [];
 
@@ -290,7 +291,8 @@ export const listAccountAgingReport = cache(async (businessId: string): Promise<
     .select("id, party_id, number, due_date, doc_date")
     .eq("business_id", businessId)
     .eq("doc_type", "invoice")
-    .eq("source_module", "fsm");
+    .eq("source_module", "fsm")
+    .neq("status", "voided");
   if (error) throw error;
   if (docs.length === 0) return [];
 
