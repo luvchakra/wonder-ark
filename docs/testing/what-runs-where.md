@@ -35,6 +35,9 @@ labelled PR" rule.
 - **The schema manifest, for every migration** (`scripts/test-platform-schema-manifest.mjs`).
   It fails when `schema-manifest.json` wasn't rebuilt, because the live-database check
   compares against that file.
+- **The function attack test, for every migration** (`scripts/test-function-tenant-attacks.mjs`).
+  It lists the functions a signed-in user can call from the database and calls each one with
+  another customer's ids, so a new function is covered without anyone adding it.
 - **The build when app code changed.** With its cache it takes about 50 s, runs in
   parallel, and catches a broken build before it costs a Vercel deployment.
 - **No E2E on PRs or on `main`.** The suite needs a whole Supabase stack, a browser and a
