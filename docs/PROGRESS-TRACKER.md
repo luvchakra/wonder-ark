@@ -19,19 +19,19 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 645 |
+| ✅ Done | 646 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 1 |
-| **Total** | **729** |
+| **Total** | **730** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
 | [Platform build-out](./plan/04-CLAUDE-CODE-BACKLOG.md) | 74 | 1 | 1 | 76 |
-| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 138 | 7 | 0 | 145 |
+| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 139 | 7 | 0 | 146 |
 | [Discovery — offering-centric upgrade](./plan/10-DISCOVERY-OFFERING-CENTRIC-BACKLOG.md) | 56 | 1 | 1 | 58 |
 | [Discovery — opportunity intelligence](./plan/08-DISCOVERY-OPPORTUNITY-INTELLIGENCE-BACKLOG.md) | 0 | 30 | 0 | 30 |
 | [Compliance / Finance — global tax](./plan/11-COMPLIANCE-GLOBAL-TAX-BACKLOG.md) | 87 | 41 | 0 | 128 |
@@ -491,6 +491,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-15.1` | Live Database Matches the Code | ✅ Done | `apps/web/e2e/multi-user/background-work.spec.ts` +8 |
 | `PLATFORM-P1-16.1` | Launch Lean | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/crm/dashboard/page.tsx` +30 |
 | `PLATFORM-P1-17.1` | Website claims match the app | ✅ Done | `apps/web/components/marketing/claims.test.ts` +2 |
+| `PLATFORM-P1-18.1` | The portal is tested as its admin uses it | ✅ Done | `packages/core/src/admin/platform-audit-log.test.ts` |
 
 ## Discovery — offering-centric upgrade
 
@@ -1161,7 +1162,7 @@ Source: [`docs/plan/14-SUBSCRIPTION-BILLING-BACKLOG.md`](./plan/14-SUBSCRIPTION-
 | `BILL-03` | Create platform billing tables/migrations | ✅ Done | `supabase/migrations/20260926130000_platform_billing.sql` |
 | `BILL-04` | Create Razorpay adapter | ✅ Done | `packages/core/src/billing/providers/razorpay.test.ts` +1 |
 | `BILL-05` | Create Stripe adapter | ✅ Done | `packages/core/src/billing/providers/stripe.test.ts` +1 |
-| `BILL-06` | Create provider configuration | ✅ Done | `packages/core/src/admin/config-history.test.ts` +6 |
+| `BILL-06` | Create provider configuration | ✅ Done | `packages/core/src/admin/config-history.test.ts` +7 |
 | `BILL-07` | Create plan pricing/provider mapping | ✅ Done | `packages/core/src/billing/catalog.ts` +3 |
 | `BILL-08` | Create checkout session service | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/failed/page.tsx` +7 |
 | `BILL-09` | Create customer-facing pricing page | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/plans/page.tsx` |
@@ -1187,7 +1188,7 @@ Source: [`docs/plan/14-SUBSCRIPTION-BILLING-BACKLOG.md`](./plan/14-SUBSCRIPTION-
 | `BILL-29` | Providers | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +9 |
 | `BILL-30` | Billing Events | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +6 |
 | `BILL-31` | Plan provider mappings | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +6 |
-| `BILL-32` | Subscription reconciliation | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +10 |
+| `BILL-32` | Subscription reconciliation | ✅ Done | `apps/web/app/platform/(protected)/billing/actions.ts` +11 |
 | `BILL-33` | Audit | ✅ Done | `packages/core/src/billing/observability.ts` |
 | `BILL-34` | Notifications | ✅ Done | `apps/web/app/(dashboard)/layout.tsx` +4 |
 | `BILL-35` | Email templates | ✅ Done | `packages/core/src/billing/event-handlers.test.ts` +3 |

@@ -5,6 +5,7 @@ import {
   matchesFilters,
   type AuditLogEntry,
 } from "./platform-audit-log-types";
+import { LEGACY_RESOURCE_TYPES, NEW_RESOURCE_TYPES } from "./platform-audit-log";
 
 /**
  * PLATFORM-P0-16.1/16.2/16.3 ("Platform Audit", §20). Unit tests for the pure, DB-free
@@ -55,6 +56,13 @@ describe("AUDIT_RESOURCE_TYPE_OPTIONS", () => {
     ]) {
       expect(keys.has(k as never)).toBe(true);
     }
+  });
+
+  // PLATFORM-P1-18.1: billing provider, billing settings and plan price changes were offered as filters
+  // but read from nowhere, so they never appeared in Audit Search.
+  it("every option is read from exactly one source", () => {
+    const read = [...NEW_RESOURCE_TYPES, ...LEGACY_RESOURCE_TYPES].sort();
+    expect(read).toEqual(AUDIT_RESOURCE_TYPE_OPTIONS.map((o) => o.key).sort());
   });
 
   it("every option has a non-empty label", () => {

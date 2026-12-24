@@ -46,7 +46,7 @@ const selfProvision = process.env.E2E_SELF_PROVISION === "1" && adminAvailable;
 /** The signed-in desktop/mobile specs need either the seeded owner or a hand-made account. */
 const signInAvailable = selfProvision || Boolean(process.env.E2E_TEST_EMAIL && process.env.E2E_TEST_PASSWORD);
 /** Projects that can't run in this environment, reported once rather than silently dropped. */
-const ACCOUNT_PROJECTS = ["tenants", "tenants-teardown", "security", "multi-user", "multi-user-mobile"];
+const ACCOUNT_PROJECTS = ["tenants", "tenants-teardown", "security", "multi-user", "multi-user-mobile", "platform-setup", "platform", "platform-mobile", "platform-switches"];
 const SIGNED_IN_PROJECTS = ["setup", "desktop", "mobile"];
 const blocked = [...(adminAvailable ? [] : ACCOUNT_PROJECTS), ...(signInAvailable ? [] : SIGNED_IN_PROJECTS)];
 if (blocked.length > 0) {
@@ -54,6 +54,14 @@ if (blocked.length > 0) {
     `BLOCKED (not run): ${blocked.join(", ")} -- ${adminAvailable ? "" : "seeding the e2e-qa accounts needs SUPABASE_SERVICE_ROLE_KEY and E2E_ALLOW_FIXTURES=1; "}${signInAvailable ? "" : "no account to sign in as (E2E_SELF_PROVISION=1 with the service-role key, or E2E_TEST_EMAIL/E2E_TEST_PASSWORD)"}`,
   );
 }
+/** The projects that sign in as the seeded platform admin (e2e/platform/). A module's
+ * platform-wide switch closes it to every business, so its spec may not overlap any other:
+ * in a full run it waits for every other project, and is reported as not run if one failed.
+ * A run of chosen files sets E2E_SPECS, because Playwright runs a project's dependencies in
+ * full whatever the filter; there, one worker keeps the files from overlapping. */
+const SWITCHES_SPEC = "module-switches.spec.ts";
+const chosenSpecs = process.env.E2E_SPECS?.trim() ?? "";
+const everyOtherProject = ["security", "multi-user", "unauthenticated", "desktop", "mobile", "platform", "platform-mobile"];
 /** Comma-separated extra engines for the cross-browser smoke ("firefox,webkit"). Only
  * Chromium is installed by default; the others need `npx playwright install`. */
 const extraBrowsers = (process.env.E2E_BROWSERS ?? "").split(",").map((b) => b.trim()).filter(Boolean);
@@ -65,7 +73,7 @@ export default defineConfig({
   // One retry in CI: a test that passes only on it is reported as flaky
   // (scripts/e2e-summary.mjs) so it gets a root cause, never as a pass.
   retries: isCI ? 1 : 0,
-  workers: isCI ? 2 : undefined,
+  workers: chosenSpecs.includes(SWITCHES_SPEC) ? 1 : isCI ? 2 : undefined,
   // results.json feeds the run summary (passed / failed / flaky / not run and the slowest
   // spec files); it sits in the output folder, which is cleared at the start of a run.
   reporter: isCI
@@ -137,6 +145,35 @@ export default defineConfig({
       testMatch: /(^|\/)multi-user\/.*\.mobile\.spec\.ts/,
       dependencies: ["tenants"],
       use: { ...devices["Pixel 7"] },
+    },
+
+    // The Platform Administration portal in normal use (e2e/platform/): the seeded platform
+    // admin enrols a second factor once, and every spec reuses that session.
+    {
+      name: "platform-setup",
+      testMatch: /(^|\/)platform\.setup\.ts/,
+      dependencies: ["tenants"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "platform",
+      testMatch: /(^|\/)platform\/.*\.spec\.ts/,
+      testIgnore: `**/${SWITCHES_SPEC}`,
+      dependencies: ["platform-setup"],
+      use: { ...devices["Desktop Chrome"], storageState: "playwright/.auth/platform-admin.json" },
+    },
+    {
+      name: "platform-mobile",
+      testMatch: /(^|\/)platform\/pages\.spec\.ts/,
+      grep: /ADM-01/,
+      dependencies: ["platform-setup"],
+      use: { ...devices["Pixel 7"], storageState: "playwright/.auth/platform-admin.json" },
+    },
+    {
+      name: "platform-switches",
+      testMatch: `**/platform/${SWITCHES_SPEC}`,
+      dependencies: ["platform-setup", ...(chosenSpecs ? [] : everyOtherProject.filter((name) => !blocked.includes(name)))],
+      use: { ...devices["Desktop Chrome"], storageState: "playwright/.auth/platform-admin.json" },
     },
     ...extraBrowsers.map((engine) => ({
       name: `smoke-${engine}`,

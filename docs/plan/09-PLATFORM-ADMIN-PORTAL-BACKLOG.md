@@ -2170,3 +2170,17 @@ credits section shows a sentence instead of Buy buttons while Razorpay has no ke
 **When online payment is switched on,** update this wording in the same change: `faq.tsx`,
 `trust.tsx` and `pricing.tsx` in `apps/web/components/marketing/`, `/pricing`, the Billing & AI
 answers in `packages/core/src/help/faq.ts`, and §7 of the Getting started guide.
+
+## PLATFORM-P1-18.1 — The portal is tested as its admin uses it (ARK-06, 2026-12-24)
+
+The nightly suite checked only that other people are turned away. It now has a platform admin
+of its own, in the throwaway test database only, who sets up two-factor sign-in and uses the
+portal: every page in the menu (desktop and phone), plans, billing, module switches and AI
+routing (`apps/web/e2e/platform/`, scenarios ADM-* in `docs/testing/E2E_TEST_PLAN.md`).
+
+Found and fixed: changes to billing providers, billing settings and plan prices were recorded
+but never listed in Audit Search.
+
+Still open: a paid checkout, refund and provider sync need the provider's test keys. The AI
+routing policy is recorded but no AI call follows it (PLATFORM-P0-09.3). A module's
+platform-wide switch is enforced by the app, not by the database's own policies.

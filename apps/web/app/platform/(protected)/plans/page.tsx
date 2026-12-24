@@ -44,14 +44,14 @@ export default async function PlatformPlansPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Subscription Plans</h1>
           <p className="text-sm text-zinc-400">
             The platform-wide pricing catalog every WonderArk business subscribes from.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm" className={PLATFORM_EXPORT_BUTTON_CLASS}>
             <Link href="/platform/plans/compare">Compare plans</Link>
           </Button>

@@ -54,13 +54,15 @@ export {
 /** The resource types written straight into `platform.audit_log` (the six this story's own
  * migration added triggers for, plus later direct writers) -- the only
  * ones with rows in `platform.audit_log`. */
-const NEW_RESOURCE_TYPES: AuditResourceType[] = [
+export const NEW_RESOURCE_TYPES: AuditResourceType[] = [
   "compliance_country",
   "compliance_pack",
   "compliance_pack_feature",
   "plan_feature",
   "plan_limit",
   "plan_module",
+  // BILL-32 -- provider price mappings added and switched on or off.
+  "plan_price",
   // PLATFORM-P0-10.4 -- AI feature kill switch changes.
   "ai_operation_switch",
   // PLATFORM-P1-02.3 -- business limit overrides created and revoked.
@@ -81,8 +83,9 @@ const NEW_RESOURCE_TYPES: AuditResourceType[] = [
   "platform_key",
 ];
 
-/** The eleven resource types PLATFORM-P0-17 already built history tables for. */
-const LEGACY_RESOURCE_TYPES: ConfigResourceType[] = [
+/** The resource types with their own history table: the eleven PLATFORM-P0-17 built, and
+ * the two BILL-06 added. */
+export const LEGACY_RESOURCE_TYPES: ConfigResourceType[] = [
   "plan",
   "feature_flag",
   "announcement",
@@ -94,6 +97,8 @@ const LEGACY_RESOURCE_TYPES: ConfigResourceType[] = [
   "email_template",
   "integration",
   "module_status",
+  "billing_provider",
+  "billing_settings",
 ];
 
 type AuditLogRow = {

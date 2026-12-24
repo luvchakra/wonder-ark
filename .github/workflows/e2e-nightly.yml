@@ -114,10 +114,12 @@ jobs:
 
       # Never fails the step itself: the summary below decides, so the reports are always
       # written and uploaded first.
-      - name: E2E (security, multi-user, signed-out, desktop, mobile)
+      - name: E2E (security, multi-user, signed-out, desktop, mobile, platform admin)
         working-directory: apps/web
         env:
           SPECS: ${{ steps.specs.outputs.list }}
+          # Read by playwright.config.ts: which files were chosen, empty for all.
+          E2E_SPECS: ${{ steps.specs.outputs.list }}
         run: |
           set +e
           # shellcheck disable=SC2086 -- SPECS is a checked, space-separated list
