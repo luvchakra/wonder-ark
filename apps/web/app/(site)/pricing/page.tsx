@@ -63,7 +63,8 @@ export default async function PricingPage() {
         <h1 className="text-3xl font-semibold tracking-tight text-landing-fg sm:text-4xl">Pricing</h1>
         <p className="mt-4 text-landing-muted">
           Start free, then license the modules your business runs. Prices are in Indian Rupees and exclude
-          GST, which is added where applicable.
+          GST, which is added where applicable. Online payment isn&apos;t open yet, so every module is free to turn
+          on for now.
         </p>
       </header>
 
@@ -138,8 +139,7 @@ export default async function PricingPage() {
           </h2>
           <p className="mt-2 max-w-3xl text-sm text-landing-muted">
             AI features — drafting, research, strategy and replies — are counted in runs. Each Discovery offering
-            includes up to {FREE_TIER_MONTHLY_RUN_LIMIT} AI runs a month. Need more? Add a credit pack; purchased runs
-            stay on your account until you use them. You can also connect your own OpenAI, Anthropic or Google API key,
+            includes up to {FREE_TIER_MONTHLY_RUN_LIMIT} AI runs a month. You can also connect your own OpenAI, Anthropic or Google API key,
             in which case your provider bills you for its usage.
           </p>
         </div>
@@ -153,7 +153,7 @@ export default async function PricingPage() {
           ))}
         </div>
         <p className="text-xs text-landing-muted">
-          Credit packs are bought from Settings → Billing once you&apos;re signed in.
+          Credit packs add runs beyond the monthly allowance. They can&apos;t be bought yet, because online payment isn&apos;t open.
         </p>
       </section>
 

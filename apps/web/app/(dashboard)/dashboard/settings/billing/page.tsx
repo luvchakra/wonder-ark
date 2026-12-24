@@ -6,6 +6,7 @@ import { getCreditBalance, listCreditPurchases } from "@cofounderai/core/billing
 import { CREDIT_PLANS } from "@cofounderai/core/billing/plans";
 import { AiSection } from "@/components/settings/ai-section";
 import { SubscriptionPlans } from "@/components/settings/subscription-plans";
+import { getRazorpayCredentials } from "@cofounderai/core/billing/razorpay";
 import { BuyCredits } from "@/components/settings/buy-credits";
 import { CreditPurchaseHistory } from "@/components/settings/credit-purchase-history";
 import { connectProviderAction, disconnectProviderAction } from "./actions";
@@ -24,10 +25,11 @@ export default async function BillingSettingsPage() {
   const account = await getCurrentAccount();
   if (!account) redirect("/login");
 
-  const [connection, creditBalance, creditPurchases] = await Promise.all([
+  const [connection, creditBalance, creditPurchases, razorpay] = await Promise.all([
     getAiProviderConnection(account.id),
     getCreditBalance(account.id),
     listCreditPurchases(account.id),
+    getRazorpayCredentials(),
   ]);
 
   return (
@@ -57,7 +59,7 @@ export default async function BillingSettingsPage() {
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Remaining balance</p>
           <p className="mt-1 text-2xl font-semibold">{creditBalance.remaining_runs.toLocaleString("en-IN")} runs</p>
         </div>
-        <BuyCredits plans={CREDIT_PLANS} accountName={account.name} />
+        <BuyCredits plans={CREDIT_PLANS} accountName={account.name} available={razorpay !== null} />
         <CreditPurchaseHistory purchases={creditPurchases} />
       </section>
 

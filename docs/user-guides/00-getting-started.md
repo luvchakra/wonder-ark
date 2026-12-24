@@ -185,6 +185,10 @@ a business from the switcher and navigation without deleting anything;
 
 ## 7. Plans, billing and AI credits
 
+**Online payment isn't open yet.** Until it is, an owner or admin can turn on any module at
+no charge (§6), and paid plans and AI credit packs can't be bought. The rest of this section
+describes how billing works once it opens.
+
 Each business has its own plan, which decides the modules it can use. Open
 **\<business\> → Billing** (the **Billing** button on the **Business** page,
 or **Manage plan** in the Plans list under avatar menu → Billing) to see the
@@ -252,7 +256,7 @@ from WonderArk. WonderArk tests the key before
 - **Monthly allowance.** On the included credits, each offering (workspace) gets 200 AI runs
   or $20 of AI cost a month, whichever is reached first; then AI features pause for it until
   next month — unless you have bought credits.
-- **AI credits.** Buy a credit pack — **Starter**, **Growth** or **Scale**;
+- **AI credits.** Once online payment opens, buy a credit pack — **Starter**, **Growth** or **Scale**;
   each card shows its price and how many AI runs it adds. Credits are spent
   automatically, one run at a time, only once a workspace has used up its
   free monthly allowance. They are shared across every business and offering

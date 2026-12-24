@@ -1,0 +1,39 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { BuyCredits } from "../settings/buy-credits";
+import { Faq } from "./faq";
+import { Pricing } from "./pricing";
+import { Trust } from "./trust";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+
+/** PLATFORM-P1-17.1: the home page claims only what the app does today. */
+const page = [Faq, Pricing, Trust]
+  .map((section) => renderToStaticMarkup(createElement(section)))
+  .join(" ")
+  .replace(/\s+/g, " ");
+
+describe("home page claims", () => {
+  it("doesn't offer payment methods that aren't switched on", () => {
+    expect(page).not.toMatch(/\bUPI\b|Razorpay|Stripe|pay securely/i);
+    expect(page).toContain("Online payment isn&#x27;t open");
+  });
+
+  it("says AI can send by itself when a business turns that on", () => {
+    expect(page).not.toMatch(/never sends|before anything is sent|approve AI-generated outreach before/i);
+    expect(page).toContain("Send automatically");
+    expect(page).toContain("off to begin with");
+  });
+});
+
+describe("AI credit packs", () => {
+  const plans = [{ key: "starter", label: "Starter", amount_inr_paise: 100_000, credited_runs: 500 }] as never;
+  const render = (available: boolean) => renderToStaticMarkup(createElement(BuyCredits, { plans, accountName: "Acme", available }));
+
+  it("shows Buy only when payment is set up", () => {
+    expect(render(true)).toContain("Buy");
+    expect(render(false)).not.toContain("<button");
+    expect(render(false)).toContain("online payment isn&#x27;t open");
+  });
+});

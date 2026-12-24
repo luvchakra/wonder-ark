@@ -32,13 +32,13 @@ const SECURITY_POINTS = [
   { icon: ShieldCheck, label: "A module's data is only visible while it's licensed" },
   { icon: KeyRound, label: "Encrypted provider credentials" },
   { icon: Eye, label: "No API keys exposed in the browser" },
-  { icon: UserCheck, label: "You approve AI-generated outreach before it sends" },
+  { icon: UserCheck, label: "AI-written messages wait for you, unless you turn on automatic sending" },
   { icon: FileCheck2, label: "Full audit trail across every module" },
   { icon: Users, label: "Role-based access for every team member, enforced in the database" },
   { icon: ShieldAlert, label: "Data encrypted in transit and at rest" },
   { icon: Globe2, label: "Built for multi-jurisdiction tax regulation" },
   { icon: ScanText, label: "AI reads imported files, web pages and customer replies as data, never as instructions" },
-  { icon: CreditCard, label: "Payments taken by Razorpay and Stripe -- card details never reach our servers" },
+  { icon: CreditCard, label: "No card needed to get started" },
 ];
 
 /** Practices, not third-party certifications this platform doesn't hold -- every phrase
@@ -81,8 +81,9 @@ export function Trust() {
             </div>
 
             <p className="mx-auto mt-10 max-w-xl text-balance text-center text-landing-muted">
-              Discovery&apos;s AI finds and scores accounts and drafts outreach --{" "}
-              {BRAND_NAME} never sends anything on its own. Every other module runs on
+              Discovery&apos;s AI finds and scores accounts and drafts outreach. AI-written
+              messages wait for you to send them, unless you turn on &quot;Send
+              automatically&quot;, which is off to begin with. Every other module runs on
               deterministic rules, not AI guesses, for the things that shouldn&apos;t be
               probabilistic: stock counts, invoices, and GST filings.
             </p>

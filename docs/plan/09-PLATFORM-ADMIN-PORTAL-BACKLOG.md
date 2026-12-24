@@ -2159,3 +2159,14 @@ roles and RLS are unchanged. If the flags can't be read, the features stay hidde
 Two exceptions on purpose: a post opened from Acquisition is still editable although Marketing
 is hidden, and Finance's Backfill and Exceptions stay because they repair missing entries.
 To add a feature to the list, add an entry there; to retire one for good, remove the entry.
+
+## PLATFORM-P1-17.1 — Website claims match the app (owner, 2026-12-24)
+
+No payment provider is enabled and no plan has a price, so the website and help say online
+payment isn't open yet and every module is free to turn on for now. AI-written messages wait
+for a person unless a business turns on "Send automatically", and the website says so. The AI
+credits section shows a sentence instead of Buy buttons while Razorpay has no keys.
+
+**When online payment is switched on,** update this wording in the same change: `faq.tsx`,
+`trust.tsx` and `pricing.tsx` in `apps/web/components/marketing/`, `/pricing`, the Billing & AI
+answers in `packages/core/src/help/faq.ts`, and §7 of the Getting started guide.
