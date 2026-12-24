@@ -8,7 +8,6 @@ import { getAnnouncementsByBusiness } from "@cofounderai/core/announcements/acti
 import { isBusinessAdminEmail, isPlatformAdminEmail } from "@cofounderai/core/rbac/platform-admin";
 import { mainUrl } from "@cofounderai/core/lib/org-address";
 import type { ShellAlert } from "@cofounderai/core/shell/types";
-import { getCurrentAccount } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { getAiProviderConnection } from "@cofounderai/module-discovery/lib/ai-providers/queries";
 import {
   getAccountBusinesses,
@@ -21,6 +20,7 @@ import { getMarketingFundingAlerts } from "@cofounderai/module-discovery/lib/ale
 import { getExportAlerts } from "@/lib/exports/alerts";
 import { getMyBusinessAccess, modulesVisibleTo, type BusinessAccess } from "@cofounderai/core/rbac/effective";
 import { getBillingAlerts } from "@/lib/billing-alerts";
+import { requireSignedInAccount } from "@/lib/signed-in-account";
 import { creditsUsedPercent } from "@cofounderai/module-discovery/lib/usage/format";
 import { FREE_TIER_MONTHLY_COST_LIMIT_USD } from "@cofounderai/module-discovery/lib/usage/limits";
 import { listLicensedModuleKeysByBusiness } from "@cofounderai/core/licensing/queries";
@@ -169,16 +169,7 @@ async function loadCreditsUsedPercent(accountId: string): Promise<number | undef
  */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
-  // Independent round trips (verifying the session vs. an RLS-scoped accounts query
-  // keyed off the session cookie, not off `user`) -- run them together. getClaims()
-  // verifies the token's signature locally against the project's public key rather than
-  // asking the Auth server on every page (see packages/core/src/db/middleware.ts).
-  const [{ data: claims }, account] = await Promise.all([
-    supabase.auth.getClaims(),
-    getCurrentAccount(),
-  ]);
-  const user = claims?.claims;
-  if (!user) redirect("/login");
+  const { user, account } = await requireSignedInAccount(supabase);
 
   const [{ businesses, productsByBusiness }, pendingLegal] = await Promise.all([
     account ? getAccountBusinesses(account.id) : Promise.resolve({ businesses: [], productsByBusiness: {} }),

@@ -394,6 +394,15 @@ export async function updateSession(request: NextRequest) {
     const onPlatform = effectivePath === "/platform" || effectivePath.startsWith("/platform/");
     const back = helpReturnPath(effectivePath) ?? (onPlatform ? "/platform" : null);
     if (back) url.search = `?next=${encodeURIComponent(back)}`;
+    // A button pressed after the session ended is a server action, sent by fetch. An ordinary
+    // redirect re-posts the action to /login, which can't run it, and the person sees a raw
+    // "unexpected response" error. This header is how Next tells its own client to navigate.
+    if (request.method === "POST" && request.headers.has("next-action")) {
+      return new NextResponse(null, {
+        status: 303,
+        headers: { "x-action-redirect": `${url.pathname}${url.search};push` },
+      });
+    }
     return NextResponse.redirect(url);
   }
 

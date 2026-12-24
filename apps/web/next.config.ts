@@ -37,6 +37,12 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // Browsers ask for /favicon.ico on their own. With no such file it was read as a business's
+  // address and rendered the dashboard, failing for everyone signed out.
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/brand/favicon-48.png" }];
+  },
+
   async redirects() {
     return [
       {
