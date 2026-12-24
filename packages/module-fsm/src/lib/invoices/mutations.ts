@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto";
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { SITE_URL } from "@cofounderai/core/site";
+import { loadGstStates, missingGstStateReason } from "@cofounderai/core/documents/gst-states";
 import { publish } from "@cofounderai/core/events/mutations";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { recordPayment, allocatePayment, voidPayment } from "@cofounderai/core/payments/mutations";
@@ -13,7 +15,7 @@ import { generatePortalToken, hashPortalToken, resolvePortalToken } from "../por
 import { getEstimateForOpportunity } from "../estimates/queries";
 import { recomputeAndPersistTotals } from "../estimates/mutations";
 import { getInvoice, getInvoiceForJob, listInvoiceLines } from "./queries";
-import { platformKey } from "@cofounderai/core/admin/platform-key-store";
+import type { Invoice } from "./types";
 
 // Reused as-is for invoice charge lines -- both functions are already generic over any
 // `core.documents` id, nothing about them is actually estimate-specific (F-3's own
@@ -32,11 +34,13 @@ function coreClient() {
  * F-5) or an estimate that was never approved starts with an empty invoice, and staff
  * add charges directly here -- this invoice editor is the only charge-line UI such a
  * job ever gets, closing the gap F-7 deliberately left open ("Charges are deliberately
- * not repeated here" -- true for opportunity-sourced jobs, not for job-only ones). */
+ * not repeated here" -- true for opportunity-sourced jobs, not for job-only ones).
+ * ARK-28: an issued invoice is corrected by voiding it, so a job whose invoice was voided
+ * gets a new draft, starting from the voided invoice's own charges. */
 export async function getOrCreateInvoiceForJob(businessId: string, jobId: string): Promise<string> {
   await requireModule(businessId, "fsm");
   const existing = await getInvoiceForJob(businessId, jobId);
-  if (existing) return existing.id;
+  if (existing && existing.status !== "voided") return existing.id;
 
   const fsm = await createFsmClient();
   const { data: job, error: jobError } = await fsm.from("jobs").select("party_id, opportunity_id").eq("id", jobId).eq("business_id", businessId).single();
@@ -51,32 +55,32 @@ export async function getOrCreateInvoiceForJob(businessId: string, jobId: string
   if (docError) throw docError;
   const invoiceId: string = doc.id;
 
-  if (job.opportunity_id) {
+  let copyFrom: string | null = existing?.id ?? null;
+  if (!copyFrom && job.opportunity_id) {
     const estimate = await getEstimateForOpportunity(businessId, job.opportunity_id);
-    if (estimate && estimate.status === "approved") {
-      const lines = await listInvoiceLines(businessId, estimate.id);
-      if (lines.length > 0) {
-        const { error: linesError } = await core.from("document_lines").insert(
-          lines.map((l) => ({
-            business_id: businessId,
-            document_id: invoiceId,
-            item_id: l.item_id,
-            quantity: l.quantity,
-            unit_price: l.unit_price,
-            tax_rate: l.tax_rate,
-            taxable: l.taxable,
-            hsn_code: l.hsn_code,
-            job_charge_type_id: l.job_charge_type_id,
-            sort_order: l.sort_order,
-          })),
-        );
-        if (linesError) throw linesError;
-        // Recomputes each copied line's own CGST/SGST/IGST split fresh (never trusting
-        // the estimate's already-computed amounts for a second financial document) --
-        // core.documents' own trigger then sums those into the header automatically.
-        await recomputeAndPersistTotals(businessId, invoiceId);
-      }
-    }
+    if (estimate?.status === "approved") copyFrom = estimate.id;
+  }
+  const lines = copyFrom ? await listInvoiceLines(businessId, copyFrom) : [];
+  if (lines.length > 0) {
+    const { error: linesError } = await core.from("document_lines").insert(
+      lines.map((l) => ({
+        business_id: businessId,
+        document_id: invoiceId,
+        item_id: l.item_id,
+        quantity: l.quantity,
+        unit_price: l.unit_price,
+        tax_rate: l.tax_rate,
+        taxable: l.taxable,
+        hsn_code: l.hsn_code,
+        job_charge_type_id: l.job_charge_type_id,
+        sort_order: l.sort_order,
+      })),
+    );
+    if (linesError) throw linesError;
+    // Recomputes each copied line's own CGST/SGST/IGST split fresh (never trusting
+    // already-computed amounts for a second financial document) -- core.documents' own
+    // trigger then sums those into the header automatically.
+    await recomputeAndPersistTotals(businessId, invoiceId);
   }
 
   return invoiceId;
@@ -95,12 +99,14 @@ export async function getOrCreateInvoiceForJob(businessId: string, jobId: string
 export async function issueInvoice(businessId: string, invoiceId: string): Promise<void> {
   await requireModule(businessId, "fsm");
   const core = await coreClient();
-  const { data: doc, error } = await core.from("documents").select("status").eq("id", invoiceId).eq("business_id", businessId).single();
+  const { data: doc, error } = await core.from("documents").select("status, party_id").eq("id", invoiceId).eq("business_id", businessId).single();
   if (error) throw error;
   if (doc.status !== "draft") return;
 
   const lines = await listInvoiceLines(businessId, invoiceId);
   if (lines.length === 0) throw new Error("Add at least one charge before issuing the invoice.");
+  const missingState = missingGstStateReason(await loadGstStates(core, businessId, doc.party_id), lines);
+  if (missingState) throw new Error(missingState);
   // The customer's state or GSTIN may have been filled in since the last charge was added.
   await recomputeAndPersistTotals(businessId, invoiceId);
 
@@ -139,21 +145,21 @@ async function resolveJobCustomerEmail(businessId: string, jobId: string): Promi
  * enough that a real customer never hits it, short enough not to be a permanent link. */
 export async function sendInvoice(businessId: string, jobId: string, invoiceId: string): Promise<void> {
   await requireModule(businessId, "fsm");
+  // Everything that can refuse the email comes before issuing, which can't be undone.
+  const toEmail = await resolveJobCustomerEmail(businessId, jobId);
+  // EMAIL-SMTP-01: the platform's SMTP mailbox (Platform admin → Keys).
+  const fromAddress = (await platformSender())?.fromEmail;
+  if (!fromAddress) throw new Error(EMAIL_NOT_SET_UP);
+
   await issueInvoice(businessId, invoiceId);
 
   const invoice = await getInvoice(businessId, invoiceId);
   if (!invoice) throw new Error("Invoice not found.");
   if (invoice.status === "voided") throw new Error("This invoice was voided and can no longer be sent.");
 
-  const toEmail = await resolveJobCustomerEmail(businessId, jobId);
-
   const core = await coreClient();
   const { data: business } = await core.from("businesses").select("name, website").eq("id", businessId).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
-
-  // EMAIL-SMTP-01: the platform's SMTP mailbox (Platform admin → Keys).
-  const fromAddress = (await platformSender())?.fromEmail;
-  if (!fromAddress) throw new Error(EMAIL_NOT_SET_UP);
 
   const rawToken = generatePortalToken();
   const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
@@ -230,6 +236,10 @@ export async function recordManualPayment(
   if (!(amount > 0)) throw new Error("Payment amount must be greater than zero.");
   const invoice = await getInvoice(businessId, invoiceId);
   if (!invoice) throw new Error("Invoice not found.");
+  // A payment makes an invoice paid, and a draft made paid would never get a number, reach
+  // Finance or be open to change again.
+  if (invoice.status === "draft") throw new Error("Issue the invoice before recording a payment.");
+  if (invoice.status === "voided") throw new Error("This invoice was voided and can't take a payment.");
 
   const payment = await recordPayment({ businessId, partyId: invoice.party_id, method, amount, reference: reference || null, notes: notes || null });
   await allocatePayment({ businessId, paymentId: payment.id, documentId: invoiceId, amount });
@@ -265,26 +275,36 @@ export async function voidInvoicePayment(
   await syncInvoiceStatusFromBalance(businessId, invoiceId);
 }
 
-/** "Void by adjusting charges" / "credit note, never by deletion -- GST requires the
- * audit trail" (PRD §1.4, §4: `issued|sent -> voided`). Header-only reversal (no
- * per-line detail on the credit note itself -- not required by the MUST scope, unlike
- * `inventory.create_credit_note()`'s own fuller version, which FSM can't call anyway:
- * it lives in the `inventory` schema, a module-boundary violation). Idempotent. */
-export async function voidInvoiceViaCreditNote(businessId: string, invoiceId: string, reason?: string): Promise<void> {
-  await requireModule(businessId, "fsm");
-  const invoice = await getInvoice(businessId, invoiceId);
-  if (!invoice) throw new Error("Invoice not found.");
-  if (invoice.status === "voided") return;
+/** One id per invoice, so two voids at once can't raise two credit notes. */
+function voidCreditNoteId(invoiceId: string): string {
+  const h = createHash("sha256").update(`fsm-void-credit-note:${invoiceId}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
 
+/** The credit note that voids an invoice, created once however often the void is retried. */
+async function ensureVoidCreditNote(businessId: string, invoice: Invoice, reason?: string): Promise<string> {
   const core = await coreClient();
+  const { data: existing, error: existingError } = await core
+    .from("documents")
+    .select("id")
+    .eq("business_id", businessId)
+    .eq("doc_type", "credit_note")
+    .contains("source_ref", { invoice_id: invoice.id })
+    .limit(1)
+    .maybeSingle();
+  if (existingError) throw existingError;
+  if (existing) return existing.id;
+
   const { data: number, error: numberError } = await core.rpc("next_number", { p_business_id: businessId, p_scope: "credit_note", p_prefix: "CN" });
   if (numberError) throw numberError;
 
-  const { error: cnError } = await core.from("documents").insert({
+  const id = voidCreditNoteId(invoice.id);
+  const { error } = await core.from("documents").insert({
+    id,
     business_id: businessId,
     doc_type: "credit_note",
     source_module: "fsm",
-    source_ref: { invoice_id: invoiceId },
+    source_ref: { invoice_id: invoice.id },
     party_id: invoice.party_id,
     number,
     status: "issued",
@@ -297,8 +317,35 @@ export async function voidInvoiceViaCreditNote(businessId: string, invoiceId: st
     igst_amount: invoice.igst_amount,
     total_amount: invoice.total_amount,
   });
-  if (cnError) throw cnError;
+  if (error) {
+    // Another request may have got there first with the same credit note.
+    const { data: raced } = await core.from("documents").select("id").eq("business_id", businessId).eq("id", id).maybeSingle();
+    if (!raced) throw error;
+  }
+  return id;
+}
 
+/** "Void by adjusting charges" / "credit note, never by deletion -- GST requires the
+ * audit trail" (PRD §1.4, §4: `issued|sent -> voided`). Header-only reversal (no
+ * per-line detail on the credit note itself -- not required by the MUST scope, unlike
+ * `inventory.create_credit_note()`'s own fuller version, which FSM can't call anyway:
+ * it lives in the `inventory` schema, a module-boundary violation).
+ *
+ * ARK-29: the credit note is published as `document.issued`, which is what reverses the
+ * sale in Finance's ledger. The invoice is marked voided last, so a void that stops part-way
+ * can be tried again: it finds its credit note, and Finance posts each document once. A
+ * draft was never issued, so there is nothing to credit. */
+export async function voidInvoiceViaCreditNote(businessId: string, invoiceId: string, reason?: string): Promise<void> {
+  await requireModule(businessId, "fsm");
+  const invoice = await getInvoice(businessId, invoiceId);
+  if (!invoice) throw new Error("Invoice not found.");
+  if (invoice.status === "voided") return;
+  if (invoice.status === "draft") throw new Error("This invoice hasn't been issued, so there is nothing to void. Change its charges instead.");
+
+  const creditNoteId = await ensureVoidCreditNote(businessId, invoice, reason);
+  await publish({ businessId, type: "document.issued", payload: { documentId: creditNoteId, docType: "credit_note" }, requiredModule: "gst" });
+
+  const core = await coreClient();
   const { error: voidError } = await core.from("documents").update({ status: "voided" }).eq("id", invoiceId).eq("business_id", businessId);
   if (voidError) throw voidError;
 }

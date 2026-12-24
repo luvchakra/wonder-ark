@@ -215,12 +215,15 @@ function jobIdOf(sourceRef: unknown): string | undefined {
 }
 
 /** Every fsm-issued invoice document for the business -- the predicates of
- * invoices/queries.ts#listInvoices (and every report built on it), newest first. */
-async function listFsmInvoiceDocs(businessId: string, columns: string, range?: ReportDateRange): Promise<InvoiceDocRow[]> {
+ * invoices/queries.ts#listInvoices, newest first. A voided invoice is neither revenue nor owed,
+ * so only the invoice list itself asks for them. */
+async function listFsmInvoiceDocs(businessId: string, columns: string, range?: ReportDateRange, options: { includeVoided?: boolean } = {}): Promise<InvoiceDocRow[]> {
   const core = await coreClient();
   return fetchAllRows<InvoiceDocRow>((from, to) =>
     withDateRange(
-      core.from("documents").select(columns).eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm"),
+      options.includeVoided
+        ? core.from("documents").select(columns).eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm")
+        : core.from("documents").select(columns).eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
       "doc_date",
       range,
     )
@@ -244,7 +247,7 @@ async function balancesByDocumentId(documentIds: readonly string[]): Promise<Map
 
 /** EXP-FSM-05 -- invoices/queries.ts#listInvoices, every row. */
 export async function listInvoicesForExport(businessId: string): Promise<InvoiceListItem[]> {
-  const docs = await listFsmInvoiceDocs(businessId, INVOICE_SELECT);
+  const docs = await listFsmInvoiceDocs(businessId, INVOICE_SELECT, undefined, { includeVoided: true });
   if (docs.length === 0) return [];
   const invoices = docs.map(toInvoice);
 

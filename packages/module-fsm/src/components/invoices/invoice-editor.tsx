@@ -107,7 +107,7 @@ export function InvoiceEditor({
   updateLineAction: (lineId: string, patch: UpdateChargeLineInput) => Promise<void>;
   deleteLineAction: (lineId: string) => Promise<void>;
   reorderAction: (orderedLineIds: string[]) => Promise<void>;
-  sendAction: () => Promise<void>;
+  sendAction: () => Promise<{ error: string } | void>;
   recordPaymentAction: (method: PaymentMethod, amount: number, reference: string, notes: string) => Promise<void>;
   voidAction: (reason: string) => Promise<void>;
   /** SEC-7: payments are corrected by voiding, never edited or deleted. */
@@ -126,13 +126,14 @@ export function InvoiceEditor({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const run = (fn: () => Promise<void>, onSuccessNotice?: string) => {
+  const run = (fn: () => Promise<{ error: string } | void>, onSuccessNotice?: string) => {
     setError(null);
     setNotice(null);
     startTransition(async () => {
       try {
-        await fn();
-        if (onSuccessNotice) setNotice(onSuccessNotice);
+        const result = await fn();
+        if (result) setError(result.error);
+        else if (onSuccessNotice) setNotice(onSuccessNotice);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Something went wrong.");
       }
@@ -150,8 +151,10 @@ export function InvoiceEditor({
 
   const isVoided = invoice.status === "voided";
   const canSend = canEdit && !isVoided && lines.length > 0;
-  // Judged on the balance, not the status: a charge added after payment is owed again.
-  const canPay = canRecordPayment && !isVoided && balanceAmount > 0;
+  const isDraft = invoice.status === "draft";
+  // ARK-28: charges are fixed once the invoice is issued.
+  const canEditCharges = canEdit && isDraft;
+  const canPay = canRecordPayment && !isDraft && !isVoided && balanceAmount > 0;
   const showPaymentActions = canVoidPayment && Boolean(voidPaymentAction);
   const openVoidPayment = (p: Payment & { allocated_amount: number }) => {
     setPaymentVoidReason("");
@@ -186,7 +189,7 @@ export function InvoiceEditor({
               Record payment
             </Button>
           ) : null}
-          {canEdit && !isVoided ? (
+          {canEditCharges ? (
             <Button size="sm" onClick={() => setAddOpen(true)}>
               <Plus className="size-4" aria-hidden="true" />
               Add charge
@@ -196,7 +199,7 @@ export function InvoiceEditor({
             <MoreMenuItem asChild>
               <Link href={documentHref}>View and print</Link>
             </MoreMenuItem>
-            {canVoid && !isVoided ? (
+            {canVoid && !isDraft && !isVoided ? (
               <MoreMenuItem className="text-destructive" onSelect={() => setVoidOpen(true)}>
                 Void
               </MoreMenuItem>
@@ -207,6 +210,11 @@ export function InvoiceEditor({
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
+      {canEdit && !isDraft && !isVoided ? (
+        <p className="text-sm text-muted-foreground">
+          This invoice is issued, so its charges are fixed. To change them, void it, then choose Invoice on the job for a new draft.
+        </p>
+      ) : null}
 
       {lines.length === 0 ? (
         <EmptyState variant="inline" message="No charges added yet." />
@@ -226,7 +234,7 @@ export function InvoiceEditor({
                       <p className="text-xs text-muted-foreground">{line.job_charge_type_name}</p>
                     ) : null}
                   </div>
-                  {canEdit && !isVoided ? (
+                  {canEditCharges ? (
                     <div className="flex shrink-0 items-center gap-1">
                       <Button
                         variant="ghost"
@@ -271,7 +279,7 @@ export function InvoiceEditor({
                   <label className="flex items-center gap-1.5">
                     <Checkbox
                       checked={line.taxable}
-                      disabled={!canEdit || isVoided || pending}
+                      disabled={!canEditCharges || pending}
                       onCheckedChange={(checked) => run(() => updateLineAction(line.id, { taxable: checked === true }))}
                     />
                     Taxable
@@ -282,7 +290,7 @@ export function InvoiceEditor({
                   <p className="text-base font-semibold">
                     {inr.format(line.quantity * line.unit_price + line.cgst_amount + line.sgst_amount + line.igst_amount)}
                   </p>
-                  {canEdit && !isVoided ? (
+                  {canEditCharges ? (
                     <div className="flex gap-1">
                       <button
                         type="button"
@@ -319,14 +327,14 @@ export function InvoiceEditor({
                 <TableHead className="text-right">Unit price</TableHead>
                 <TableHead>Taxable</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                {canEdit && !isVoided ? <TableHead /> : null}
+                {canEditCharges ? <TableHead /> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
               {lines.map((line, i) => (
                 <TableRow key={line.id}>
                   <TableCell>
-                    {canEdit && !isVoided ? (
+                    {canEditCharges ? (
                       <div className="flex flex-col">
                         <button
                           type="button"
@@ -359,14 +367,14 @@ export function InvoiceEditor({
                   <TableCell>
                     <Checkbox
                       checked={line.taxable}
-                      disabled={!canEdit || isVoided || pending}
+                      disabled={!canEditCharges || pending}
                       onCheckedChange={(checked) => run(() => updateLineAction(line.id, { taxable: checked === true }))}
                     />
                   </TableCell>
                   <TableCell className="text-right font-medium">
                     {inr.format(line.quantity * line.unit_price + line.cgst_amount + line.sgst_amount + line.igst_amount)}
                   </TableCell>
-                  {canEdit && !isVoided ? (
+                  {canEditCharges ? (
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <Button

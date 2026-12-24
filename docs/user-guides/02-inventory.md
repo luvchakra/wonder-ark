@@ -55,7 +55,8 @@ or charged as IGST.
   **Discount** comes off before GST is worked out, and GST is charged on **Shipping** too, at
   the items' own rates.
 - **Sales Invoices** — **New invoice**, pick a confirmed or shipped order, then **Generate
-  invoice**. Open an invoice to see its lines, totals and what is **Still owed**. When the
+  invoice**. If the order charges GST, your state and the customer's must be filled in first; an
+  order saved without them gets its GST now. Open an invoice to see its lines, totals and what is **Still owed**. When the
   customer pays, click **Record payment** (needs the invoice-edit permission) and enter the
   amount, date and method; part payments are fine. The invoice becomes Partially paid or
   Paid by itself, and Finance's **Receivables** drops the same amount. A payment entered

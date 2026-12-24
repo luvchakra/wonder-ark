@@ -53,7 +53,7 @@ export async function updateJob(id: string, businessId: string, patch: UpdateJob
   const update: Record<string, unknown> = {};
   if ("serviceTypeId" in patch) update.service_type_id = patch.serviceTypeId;
   if ("description" in patch) update.description = patch.description;
-  if ("scopeOfWork" in patch) update.scopeOfWork = patch.scopeOfWork;
+  if ("scopeOfWork" in patch) update.scope_of_work = patch.scopeOfWork;
 
   const { error } = await supabase.from("jobs").update(update).eq("id", id).eq("business_id", businessId);
   if (error) throw error;

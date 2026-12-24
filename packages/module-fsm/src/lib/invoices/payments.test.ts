@@ -53,6 +53,13 @@ describe("a Service invoice becomes paid only through a payment", () => {
     expect(updates()).toHaveLength(0);
   });
 
+  it.each(["draft", "voided"])("takes no payment on a %s invoice", async (status) => {
+    setup({ paid_amount: 0, balance_amount: 1180 });
+    getInvoice.mockResolvedValue({ id: "inv-1", party_id: "cust-1", status });
+    await expect(mutations.recordManualPayment(BUSINESS, "inv-1", "upi", 1180)).rejects.toThrow();
+    expect(recordPayment).not.toHaveBeenCalled();
+  });
+
   it("has no way to set paid or unpaid by hand", () => {
     expect(Object.keys(mutations).filter((name) => /^markInvoice(Paid|Unpaid)$/.test(name))).toEqual([]);
   });
