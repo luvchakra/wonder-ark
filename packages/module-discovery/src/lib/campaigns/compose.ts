@@ -1,5 +1,6 @@
 import { emailSendCheck } from "../messages/email-status";
 import { MERGE_FIELD_LABEL, cityOf, renderTemplate, type MergeValues } from "./render";
+import { asLetter } from "./letter";
 import { withOpening } from "./opening-text";
 import { STOP_REASON } from "./stops";
 import {
@@ -106,7 +107,9 @@ export function composeStep(input: {
     sender_name: input.sender.fromName,
     business_name: input.sender.businessName,
   };
-  const rendered = renderTemplate(template, values);
+  // DISC-CAMP-P0-03.3: text a person wrote from scratch goes as they wrote it.
+  const letter = template.origin === "user_provided" ? template : { ...template, body: asLetter(template.body, { firstName: Boolean(values.first_name?.trim()) }) };
+  const rendered = renderTemplate(letter, values);
   if (!rendered.ok) {
     return rendered.reason === "missing_merge_field"
       ? { ok: false, code: "missing_merge_field", reason: `Not sent: this prospect has no value for ${rendered.missing.map((field) => MERGE_FIELD_LABEL[field]).join(", ")}` }

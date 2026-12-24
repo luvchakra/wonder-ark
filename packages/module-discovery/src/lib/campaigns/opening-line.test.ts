@@ -169,10 +169,17 @@ describe("composeStep with an opening", () => {
 
   it("puts the opening after the greeting and leaves the reviewed text as it was", () => {
     const composed = composeStep({ ...base, opening: GOOD });
-    expect(composed).toMatchObject({ ok: true, body: `Hi Asha,\n\n${GOOD}\n\nWe help.\n\nRavi` });
+    expect(composed).toMatchObject({ ok: true, body: `Hi Asha,\n\n${GOOD}\n\nWe help.\n\nBest regards,\nRavi` });
   });
 
   it("sends the reviewed text alone without one", () => {
-    expect(composeStep({ ...base, opening: null })).toMatchObject({ ok: true, body: "Hi Asha,\n\nWe help.\n\nRavi" });
+    expect(composeStep({ ...base, opening: null })).toMatchObject({ ok: true, body: "Hi Asha,\n\nWe help.\n\nBest regards,\nRavi" });
+  });
+
+  it("adds a greeting and closing to AI text, and sends a person's own text as they wrote it (DISC-CAMP-P0-03.3)", () => {
+    const text = (origin: string) => [{ id: "t", step_id: "s1", segment: "general", subject: "About {{company}}", body: "We help.\r\n\r\n{{sender_name}}", origin }] as never;
+    expect(composeStep({ ...base, templates: text("ai_generated") })).toMatchObject({ ok: true, body: "Hi Asha,\n\nWe help.\n\nBest regards,\nRavi" });
+    expect(composeStep({ ...base, templates: text("user_modified"), recipient: { ...base.recipient, contact: { ...base.recipient.contact, first_name: null } } })).toMatchObject({ ok: true, body: "Hello,\n\nWe help.\n\nBest regards,\nRavi" });
+    expect(composeStep({ ...base, templates: text("user_provided") })).toMatchObject({ ok: true, body: "We help.\r\n\r\nRavi" });
   });
 });

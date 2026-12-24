@@ -244,7 +244,7 @@ describe("a due enrollment", () => {
       from: { name: "Sender w1", address: "owner@w1.example" },
       headers: { "List-Unsubscribe": expect.stringContaining("/api/unsubscribe?t="), "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     });
-    expect(String(message.text)).toContain("Hello Company p1 in Pune, from FieldDesk.\n\nSender w1\nAcme Software");
+    expect(String(message.text)).toContain("Hello Company p1 in Pune, from FieldDesk.\n\nBest regards,\nSender w1\nAcme Software");
     expect(String(message.text)).toContain("Unsubscribe: ");
     expect(sends()).toEqual([expect.objectContaining({ enrollment_id: "e1", step_id: "c1-s1", status: "sent", reason: null, message_id: messages()[0]!.id })]);
     expect(messages()[0]).toMatchObject({ direction: "outbound", status: "sent", subject: "An idea for Company p1", provider_message_id: "<k1@prospect.example@sent>", contact_id: "k1" });

@@ -217,6 +217,7 @@ messages a business starts.
 ### DISC-CAMP-P0-02.4 — Sender mailbox: connect, guard the host, send a test, SMTP sending
 ### DISC-CAMP-P0-03.1 — Write messages per step and line of work; merge-field renderer; edit and provenance labels
 ### DISC-CAMP-P0-03.2 — Optional personal opening line, validated and metered
+### DISC-CAMP-P0-03.3 — Emails read as a letter: greeting, paragraphs, closing line and signature
 ### DISC-CAMP-P0-04.1 — Stops on reply, bounce, complaint, unsubscribe, outcome; suppression rows; reading the mailbox for replies and bounces
 ### DISC-CAMP-P0-04.2 — Reply matched to the right workspace; redelivery safe; draft answer for interested replies
 ### DISC-CAMP-P0-04.3 — Automatic pause on bounce or complaint rate
@@ -236,6 +237,10 @@ messages a business starts.
 
 Where the build differs from the text above. The live repo wins (`CLAUDE.md`).
 
+- **DISC-CAMP-P0-03.3.** `letter.ts` adds a greeting ("Hi Asha," for a named contact, else "Hello,") and "Best
+  regards," above the signature when an email is composed, so stored series get them too. Text marked "Written by
+  you" is left alone. `renderEmailHtml` reads Windows line endings (an edited text saved from a form had them, and
+  arrived as one paragraph), keeps line breaks and makes lists of dashed lines.
 - **`20261112100000` is applied and frozen.** Later schema changes are new files: `20261112110000` adds
   `discovery.messages.send_claimed_at` and `send_attempt` for the one-send-per-message claim.
 - **"Failed" needs proof; everything else is "unknown".** The SMTP library labels a socket error or a socket timeout

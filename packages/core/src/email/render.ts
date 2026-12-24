@@ -24,16 +24,33 @@ function inlineToHtml(text: string): string {
     .join("");
 }
 
+const TEXT_STYLE = "font-size:15px;line-height:1.6;color:#27272a;";
+const BULLET = /^[-*•]\s+/;
+
+/** One line ending everywhere: a text saved from a form has Windows line endings, which
+ * hid its blank lines and ran the whole email into one paragraph (DISC-CAMP-P0-03.3). */
+const unixLines = (body: string) => body.replace(/\r\n?/g, "\n");
+
+/** Blank lines separate paragraphs, a line break inside one is kept (a signature's lines),
+ * and lines starting with "- " become a list. */
 function bodyToHtmlParagraphs(body: string): string {
-  return body
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map(
-      (p) =>
-        `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#27272a;">${inlineToHtml(p)}</p>`,
-    )
-    .join("");
+  const html: string[] = [];
+  for (const block of unixLines(body).split(/\n[^\S\n]*\n\s*/)) {
+    const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+    for (let at = 0; at < lines.length; ) {
+      const bullets = BULLET.test(lines[at]!);
+      let end = at;
+      while (end < lines.length && BULLET.test(lines[end]!) === bullets) end += 1;
+      const run = lines.slice(at, end);
+      html.push(
+        bullets
+          ? `<ul style="margin:0 0 16px;padding:0 0 0 20px;${TEXT_STYLE}">${run.map((line) => `<li style="margin:0 0 6px;">${inlineToHtml(line.replace(BULLET, ""))}</li>`).join("")}</ul>`
+          : `<p style="margin:0 0 16px;${TEXT_STYLE}">${run.map(inlineToHtml).join("<br>")}</p>`,
+      );
+      at = end;
+    }
+  }
+  return html.join("");
 }
 
 /**
@@ -116,6 +133,6 @@ export function renderEmailHtml(input: {
 /** Plain-text fallback for clients that don't render HTML -- same content, ** markers
  * stripped rather than converted, plus the unsubscribe link when there is one (PRIV-1). */
 export function renderEmailText(body: string, unsubscribeUrl?: string | null): string {
-  const text = body.replace(/\*\*(.+?)\*\*/g, "$1");
+  const text = unixLines(body).replace(/\*\*(.+?)\*\*/g, "$1");
   return unsubscribeUrl ? `${text}\n\n--\nUnsubscribe: ${unsubscribeUrl}` : text;
 }

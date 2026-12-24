@@ -10,6 +10,8 @@ import { getBusinessIdForWorkspace } from "../tenancy/queries";
 import { getBusiness } from "../tenancy/queries";
 import { HOST_REFUSAL_MESSAGE, IMAP_PORT, SMTP_PORTS, resolveSafeHost, type HostLookup } from "./host-guard";
 import { suggestMailSettings, type MxResolver } from "./mail-provider";
+import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { renderEmailHtml } from "@cofounderai/core/email/render";
 import { sendViaSmtp, type MailboxConnection, type SmtpDeps } from "./smtp";
 
 /**
@@ -276,7 +278,7 @@ export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}):
   const mailbox = toSending(row);
   if (!mailbox) return { status: "failed", message: "The stored password couldn't be read. Enter it again and save." };
 
-  const text = `This is a test from WonderArk. Your mailbox ${mailbox.fromEmail} is connected, and campaign emails for this offering will be sent from it.`;
+  const text = `This is a test from WonderArk. Your mailbox ${mailbox.fromEmail} is connected.\n\nCampaign emails for this offering will be sent from it.`;
   const result = await sendViaSmtp(
     mailbox.connection,
     {
@@ -285,7 +287,7 @@ export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}):
       to: user.email,
       subject: "WonderArk test: your mailbox is connected",
       text,
-      html: `<p>${text}</p>`,
+      html: renderEmailHtml({ brandName: BRAND_NAME, body: text, websiteUrl: null, replyToEmail: mailbox.fromEmail, platform: true }),
     },
     deps,
   );

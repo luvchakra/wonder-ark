@@ -37,6 +37,25 @@ describe("renderEmailHtml", () => {
     expect(html.match(/<p style="margin:0 0 16px/g)).toHaveLength(2);
   });
 
+  it("keeps paragraphs in a text saved from a form, which has Windows line endings", () => {
+    const html = renderEmailHtml({ ...BASE, body: "One\r\n\r\nTwo\r\n\r\nThree" });
+
+    expect(html.match(/<p style="margin:0 0 16px/g)).toHaveLength(3);
+    expect(html).not.toContain("\r");
+  });
+
+  it("keeps the line breaks inside a signature", () => {
+    expect(renderEmailHtml({ ...BASE, body: "Hi\n\nBest regards,\nAsha\nAcme <Co>" })).toContain("Best regards,<br>Asha<br>Acme &lt;Co&gt;</p>");
+  });
+
+  it("makes a list of dashed lines, escaping each", () => {
+    const html = renderEmailHtml({ ...BASE, body: "It does:\n- Quotes\n- <b>Bills</b>\nand more" });
+
+    expect(html).toContain("It does:</p><ul");
+    expect(html.match(/<li /g)).toHaveLength(2);
+    expect(html).toContain("&lt;b&gt;Bills&lt;/b&gt;</li></ul><p");
+  });
+
   it("converts **bold** to <strong>", () => {
     const html = renderEmailHtml({ ...BASE, body: "A **bold** word" });
 
