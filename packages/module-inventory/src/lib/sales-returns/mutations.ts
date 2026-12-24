@@ -1,4 +1,5 @@
 import { createClient } from "../../db/server";
+import { refreshPaymentStatusAfterCredit } from "../sales-invoices/payments";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import type { SalesReturnReason, SalesReturnStatus } from "./types";
 
@@ -53,6 +54,13 @@ export async function approveSalesReturn(salesReturnId: string): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("approve_sales_return", { _document_id: salesReturnId });
   if (error) throw error;
+
+  const { data: approved } = await supabase
+    .from("sales_returns")
+    .select("org_id, sales_invoice_id")
+    .eq("id", salesReturnId)
+    .maybeSingle();
+  if (approved?.sales_invoice_id) await refreshPaymentStatusAfterCredit(approved.org_id, approved.sales_invoice_id);
 }
 
 export async function setSalesReturnStatus(salesReturnId: string, status: SalesReturnStatus): Promise<void> {

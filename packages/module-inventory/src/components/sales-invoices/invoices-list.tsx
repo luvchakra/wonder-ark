@@ -16,12 +16,15 @@ import {
 } from "@cofounderai/core/ui/table";
 import { GenerateInvoiceModal } from "./generate-invoice-modal";
 import { InvoiceDetail } from "./invoice-detail";
+import type { PaymentActionResult } from "./invoice-payments";
 import { formatDate, inr } from "@cofounderai/core/lib/format";
 import {
   PAYMENT_STATUS_LABEL,
   type CreditNote,
   type EligibleSalesOrder,
+  type InvoicePayments,
   type PaymentStatus,
+  type RecordInvoicePaymentInput,
   type SalesInvoice,
   type SalesInvoiceItem,
 } from "../../lib/sales-invoices/types";
@@ -34,7 +37,7 @@ const PAYMENT_STATUS_VARIANT: Record<PaymentStatus, "default" | "secondary" | "o
 
 /** Ported from stockpilot-ai-ops's routes/_authenticated/sales-invoices.tsx
  * `SalesInvoices` component. Gated on invoices.create for generating a new invoice,
- * invoices.edit for the payment-status selector, invoices.cancel for recording a
+ * invoices.edit for recording a payment, invoices.cancel for recording a
  * credit note -- matching the original's own three-permission split. */
 export function InvoicesList({
   invoices,
@@ -42,8 +45,11 @@ export function InvoicesList({
   canCreate,
   canEdit,
   canCancel,
+  canVoidPayment,
   generateAction,
-  updatePaymentStatusAction,
+  recordPaymentAction,
+  voidPaymentAction,
+  fetchPayments,
   createCreditNoteAction,
   fetchItems,
   fetchCreditNotes,
@@ -53,8 +59,11 @@ export function InvoicesList({
   canCreate: boolean;
   canEdit: boolean;
   canCancel: boolean;
+  canVoidPayment: boolean;
   generateAction: (salesOrderId: string) => Promise<string>;
-  updatePaymentStatusAction: (invoiceId: string, status: PaymentStatus) => Promise<void>;
+  recordPaymentAction: (invoiceId: string, input: RecordInvoicePaymentInput) => Promise<PaymentActionResult>;
+  voidPaymentAction: (invoiceId: string, paymentId: string, reason: string) => Promise<PaymentActionResult>;
+  fetchPayments: (invoiceId: string) => Promise<InvoicePayments>;
   createCreditNoteAction: (invoiceId: string, isFull: boolean, subtotal: number | null, reason: string | null) => Promise<void>;
   fetchItems: (invoiceId: string) => Promise<SalesInvoiceItem[]>;
   fetchCreditNotes: (invoiceId: string) => Promise<CreditNote[]>;
@@ -175,16 +184,10 @@ export function InvoicesList({
                 creditNotes={detailCreditNotes}
                 canEdit={canEdit}
                 canCancel={canCancel}
-                onUpdatePaymentStatus={(status) =>
-                  startTransition(async () => {
-                    try {
-                      await updatePaymentStatusAction(current.id, status);
-                      toast.success("Payment status updated.");
-                    } catch (error) {
-                      toast.error(error instanceof Error ? error.message : "Could not update payment status.");
-                    }
-                  })
-                }
+                canVoidPayment={canVoidPayment}
+                recordPaymentAction={recordPaymentAction}
+                voidPaymentAction={voidPaymentAction}
+                fetchPayments={fetchPayments}
                 onCreateCreditNote={(isFull, subtotal, reason) =>
                   startTransition(async () => {
                     try {

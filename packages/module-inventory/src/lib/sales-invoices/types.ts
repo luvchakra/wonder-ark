@@ -1,3 +1,5 @@
+import type { Payment, PaymentMethod } from "@cofounderai/core/payments/types";
+
 /**
  * Mirrors `inventory.sales_invoices`/`inventory.sales_invoice_items`/
  * `inventory.credit_notes` -- compat views (SP-4) over `core.documents`/
@@ -28,6 +30,35 @@ export type SalesInvoice = {
   updated_at: string;
   customer_name: string;
   so_number: string;
+};
+
+/** What an invoice still owes, in the same terms as Finance's Receivables: the total less
+ * credit notes and payments. `status` stays "unpaid" for an invoice credited in full with
+ * nothing paid, because no money arrived. */
+export type InvoiceBalance = { paid: number; credited: number; outstanding: number; status: PaymentStatus };
+
+export function invoiceBalance(total: number, paid: number, credited: number): InvoiceBalance {
+  const round = (value: number) => Math.round(value * 100) / 100;
+  const outstanding = Math.max(0, round(total - credited - paid));
+  return {
+    paid: round(paid),
+    credited: round(credited),
+    outstanding,
+    status: round(paid) <= 0 ? "unpaid" : outstanding > 0 ? "partial" : "paid",
+  };
+}
+
+export type InvoicePayment = Payment & { allocated_amount: number };
+
+export type InvoicePayments = InvoiceBalance & { payments: InvoicePayment[] };
+
+export type RecordInvoicePaymentInput = {
+  /** Generated once per payment by the form, so sending it twice records it once. */
+  paymentId: string;
+  method: PaymentMethod;
+  amount: number;
+  paymentDate: string;
+  reference: string | null;
 };
 
 export type SalesInvoiceItem = {

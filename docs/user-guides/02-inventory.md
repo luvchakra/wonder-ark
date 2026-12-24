@@ -53,8 +53,13 @@ or charged as IGST.
   isn't enough); shipping takes it out of stock and releases the reservation. You can cancel
   until the order ships. Confirming and shipping are separate permissions.
 - **Sales Invoices** — **New invoice**, pick a confirmed or shipped order, then **Generate
-  invoice**. Open an invoice to see its lines and totals, set its payment status (needs the
-  invoice-edit permission), or **Record credit note**: full, or partial by **Taxable value**
+  invoice**. Open an invoice to see its lines, totals and what is **Still owed**. When the
+  customer pays, click **Record payment** (needs the invoice-edit permission) and enter the
+  amount, date and method; part payments are fine. The invoice becomes Partially paid or
+  Paid by itself, and Finance's **Receivables** drops the same amount. A payment entered
+  wrongly is corrected with **Void** and a reason (see
+  [Correcting a payment](/help/service-fsm#correcting-a-payment-void-never-edit)).
+  **Record credit note**: full, or partial by **Taxable value**
   with tax credited in proportion and an optional reason. Credit notes need the
   invoice-cancel permission and net off what's payable.
 - **Customers** and **Suppliers** — the lists the orders above draw on. Customers are the
