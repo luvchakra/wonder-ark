@@ -41,11 +41,11 @@ Exceptions
   **Waitlist**), **Generate summary** (AI), **Assign** and **Not actionable**. A high-intent
   *comment* offers **Create Lead / Create Opportunity / Create Task** (lead and opportunity
   need a known contact).
-  - **Replying** works for WhatsApp only. Instagram conversations show "Sending replies from
-    here isn't supported for Instagram yet"; Facebook Messenger has no reply box. Inside
-    Meta's 24-hour service window you write a free-form reply, **Send image** (image URL and
-    caption) or **Send template**; once the window closes only approved templates can be
-    sent — a Meta rule.
+  - **Replying** works for WhatsApp, Instagram and Facebook Messenger, for 24 hours after the
+    customer's last message — a Meta rule. On WhatsApp you can also **Send image** (image URL
+    and caption), and once the 24 hours pass only an approved template (**Send template**).
+    An Instagram *comment* can be answered with one private message, within 7 days. A reply
+    Meta refuses shows **Failed**.
   - **Suggested reply (template)** is a canned reply picked by keyword — not AI.
   - **Check before sending** runs an AI check that flags things like "Unsupported claim" or
     "Overly long"; it never blocks **Send**.
@@ -185,39 +185,43 @@ developer account. WonderArk never creates the Meta App or completes its
 consent screen for you — you bring your own Meta App, and WonderArk
 connects to it.
 
-1. **Create (or reuse) a Meta App** at developers.facebook.com and add the
-   relevant product — "WhatsApp" for WhatsApp Business, or
-   "Instagram"/"Messenger" for Instagram DMs and Facebook Messenger.
-2. **Copy the App Secret** from the Meta App dashboard and give it to
-   whoever operates your WonderArk deployment, saying whether it is for
-   WhatsApp or for Instagram/Messenger. WonderArk uses it to verify every
-   incoming webhook really came from Meta.
-3. **Invent a verify token** (any secret string of your choosing). Give it to
-   the same person, and enter it in the "Verify Token" field when you
-   configure the webhook in the Meta dashboard. Meta uses it once to confirm
-   you own the endpoint before sending real traffic.
-4. **Point Meta's webhook at WonderArk.** In the Meta dashboard's Webhooks
-   section, set the callback URL to:
-   - `https://<your-domain>/api/webhooks/crm-whatsapp` for WhatsApp
-   - `https://<your-domain>/api/webhooks/crm-meta` for Instagram or Messenger
-     (both subscribe to this same URL)
+1. **Create (or reuse) a Meta app** at developers.facebook.com and add the
+   product you need: "WhatsApp" for WhatsApp Business, "Messenger" for Facebook
+   Messenger, and "Instagram" for Instagram direct messages. One app can hold all three.
+2. **Copy the App Secret** from the app's **App settings → Basic** page. WonderArk uses it
+   to check that every incoming message really came from Meta, so nothing arrives without
+   it. It belongs to your business only.
+3. **Get an access token** from the same app:
+   - **WhatsApp:** the **Phone number ID** and an access token, from the app's WhatsApp
+     setup page. The token on that page is temporary; use a permanent one from a system user
+     in Meta Business settings once you go live.
+   - **Instagram or Messenger:** a **Page access token** for your Facebook Page, from the
+     app's Messenger settings. For Instagram, the Instagram professional account must be
+     linked to that Page.
+4. **Connect inside WonderArk:**
+   - **WhatsApp:** **CRM → WhatsApp**. Paste the Phone number ID, the access token and the
+     App Secret, then click **Connect WhatsApp**.
+   - **Instagram and Facebook Messenger:** **CRM → Channels**. Create a channel if you
+     don't have one, then under "Connected accounts" choose the provider, paste the Page
+     access token and the App Secret, and click **Connect**. WonderArk finds the account from
+     the token, and asks Meta to deliver that Page's messages.
 
-   Subscribe to the message-received field (and, for Instagram, "comments"
-   too, so comment replies can be recovered).
-5. **Set the environment variables before connecting anything** — the
-   webhook will reject incoming events with "not configured" until both the
-   app secret and verify token are set.
-6. **Back inside WonderArk**, connect the channel where it lives:
-   - **WhatsApp:** **CRM → WhatsApp**. Paste the **Phone number ID** and an **Access token** from Meta and click **Connect WhatsApp**.
-     WonderArk checks them against Meta immediately — a bad token fails right
-     away instead of silently breaking on your first customer message — and
-     never shows the token again. **Disconnect** removes the connection.
-   - **Instagram and Facebook Messenger:** **CRM → Channels**. Create a channel
-     if you don't have one, then under "Connected accounts" pick the provider
-          and paste in the Page ID (the "Page/number/location ID" field) and an access token from
-     Meta's dashboard. Google Business Messages is listed there too, but WonderArk doesn't
-     receive messages from it. Each account's **Instant reply** setting is described in
-     [Instant acknowledgement](#instant-acknowledgement).
+   WonderArk checks the token with Meta straight away and never shows it or the App Secret
+   again. **Disconnect** stops messages in both directions. To replace a token or secret,
+   connect the same account again. Each account's **Instant reply** setting is described in
+   [Instant acknowledgement](#instant-acknowledgement).
+5. **Point Meta's webhook at WonderArk.** On the same WonderArk page open **Values for your
+   Meta app's webhook**. In your Meta app's webhook settings, paste the **Callback URL** and
+   the **Verify token**, save, and subscribe to **messages** (for Instagram, **comments**
+   too). WhatsApp has one address; Instagram and Messenger share another.
+6. **Publish the Meta app.** Until Meta has approved it (App Review, Advanced Access),
+   it delivers Instagram and Messenger messages only from people who have a role on your app.
+   Test with one of them first.
+
+Meta has its own prices. When this guide was updated, it gave each WhatsApp number 1,000 free
+replies a month and charged after that, and charged for template messages; check Meta's
+WhatsApp pricing page. WonderArk adds nothing to them.
+
 7. **WhatsApp templates**: on the WhatsApp screen, register any templates
    you've already had approved in Meta's dashboard (name, language, variable
    count) so the reply composer can use them once the 24-hour free window
@@ -238,10 +242,10 @@ connects to it.
     is rate-limiting or not responding, a reconnect form with a fresh token
     when authorization has expired — and are also rechecked automatically once a day.
 
-If a message doesn't arrive: check the connection badge first, then that the
-two environment variables above are set on the deployment (the webhook rejects
-events with "not configured" until they are) and that Meta's webhook shows the
-same verify token and callback URL.
+If a message doesn't arrive: check that the account shows no "Messages can't arrive" note,
+that the App Secret is from the same Meta app that owns the webhook, that Meta's webhook shows
+the callback URL and verify token from WonderArk and is subscribed to **messages**, and that
+the app is published.
 
 ## Routing rules & escalation
 

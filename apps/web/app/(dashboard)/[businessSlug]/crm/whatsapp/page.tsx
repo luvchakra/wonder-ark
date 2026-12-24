@@ -5,6 +5,10 @@ import { listChannelConnections } from "@cofounderai/module-crm/lib/channel-conn
 import { listWhatsAppTemplates } from "@cofounderai/module-crm/lib/whatsapp/templates";
 import { listClickToChatLinks, countAttributedConversations } from "@cofounderai/module-crm/lib/click-to-chat/queries";
 import { buildWaMeLink } from "@cofounderai/module-crm/lib/click-to-chat/link";
+import { metaVerifyTokenFor } from "@cofounderai/module-crm/lib/webhooks/verify-token";
+import { MetaWebhookDetails } from "@cofounderai/module-crm/components/channels/meta-webhook-details";
+import { platformKey } from "@cofounderai/core/admin/platform-key-store";
+import { SITE_URL } from "@cofounderai/core/site";
 import { formatDateTime } from "@cofounderai/core/lib/format";
 import { Alert, AlertDescription } from "@cofounderai/core/ui/alert";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -72,6 +76,9 @@ export default async function CrmWhatsAppPage({ params }: { params: Promise<{ bu
 
   const connections = await listChannelConnections(businessId);
   const whatsapp = connections.find((c) => c.channel === "whatsapp" && c.status !== "disconnected");
+  // CRM-META-APP-01: without an App Secret nothing Meta sends for this number is accepted.
+  const canReceive = Boolean(whatsapp?.has_app_secret || (await platformKey("CRM_WHATSAPP_APP_SECRET")));
+  const webhook = { callbackUrl: `${SITE_URL}/api/webhooks/crm-whatsapp`, verifyToken: metaVerifyTokenFor(businessId) };
   const templates = await listWhatsAppTemplates(businessId);
   const clickToChatLinks = await listClickToChatLinks(businessId);
   const clickToChatCounts = await Promise.all(clickToChatLinks.map((link) => countAttributedConversations(businessId, link.id)));
@@ -145,15 +152,19 @@ export default async function CrmWhatsAppPage({ params }: { params: Promise<{ bu
                   <AiReplyModeForm action={setAiReplyModeAction.bind(null, businessId, whatsapp.id)} mode={whatsapp.ai_reply_mode} />
                 </CollapsibleContent>
               </Collapsible>
-              {whatsapp.status === "reauthorization_required" ? (
+              {whatsapp.status === "reauthorization_required" || !canReceive ? (
                 <div className="border-t pt-3">
-                  <p className="pb-2 text-xs text-muted-foreground">Reconnect with a fresh access token:</p>
-                  <ConnectWhatsAppForm action={connectWhatsAppAction.bind(null, businessId)} />
+                  <p className="pb-2 text-xs text-muted-foreground">
+                    {canReceive ? "Reconnect with a fresh access token:" : "Customer messages can't arrive yet: reconnect with your Meta app's App Secret."}
+                  </p>
+                  <ConnectWhatsAppForm action={connectWhatsAppAction.bind(null, businessId)} webhook={webhook} />
                 </div>
-              ) : null}
+              ) : (
+                <MetaWebhookDetails {...webhook} field="messages" />
+              )}
             </div>
           ) : (
-            <ConnectWhatsAppForm action={connectWhatsAppAction.bind(null, businessId)} />
+            <ConnectWhatsAppForm action={connectWhatsAppAction.bind(null, businessId)} webhook={webhook} />
           )}
         </CardContent>
       </Card>

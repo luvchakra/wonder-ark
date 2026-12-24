@@ -3,7 +3,7 @@ import { createClient } from "../../db/server";
 import { createAdminClient } from "../../db/admin";
 import type { ChannelAccount, ChannelProvider } from "./types";
 
-const SAFE_COLUMNS = "id, business_id, channel_id, provider, external_account_id, status, instant_reply_mode, last_synced_at, created_at, updated_at";
+const SAFE_COLUMNS = "id, business_id, channel_id, provider, external_account_id, status, instant_reply_mode, last_synced_at, has_app_secret, created_at, updated_at";
 
 /** UI-facing read layer -- deliberately never selects access_token_encrypted/
  * refresh_token_encrypted, same discipline module-discovery/lib/ai-providers/queries.ts
@@ -46,6 +46,8 @@ export const listChannelAccounts = cache(async (businessId: string): Promise<Cha
 export async function getConnectedChannelAccountByExternalId(
   provider: ChannelProvider,
   externalAccountId: string,
+  /** CRM-META-APP-01: the accounts this delivery's signature was proved for. */
+  authorizedAccountIds?: string[],
 ): Promise<{
   id: string;
   business_id: string;
@@ -55,13 +57,14 @@ export async function getConnectedChannelAccountByExternalId(
   accessTokenEncrypted: string;
 } | null> {
   const admin = createAdminClient();
-  const { data, error } = await admin
+  let query = admin
     .from("channel_accounts")
     .select("id, business_id, channel_id, external_account_id, instant_reply_mode, access_token_encrypted")
     .eq("provider", provider)
     .eq("external_account_id", externalAccountId)
-    .eq("status", "connected")
-    .maybeSingle();
+    .eq("status", "connected");
+  if (authorizedAccountIds) query = query.in("id", authorizedAccountIds);
+  const { data, error } = await query.maybeSingle();
   if (error) throw error;
   if (!data) return null;
   return {

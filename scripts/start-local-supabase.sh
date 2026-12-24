@@ -53,7 +53,7 @@ node -e '
     `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${d.PUBLISHABLE_KEY}`,
     `SUPABASE_SERVICE_ROLE_KEY=${d.SECRET_KEY}`,
     "CRON_SECRET=local-e2e-cron-secret-000000000000",
-    "API_KEY_ENCRYPTION_SECRET=local-e2e-only-not-a-secret-0123456789abcdef",
+    `API_KEY_ENCRYPTION_SECRET=${require("crypto").randomBytes(32).toString("base64")}`,
     "",
   ].join("\n"));
 ' "$status" apps/web/.env.local

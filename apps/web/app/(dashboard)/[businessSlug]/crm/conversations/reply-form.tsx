@@ -52,6 +52,7 @@ export function WhatsAppReplyForm({
   suggestedDraftSources,
   aiDraft: initialAiDraft,
   draftAction,
+  placeholder = "Type a WhatsApp reply...",
 }: {
   action: (state: SendWhatsAppReplyActionState, formData: FormData) => Promise<SendWhatsAppReplyActionState>;
   checkAction: (draftText: string) => Promise<{ flags: ResponseQualityFlag[] } | { error: string }>;
@@ -60,6 +61,8 @@ export function WhatsAppReplyForm({
   /** PLATFORM-P1-12.1: the stored AI draft for the latest customer message, if one was made. */
   aiDraft?: StoredReplyDraft | null;
   draftAction?: () => Promise<StoredReplyDraft | { error: string }>;
+  /** CRM-META-APP-01: the same composer answers Instagram and Messenger. */
+  placeholder?: string;
 }) {
   const [aiDraft, setAiDraft] = useState<StoredReplyDraft | null>(initialAiDraft ?? null);
   const [draftError, setDraftError] = useState<string | null>(null);
@@ -136,7 +139,7 @@ export function WhatsAppReplyForm({
           ) : null}
         </div>
       ) : null}
-      <Textarea ref={textareaRef} name="text" placeholder="Type a WhatsApp reply..." rows={2} required onChange={() => setFlags(null)} />
+      <Textarea ref={textareaRef} name="text" placeholder={placeholder} rows={2} required onChange={() => setFlags(null)} />
 
       {flags && flags.length > 0 ? (
         <ul className="flex flex-col gap-1 rounded-lg border border-dashed border-amber-500/50 bg-amber-500/5 p-2 text-xs">

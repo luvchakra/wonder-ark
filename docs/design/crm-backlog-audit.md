@@ -2949,3 +2949,20 @@ entry above) was caught and fixed before completion, and a full regression check
 (seq #72, re-verifying CRM-01.6's four original acceptance criteria against 33
 subsequent stories' worth of code built on the same interaction model) found no
 regression anywhere in the run.
+
+## CRM-META-APP-01 -- each business's own Meta app, and social replies (2026-12-24)
+
+- The App Secret that proves a webhook delivery lives on the connected account
+  (`crm.channel_connection` / `crm.channel_accounts`.`app_secret_encrypted`), because each
+  business brings its own Meta app. `authorize-delivery.ts` lets a delivery write only for
+  accounts whose own secret signed it. The four platform-wide keys are an optional fallback.
+- One webhook address per family still serves everyone. The verify token is derived per
+  business (`verify-token.ts`), not stored.
+- Instagram and Messenger connect with a Page access token; the account id is read from Meta
+  with it, never typed. Instagram Login tokens (`graph.instagram.com`) are not supported.
+- Instagram and Messenger conversations can be replied to (`social/messaging.ts`) within
+  Meta's 24-hour window, plus one private reply per Instagram comment within 7 days.
+  Supersedes CRM-08.2-08.4's "no send path".
+- The business's own messages, which Meta echoes back, are no longer recorded as a
+  customer's, and a redelivered message no longer appears twice.
+- Graph API moved from v20.0, retired by Meta in September 2026, to v25.0.

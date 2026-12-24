@@ -518,7 +518,7 @@ export const FAQ: FaqEntry[] = [
     category: "For administrators",
     question: "How do I connect WhatsApp or Instagram to the shared inbox?",
     answer:
-      "WhatsApp connects on CRM → WhatsApp (phone number ID and access token); Instagram and Facebook Messenger connect on CRM → Channels. Connecting checks the token with Meta straight away; incoming messages also need the Meta app's webhook secrets set as environment variables on the deployment. The WhatsApp screen also holds your message templates and click-to-chat links, which count the conversations each link brings in.",
+      "You use your own Meta app. WhatsApp connects on CRM → WhatsApp (phone number ID, access token and App Secret); Instagram and Facebook Messenger connect on CRM → Channels (Page access token and App Secret). Connecting checks the token with Meta straight away. Then open Values for your Meta app's webhook on the same page and paste the Callback URL and Verify token into your Meta app, so customer messages arrive. You can reply from CRM → Conversations for 24 hours after a customer's last message. The WhatsApp screen also holds your message templates and click-to-chat links, which count the conversations each link brings in.",
     guideSlug: "crm",
     sectionId: "connecting-a-channel-whatsapp-instagram-facebook",
   },

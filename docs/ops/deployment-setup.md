@@ -23,7 +23,7 @@ every variable. Grouped by purpose:
 | Scheduled jobs | `CRON_SECRET` — checked on the background event-drain endpoint |
 | Platform admins | `PLATFORM_ADMIN_EMAILS` — comma-separated emails that may open the `/platform` portal (WonderArk's own console) and see **Platform admin** in the avatar menu. Signing in on the main address lands them on the portal. They may also use the demo-data tool |
 | Business admins | `BUSINESS_ADMIN_EMAILS` — optional; comma-separated emails that may use only the demo-data tool at `/dashboard/admin`, which acts on any business account. No portal access |
-| CRM channel webhooks | `CRM_META_APP_SECRET`, `CRM_META_WEBHOOK_VERIFY_TOKEN`, `CRM_WHATSAPP_APP_SECRET`, `CRM_WHATSAPP_WEBHOOK_VERIFY_TOKEN` — see the [CRM guide](/help/crm#connecting-a-channel-whatsapp-instagram-facebook) |
+| CRM channel webhooks | `CRM_META_APP_SECRET`, `CRM_META_WEBHOOK_VERIFY_TOKEN`, `CRM_WHATSAPP_APP_SECRET`, `CRM_WHATSAPP_WEBHOOK_VERIFY_TOKEN` — optional; each business enters its own Meta app's secret when it connects, and these are used only for an account without one. See the [CRM guide](/help/crm#connecting-a-channel-whatsapp-instagram-facebook) |
 | Organization addresses | `BASE_APP_HOST` — turns on `<prefix>.<host>` addresses (for example `ark.wonderapps.biz`); `ORG_ADDRESS_REQUIRED` — makes the main address the landing page only |
 | Environment payments | `BILLING_TEST_PAYMENTS` — test-mode payments for **Add an environment** |
 | SEO | `NEXT_PUBLIC_SITE_URL` — optional, falls back to the current deployment URL |

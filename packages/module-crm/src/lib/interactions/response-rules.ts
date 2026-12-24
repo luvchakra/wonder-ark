@@ -14,7 +14,7 @@ import type { InteractionDirection } from "./types";
  * promise. Extend this list as each channel's own send story lands (CRM-08.x social,
  * CRM-16.x email/SMS).
  */
-const SUPPORTED_RESPONSE_CHANNELS: ChannelType[] = ["whatsapp"];
+const SUPPORTED_RESPONSE_CHANNELS: ChannelType[] = ["whatsapp", "instagram", "facebook_messenger"];
 
 /**
  * Deliberately simple, deterministic pattern matching -- CLAUDE.md's "do not use an LLM

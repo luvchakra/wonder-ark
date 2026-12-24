@@ -26,6 +26,10 @@ describe("evaluateRequiresResponse", () => {
     expect(evaluateRequiresResponse({ direction: "inbound", channel: "whatsapp", contentExcerpt: "Do you have this in stock?" })).toBe(true);
   });
 
+  it.each(["instagram", "facebook_messenger"] as const)("requires a response on %s, which can now be answered (CRM-META-APP-01)", (channel) => {
+    expect(evaluateRequiresResponse({ direction: "inbound", channel, contentExcerpt: "Do you have this in stock?" })).toBe(true);
+  });
+
   it("never requires a response for an outbound interaction", () => {
     expect(evaluateRequiresResponse({ direction: "outbound", channel: "whatsapp", contentExcerpt: "Sure, here's the price" })).toBe(false);
   });

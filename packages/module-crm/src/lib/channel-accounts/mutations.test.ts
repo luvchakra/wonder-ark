@@ -8,16 +8,18 @@ const h = vi.hoisted(() => ({
   requirePermission: vi.fn(),
   requireModule: vi.fn(),
   from: vi.fn(),
+  checkMetaPage: vi.fn(),
 }));
 vi.mock("@cofounderai/core/rbac/require-permission", () => ({ requirePermission: h.requirePermission }));
 vi.mock("@cofounderai/core/licensing/queries", () => ({ requireModule: h.requireModule }));
 vi.mock("@cofounderai/core/crypto/api-key", () => ({ encryptApiKey: (v: string) => `enc:${v}` }));
 vi.mock("@cofounderai/core/audit/mutations", () => ({ writeAuditLog: vi.fn(async () => {}) }));
+vi.mock("../meta/connect-page", () => ({ checkMetaPage: h.checkMetaPage }));
 vi.mock("../../db/server", () => ({
   createClient: async () => ({ from: h.from, auth: { getUser: async () => ({ data: { user: { id: "u-1" } } }) } }),
 }));
 
-const { connectChannelAccount, disconnectChannelAccount, setInstantReplyMode } = await import("./mutations");
+const { connectMetaAccount, disconnectChannelAccount, setInstantReplyMode } = await import("./mutations");
 const { createChannel, setChannelActive } = await import("../channels/mutations");
 
 function chain(result: unknown) {
@@ -32,6 +34,7 @@ function chain(result: unknown) {
 beforeEach(() => {
   vi.clearAllMocks();
   h.requirePermission.mockResolvedValue(undefined);
+  h.checkMetaPage.mockResolvedValue({ ok: true, externalAccountId: "ig-1", subscribed: true });
   h.from.mockImplementation(() => chain({ data: [{ id: "x" }], error: null }));
 });
 
@@ -39,7 +42,7 @@ const refuse = () => h.requirePermission.mockRejectedValue(new Error("FORBIDDEN"
 
 describe("channel configuration needs channel_connections.manage", () => {
   const calls: [string, () => Promise<void>][] = [
-    ["connect an account", () => connectChannelAccount("biz-1", { channelId: "c", provider: "instagram", externalAccountId: "ig", accessToken: "t" })],
+    ["connect an account", async () => void (await connectMetaAccount("biz-1", { channelId: "c", provider: "instagram", accessToken: "t", appSecret: "s" }))],
     ["disconnect an account", () => disconnectChannelAccount("biz-1", "acc-1")],
     ["set instant reply", () => setInstantReplyMode("biz-1", "acc-1", "off" as never)],
     ["create a channel", () => createChannel("biz-1", "social" as never, "Support")],
@@ -62,5 +65,31 @@ describe("channel configuration needs channel_connections.manage", () => {
     h.from.mockReturnValue(b);
     await disconnectChannelAccount("biz-1", "acc-1");
     expect(b.eq).toHaveBeenCalledWith("business_id", "biz-1");
+  });
+});
+
+describe("connectMetaAccount (CRM-META-APP-01)", () => {
+  const input = { channelId: "c", provider: "instagram" as const, accessToken: "tok", appSecret: "sec" };
+
+  it("stores the id Meta gave for the token, with the token and App Secret encrypted", async () => {
+    const b = chain({ data: [{ id: "acc-1" }], error: null });
+    h.from.mockReturnValue(b);
+    expect(await connectMetaAccount("biz-1", input)).toEqual({ ok: true, subscribed: true });
+    expect(b.eq).toHaveBeenCalledWith("external_account_id", "ig-1");
+    expect(b.eq).toHaveBeenCalledWith("business_id", "biz-1");
+    expect(b.update).toHaveBeenCalledWith(expect.objectContaining({ access_token_encrypted: "enc:tok", app_secret_encrypted: "enc:sec", status: "connected" }));
+  });
+
+  it("writes nothing when Meta refuses the token", async () => {
+    h.checkMetaPage.mockResolvedValue({ ok: false, error: "no" });
+    expect(await connectMetaAccount("biz-1", input)).toEqual({ ok: false, error: "no" });
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("says so when another business already has the account", async () => {
+    const b = chain({ data: [], error: null });
+    b.insert = vi.fn(() => ({ select: () => ({ single: async () => ({ data: null, error: { code: "23505" } }) }) }));
+    h.from.mockReturnValue(b);
+    expect(await connectMetaAccount("biz-1", input)).toMatchObject({ ok: false, error: expect.stringContaining("another WonderArk business") });
   });
 });

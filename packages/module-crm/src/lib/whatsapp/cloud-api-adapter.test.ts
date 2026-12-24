@@ -4,7 +4,7 @@ import { buildSendMediaRequest, buildSendTemplateRequest, buildSendTextRequest, 
 describe("buildSendTextRequest", () => {
   it("builds a WhatsApp Cloud API text-message request", () => {
     const request = buildSendTextRequest("pn-1", "+911234500000", "Hello there");
-    expect(request.url).toBe("https://graph.facebook.com/v20.0/pn-1/messages");
+    expect(request.url).toBe("https://graph.facebook.com/v25.0/pn-1/messages");
     expect(request.body).toEqual({ messaging_product: "whatsapp", to: "+911234500000", type: "text", text: { body: "Hello there" } });
   });
 });
