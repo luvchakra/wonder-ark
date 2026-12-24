@@ -64,10 +64,10 @@ export function GstFilingView({
     const rows: (string | number)[][] = [
       ["Purchase register / ITC summary", businessName, period],
       [],
-      ["PO number", "Order date", "Supplier", "Supplier GSTIN", "Taxable value", "CGST", "SGST", "IGST", "Total tax", "GSTIN status"],
+      ["Bill number", "Bill date", "Supplier", "Supplier GSTIN", "Taxable value", "CGST", "SGST", "IGST", "Total tax", "GSTIN status"],
       ...purchaseRegister.csvRows.map((r) => [
-        r.po_number,
-        r.order_date,
+        r.bill_number,
+        r.bill_date,
         r.supplier_name,
         r.supplier_gstin ?? "",
         r.subtotal,
@@ -140,14 +140,14 @@ export function GstFilingView({
         <TabsContent value="inward" className="space-y-6">
           {/* PLATFORM-NAV-P0-02.4: one line of help per tab, where a boxed paragraph was. */}
           <p className="text-sm text-muted-foreground">
-            Tax paid on your purchase orders: reconcile it against GSTR-2B and enter it in GSTR-3B.
+            Tax on your supplier bills and expenses: reconcile it against GSTR-2B and enter it in GSTR-3B.
           </p>
 
           {missingGstProfile ? (
             <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
-                Your business has no GSTIN on file, so purchase orders can&apos;t reliably split CGST/SGST vs. IGST. Set
+                Your business has no GSTIN on file, so supplier bills can&apos;t reliably split CGST/SGST vs. IGST. Set
                 it in Tax &amp; GST → GST Profile first.
               </span>
             </div>
@@ -188,7 +188,7 @@ export function GstFilingView({
             </CardHeader>
             <CardContent>
               {purchaseRegister.bySupplier.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No purchase orders in this period yet.</p>
+                <p className="text-sm text-muted-foreground">No supplier bills in this period yet.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <Table>

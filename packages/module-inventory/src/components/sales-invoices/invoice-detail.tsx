@@ -72,7 +72,8 @@ export function InvoiceDetail({
 
   const creditedSubtotal = creditNotes.reduce((sum, cn) => sum + cn.subtotal, 0);
   const creditedTotal = creditNotes.reduce((sum, cn) => sum + cn.total_amount, 0);
-  const remainingSubtotal = invoice.subtotal - creditedSubtotal;
+  // After the discount and with shipping: what GST was charged on (ARK-23).
+  const remainingSubtotal = invoice.subtotal - invoice.discount_amount + invoice.shipping_amount - creditedSubtotal;
   const netPayable = invoice.total_amount - creditedTotal;
 
   return (

@@ -1,4 +1,5 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
+import { taxableValueOf } from "../../accounting/document-events";
 import { computeMissingDocumentIds } from "./reconcile";
 import type { ReturnDrillDown, ReturnSourceDocument } from "./types";
 
@@ -33,7 +34,7 @@ export async function getReturnRowSourceDocuments(businessId: string, documentId
   const core = await coreClient();
   const { data: docs, error } = await core
     .from("documents")
-    .select("id, doc_type, number, doc_date, party_id, subtotal, cgst_amount, sgst_amount, igst_amount, total_amount")
+    .select("id, doc_type, number, doc_date, party_id, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount, total_amount")
     .eq("business_id", businessId)
     .in("id", requestedDocumentIds);
   if (error) throw error;
@@ -51,7 +52,7 @@ export async function getReturnRowSourceDocuments(businessId: string, documentId
     number: d.number,
     docDate: d.doc_date,
     partyName: (d.party_id && partyNameById.get(d.party_id)) || "Unknown party",
-    taxableValue: Number(d.subtotal),
+    taxableValue: taxableValueOf(d),
     cgstAmount: Number(d.cgst_amount),
     sgstAmount: Number(d.sgst_amount),
     igstAmount: Number(d.igst_amount),

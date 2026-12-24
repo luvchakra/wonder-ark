@@ -188,6 +188,14 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Day to day",
+    question: "Why isn't my purchase order in the GST purchase register?",
+    answer:
+      "Input credit needs the supplier's bill, so the purchase register counts bills and expenses, not purchase orders. When the supplier's bill arrives, enter it under Finance → Bills with its GST, and it appears for that month.",
+    guideSlug: "finance",
+    sectionId: "tax-day-to-day-workflows",
+  },
+  {
+    category: "Day to day",
     question: "Does WonderArk file my tax return for me?",
     answer:
       "No. It prepares the return — the sales and purchase registers, the reconciliation against GSTR-2B, and a readiness check across the ledger, bank and period lock. Submitting to the tax authority is still something you or your accountant do.",

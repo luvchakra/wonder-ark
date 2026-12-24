@@ -209,6 +209,58 @@ describe("FIN-11: duplicate backfill", () => {
   });
 });
 
+describe("ARK-32: the cost of a stock sale", () => {
+  const cogs = () => db.tables.journal_entries!.filter((e) => String(e.posting_rule_key).startsWith("sale.cogs"));
+  const net = (role: string) =>
+    db.tables.journal_lines!
+      .filter((l) => l.account_id === `acct-${role}`)
+      .reduce((sum, l) => sum + Number(l.debit) - Number(l.credit), 0);
+
+  it("posts the cost recorded on the invoice once, however often the event is delivered", async () => {
+    Object.assign(db.tables.documents![2]!, { source_ref: { cost_of_goods: 600 } });
+    expect(await postIssuedDocument(BUSINESS, "inv-3")).toMatchObject({ posted: true, duplicate: false });
+    expect(await postIssuedDocument(BUSINESS, "inv-3")).toMatchObject({ posted: true, duplicate: true });
+    expect(cogs()).toHaveLength(1);
+    expect(net("product_cogs")).toBe(600);
+    expect(net("inventory_asset")).toBe(-600);
+  });
+
+  it("takes goods put back on the shelf out of the cost of sales", async () => {
+    db.tables.documents!.push({ ...invoice(9, "2026-05-20"), id: "cn-9", doc_type: "credit_note", source_ref: { cost_of_goods: 150 } });
+    await postIssuedDocument(BUSINESS, "cn-9");
+    expect(net("product_cogs")).toBe(-150);
+    expect(net("inventory_asset")).toBe(150);
+  });
+
+  it("uses today's cost prices for an invoice raised before costs were recorded, goods only, and says so", async () => {
+    db.tables.document_lines = [
+      { business_id: BUSINESS, document_id: "inv-3", quantity: 2, items: { kind: "good", cost_price: 100 } },
+      { business_id: BUSINESS, document_id: "inv-3", quantity: 1, items: { kind: "service", cost_price: 999 } },
+    ];
+    await postIssuedDocument(BUSINESS, "inv-3");
+    expect(net("product_cogs")).toBe(200);
+    expect(cogs()[0]!.memo).toContain("today's cost prices");
+  });
+
+  it("posts no cost for a Service invoice or an unknown cost", async () => {
+    Object.assign(db.tables.documents![2]!, { source_module: "fsm", source_ref: { cost_of_goods: 600 } });
+    Object.assign(db.tables.documents![3]!, { source_ref: { cost_of_goods: 0 } });
+    await postIssuedDocument(BUSINESS, "inv-3");
+    await postIssuedDocument(BUSINESS, "inv-4");
+    expect(cogs()).toHaveLength(0);
+  });
+
+  it("reports a sale whose cost couldn't post, and finishes it on the next attempt", async () => {
+    Object.assign(db.tables.documents![2]!, { source_ref: { cost_of_goods: 600 } });
+    const mappings = db.tables.account_mappings!;
+    db.tables.account_mappings = mappings.filter((m) => m.role_key !== "product_cogs");
+    expect(await postIssuedDocument(BUSINESS, "inv-3")).toMatchObject({ posted: false, reason: expect.stringContaining("its cost isn't") });
+    db.tables.account_mappings = mappings;
+    expect(await postIssuedDocument(BUSINESS, "inv-3")).toMatchObject({ posted: true, duplicate: false });
+    expect(db.tables.journal_entries).toHaveLength(2);
+  });
+});
+
 describe("FIN-11: licence cancellation (ADR-9 grace)", () => {
   it("posts nothing while Finance is in its read-only grace period, and everything once reactivated", async () => {
     db.licensed = false; // cancelled: `has_module_write` is false during grace

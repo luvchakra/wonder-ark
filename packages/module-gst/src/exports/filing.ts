@@ -83,7 +83,7 @@ export const financeFilingExport: ExportAdapter<Filters> = {
       },
       {
         section: "Inward supplies (purchases, ITC)",
-        documents: purchases.poCount,
+        documents: purchases.billCount,
         taxable: purchases.taxableValue,
         cgst: purchases.cgst,
         sgst: purchases.sgst,
