@@ -122,6 +122,14 @@ export async function recomputeAndPersistTotals(businessId: string, estimateId: 
   if (updateError) throw updateError;
 }
 
+/** HSN (goods) and SAC (services) codes are 2, 4, 6 or 8 digits. */
+function normalizeHsnSac(code: string | null | undefined): string | null {
+  const value = code?.trim() ?? "";
+  if (!value) return null;
+  if (!/^(\d{2}|\d{4}|\d{6}|\d{8})$/.test(value)) throw new Error("An HSN/SAC code is 2, 4, 6 or 8 digits.");
+  return value;
+}
+
 /** Resolves `input`'s item -- either the existing one given, or a brand-new
  * `core.items` row created inline (PRD §2's "ad-hoc lines"). An ad-hoc charge isn't a
  * distinct data-model concept: Kickserv items/StockPilot products/FSM charge items are
@@ -144,6 +152,7 @@ async function resolveItemId(businessId: string, input: AddChargeLineInput): Pro
       business_id: businessId,
       kind: "service",
       name: input.adHoc.name.trim(),
+      hsn_code: normalizeHsnSac(input.adHoc.hsnCode),
       tax_rate: input.adHoc.taxRate,
       selling_price: input.adHoc.unitPrice,
     })
@@ -205,9 +214,27 @@ export async function updateChargeLine(businessId: string, estimateId: string, l
   if ("taxRate" in patch) update.tax_rate = patch.taxRate;
   if ("taxable" in patch) update.taxable = patch.taxable;
   if ("jobChargeTypeId" in patch) update.job_charge_type_id = patch.jobChargeTypeId;
+  if ("hsnCode" in patch) update.hsn_code = normalizeHsnSac(patch.hsnCode);
 
-  const { error } = await core.from("document_lines").update(update).eq("id", lineId).eq("document_id", estimateId);
+  const { data: line, error } = await core
+    .from("document_lines")
+    .update(update)
+    .eq("id", lineId)
+    .eq("document_id", estimateId)
+    .select("item_id")
+    .maybeSingle();
   if (error) throw error;
+
+  // The first code given for an item is kept on the item too, so the next invoice has it.
+  if (line && update.hsn_code) {
+    const { error: itemError } = await core
+      .from("items")
+      .update({ hsn_code: update.hsn_code })
+      .eq("id", line.item_id)
+      .eq("business_id", businessId)
+      .is("hsn_code", null);
+    if (itemError) throw itemError;
+  }
 
   await recomputeAndPersistTotals(businessId, estimateId);
 }

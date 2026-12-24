@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { X } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -33,10 +34,12 @@ const PAYMENT_STATUS_VARIANT: Record<PaymentStatus, "default" | "secondary" | "o
 
 /** Ported from stockpilot-ai-ops's sales-invoices.tsx detail dialog: line items, totals,
  * existing credit notes, an inline "record credit note" form, and payments received
- * (invoice-payments.tsx). Print/CSV-export/e-way-bill/e-invoice panels aren't ported (separate,
+ * (invoice-payments.tsx). Printing and emailing are on the invoice's own page
+ * (`documentHref`). CSV-export/e-way-bill/e-invoice panels aren't ported (separate,
  * not-yet-built generation-history features -- see docs/PORT-PROVENANCE.md). */
 export function InvoiceDetail({
   invoice,
+  documentHref,
   items,
   creditNotes,
   canEdit,
@@ -49,6 +52,8 @@ export function InvoiceDetail({
   onClose,
 }: {
   invoice: SalesInvoice;
+  /** The invoice as the customer sees it, to print, save as PDF or email. */
+  documentHref: string;
   items: SalesInvoiceItem[];
   creditNotes: CreditNote[];
   canEdit: boolean;
@@ -81,6 +86,9 @@ export function InvoiceDetail({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">{invoice.invoice_number}</h2>
           <Badge variant={PAYMENT_STATUS_VARIANT[invoice.payment_status]}>{PAYMENT_STATUS_LABEL[invoice.payment_status]}</Badge>
+          <Button asChild variant="outline" size="sm" className="mr-8 ml-auto">
+            <Link href={documentHref}>Print or email</Link>
+          </Button>
         </div>
 
         <div className="mt-5 grid gap-3 rounded-lg border border-border bg-muted/30 p-4 text-sm sm:grid-cols-2">

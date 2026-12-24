@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { Button } from "@cofounderai/core/ui/button";
+import { MoreMenu, MoreMenuItem } from "@cofounderai/core/ui/more-menu";
 import { Checkbox } from "@cofounderai/core/ui/checkbox";
 import { Input } from "@cofounderai/core/ui/input";
 import { Label } from "@cofounderai/core/ui/label";
@@ -67,6 +69,7 @@ const METHOD_LABEL: Record<PaymentMethod, string> = {
  * and the send/record-payment/void actions PRD §1.4 lists. */
 export function InvoiceEditor({
   invoice,
+  documentHref,
   businessName,
   lines,
   items,
@@ -88,6 +91,8 @@ export function InvoiceEditor({
   voidPaymentAction,
 }: {
   invoice: Invoice;
+  /** The invoice as the customer sees it, to check, issue and print. */
+  documentHref: string;
   businessName: string;
   lines: InvoiceLine[];
   items: ChargeableItemOption[];
@@ -187,11 +192,16 @@ export function InvoiceEditor({
               Add charge
             </Button>
           ) : null}
-          {canVoid && !isVoided ? (
-            <Button variant="destructive" size="sm" disabled={pending} onClick={() => setVoidOpen(true)}>
-              Void
-            </Button>
-          ) : null}
+          <MoreMenu disabled={pending}>
+            <MoreMenuItem asChild>
+              <Link href={documentHref}>View and print</Link>
+            </MoreMenuItem>
+            {canVoid && !isVoided ? (
+              <MoreMenuItem className="text-destructive" onSelect={() => setVoidOpen(true)}>
+                Void
+              </MoreMenuItem>
+            ) : null}
+          </MoreMenu>
         </div>
       </div>
 
@@ -501,6 +511,7 @@ export function InvoiceEditor({
                       name: String(form.get("adhoc_name") ?? ""),
                       unitPrice: Number(form.get("unit_price") ?? 0),
                       taxRate: Number(form.get("tax_rate") ?? 0),
+                      hsnCode: String(form.get("hsn_code") ?? "") || null,
                     },
                     quantity: Number(form.get("quantity") ?? 1),
                     taxable: form.get("taxable") === "on",
@@ -533,6 +544,7 @@ export function InvoiceEditor({
                 <Input name="adhoc_name" placeholder="Charge description" required className="sm:col-span-2" />
                 <Input name="unit_price" type="number" step="0.01" placeholder="Price" required />
                 <Input name="tax_rate" type="number" step="0.01" placeholder="Tax rate %" defaultValue={18} />
+                <Input name="hsn_code" inputMode="numeric" placeholder="HSN/SAC code (optional)" className="sm:col-span-2" />
               </div>
             ) : (
               <div className="flex flex-col gap-1.5">
@@ -733,6 +745,7 @@ export function InvoiceEditor({
                   taxRate: Number(form.get("tax_rate") ?? 0),
                   taxable: form.get("taxable") === "on",
                   jobChargeTypeId: String(form.get("job_charge_type_id") ?? "") || null,
+                  hsnCode: String(form.get("hsn_code") ?? "") || null,
                 };
                 setError(null);
                 setNotice(null);
@@ -761,6 +774,10 @@ export function InvoiceEditor({
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="edit-tax-rate">Tax rate %</Label>
                   <Input id="edit-tax-rate" name="tax_rate" type="number" step="0.01" defaultValue={editingLine.tax_rate} required />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="edit-hsn">HSN/SAC code</Label>
+                  <Input id="edit-hsn" name="hsn_code" inputMode="numeric" defaultValue={editingLine.hsn_code ?? ""} />
                 </div>
                 {jobChargeTypes.length > 0 ? (
                   <div className="flex flex-col gap-1.5">

@@ -372,6 +372,14 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Day to day",
+    question: "How do I print a GST invoice or save it as a PDF?",
+    answer:
+      "On a Service invoice choose More, then View and print. On an Inventory sales invoice choose Print or email. Print or save as PDF opens your browser's print window. Details you haven't recorded yet, such as your GSTIN, an address or an HSN/SAC code, are listed above the invoice for you to add; your customer never sees that list.",
+    guideSlug: "service-fsm",
+    sectionId: "giving-a-customer-a-proper-gst-invoice",
+  },
+  {
+    category: "Day to day",
     question: "How can customers request service or approve an estimate without an account?",
     answer:
       "Through links. Estimates and invoices are sent as links to a page where the customer can approve or decline (estimates) or see what they owe (invoices). If you switch on the customer center in Service Settings, a customer you send access to (an emailed link that works for 30 days) can see their upcoming work, estimates and invoices in one place. Switch on the contact form and your business gets a public request form; each submission arrives as a new Service opportunity.",

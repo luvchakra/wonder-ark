@@ -8,6 +8,7 @@ import { addChargeLine, deleteChargeLine, reorderChargeLines, updateChargeLine }
 import type { AddChargeLineInput, UpdateChargeLineInput } from "@cofounderai/module-fsm/lib/estimates/types";
 import { getInvoice } from "@cofounderai/module-fsm/lib/invoices/queries";
 import {
+  issueInvoice,
   recordManualPayment,
   sendInvoice,
   voidInvoicePayment,
@@ -115,4 +116,16 @@ export async function cancelInvoiceEwayBillAction(businessId: string, invoiceId:
   await requirePermission(businessId, "gst.generate");
   unwrap(await cancelDocumentEwayBill(businessId, invoiceId, reason));
   revalidatePath(await detailPath(businessId, invoiceId));
+}
+
+export async function issueInvoiceAction(businessId: string, invoiceId: string): Promise<{ error: string } | void> {
+  try {
+    await requirePermission(businessId, "invoices.edit");
+    await issueInvoice(businessId, invoiceId);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not issue the invoice." };
+  }
+  const path = await detailPath(businessId, invoiceId);
+  revalidatePath(path);
+  revalidatePath(`${path}/document`);
 }

@@ -65,8 +65,13 @@ export async function listPaymentsForDocument(documentId: string): Promise<(Paym
   ].sort((a, b) => b.payment_date.localeCompare(a.payment_date));
 }
 
-export async function getDocumentBalance(documentId: string): Promise<DocumentBalance | null> {
-  const supabase = await coreClient();
+/** `client` is for a customer's own page, which has no session: pass the service-role client,
+ * and only for a document its verified link already names. */
+export async function getDocumentBalance(
+  documentId: string,
+  client?: Awaited<ReturnType<typeof coreClient>>,
+): Promise<DocumentBalance | null> {
+  const supabase = client ?? (await coreClient());
   const { data, error } = await supabase
     .from("document_balances")
     .select("*")

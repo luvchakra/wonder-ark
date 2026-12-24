@@ -58,8 +58,9 @@ areas or zones today.
    customer a link to a read-only invoice page (valid for 90 days); sending is refused when
    the invoice has no charges, the customer has no email, or email isn't set up. **Record
    payment** when the customer pays; part payments are fine. The invoice becomes Paid by
-   itself once nothing is owed, and Finance shows the same. **Void** cancels the whole invoice with a credit note and can't be
-   undone. If Finance is licensed, an e-invoice / e-way bill panel appears here too.
+   itself once nothing is owed, and Finance shows the same. **More** holds **View and print**
+   and **Void**, which cancels the whole invoice with a credit note and can't be undone. If
+   Finance is licensed, an e-invoice / e-way bill panel appears here too.
 
 ### Working a job
 
@@ -90,6 +91,27 @@ links to the other). "Additional work required" lets CRM know, so a follow-up ca
   schedule — the built-in **Field Technician** template doesn't include it, so add it if your
   technicians should use them.
 
+## Giving a customer a proper GST invoice
+
+**More → View and print** shows the invoice as your customer sees it: both parties' names,
+addresses and GSTINs, the invoice number and date, HSN/SAC codes, place of supply, and each tax
+with its rate. A draft has no number or date yet: **Issue invoice** gives it both without
+emailing it. **Print or save as PDF** opens your browser's print window, where you can also
+choose to save a PDF.
+
+Anything you haven't recorded is listed above the invoice, where only you see it, with a link to
+add it:
+
+- your address: the **Business** page;
+- your GSTIN and state: **Finance → GST Profile**;
+- the customer's address, state and GSTIN: **Service → Customers**, the pencil, **Invoice
+  details**;
+- an HSN/SAC code: the pencil on the charge. The first code you give an item is remembered.
+
+Fill in both states before you issue the invoice: they decide between CGST + SGST and IGST, and
+without them no GST is added. A business registered under the composition scheme gets a **Bill of
+Supply** instead of a **Tax Invoice**. The e-invoice QR code isn't printed.
+
 ## Correcting a payment: void, never edit
 
 A recorded payment can't be edited or deleted. If one was entered wrongly
@@ -116,7 +138,8 @@ link:
 
 - **Estimates** — the link in the estimate email opens a page where the
   customer can **Approve** or **Decline**.
-- **Invoices** — a read-only invoice page showing the total and balance.
+- **Invoices** — the full invoice with its balance, which the customer can print or save as a
+  PDF.
 - **Customer center** — if you switched it on in Settings, a customer you send access to
   sees their **Upcoming work**, **My estimates** (with Approve / Decline) and **My invoices**
   in one place. Send access from the job with **Send Customer Center access**; the emailed
@@ -137,7 +160,8 @@ invoices also appear in the topbar bell.
 
 **Customers** lists the people and companies you do work for — the same list
 Inventory sees, when both are licensed — and lets anyone with edit permission
-update their details. It can be exported.
+update their details, including the **Invoice details** a GST invoice needs: billing address,
+state and GSTIN. It can be exported.
 
 ## Reports
 

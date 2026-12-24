@@ -50,6 +50,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     <div className="flex flex-col gap-6">
       <InvoiceEditor
         invoice={invoice}
+        documentHref={`/${businessSlug}/service/invoices/${invoiceId}/document`}
         businessName={business.name}
         lines={lines}
         items={items}
