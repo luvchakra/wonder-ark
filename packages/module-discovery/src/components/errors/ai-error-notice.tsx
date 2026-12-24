@@ -1,3 +1,4 @@
+import { useReportCrash } from "@cofounderai/core/hooks/use-report-crash";
 import { Button } from "@cofounderai/core/ui/button";
 import { isAiProviderFailure } from "@cofounderai/core/ai-providers/is-provider-failure";
 import { AiErrorOptions } from "./ai-error-options";
@@ -18,6 +19,7 @@ export function AiErrorNotice({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useReportCrash(error);
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
       <h2 className="text-lg font-semibold">Something went wrong</h2>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useReportCrash } from "../../hooks/use-report-crash";
 import { Button } from "../ui/button";
 
 /**
@@ -26,6 +27,7 @@ export function ErrorNotice({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useReportCrash(error);
   return (
     <div className="flex flex-col items-center justify-center gap-4 px-4 py-16 text-center">
       <h2 className="text-lg font-semibold">Something went wrong</h2>

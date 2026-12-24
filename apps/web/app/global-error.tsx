@@ -1,6 +1,7 @@
 "use client";
 
 import { BRAND_HEX } from "@cofounderai/core/brand/identity";
+import { useReportCrash } from "@cofounderai/core/hooks/use-report-crash";
 import { BRAND_ICON } from "@cofounderai/core/brand/generated/assets";
 
 /**
@@ -15,11 +16,14 @@ import { BRAND_ICON } from "@cofounderai/core/brand/generated/assets";
  * catch things first.
  */
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // Router context wraps this boundary, and the hook does nothing without it.
+  useReportCrash(error);
   return (
     <html lang="en">
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", color: BRAND_HEX.dark }}>

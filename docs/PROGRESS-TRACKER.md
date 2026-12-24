@@ -399,7 +399,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-07.1` | System Health | ✅ Done | `apps/web/app/platform/(protected)/health/page.tsx` +2 |
 | `PLATFORM-P1-07.2` | Error Rate | ✅ Done | `apps/web/app/platform/(protected)/health/page.tsx` +1 |
 | `PLATFORM-P1-07.3` | Queue Health | ✅ Done | `apps/web/app/platform/(protected)/health/page.tsx` +1 |
-| `PLATFORM-P1-07.4` | Operational Alerts | ✅ Done | `apps/web/app/api/cron/ops-alerts/route.ts` +6 |
+| `PLATFORM-P1-07.4` | Operational Alerts | ✅ Done | `apps/web/app/api/cron/ops-alerts/route.ts` +8 |
 
 ### Release Management
 
