@@ -489,7 +489,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-14.2` | Import from deployment | ✅ Done | `apps/web/app/platform/(protected)/keys/actions.ts` +4 |
 | `PLATFORM-P1-14.3` | Minimum Deployment Variables | ✅ Done | `packages/core/src/billing/razorpay.test.ts` +1 |
 | `PLATFORM-P1-15.1` | Live Database Matches the Code | ✅ Done | `apps/web/e2e/multi-user/background-work.spec.ts` +7 |
-| `PLATFORM-P1-16.1` | Launch Lean | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/crm/dashboard/page.tsx` +20 |
+| `PLATFORM-P1-16.1` | Launch Lean | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/crm/dashboard/page.tsx` +30 |
 
 ## Discovery — offering-centric upgrade
 
@@ -1353,5 +1353,5 @@ Source: [`docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md`](./plan/19-DISCOVERY-OUT
 | `DISC-CAMP-P0-07.2` | Add new prospects automatically | ✅ Done | `packages/module-discovery/src/lib/campaigns/tick.ts` |
 | `DISC-LAUNCH-P0-01.1` | From a website address to a running campaign, one question at a time | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/page.tsx` +20 |
 | `DISC-LAUNCH-P0-01.2` | A company's published shared mailbox, read from its own website | ✅ Done | `packages/module-discovery/src/lib/launch/hostile-website.test.ts` +2 |
-| `DISC-LAUNCH-P0-02.1` | From a website address to people signing up, for offerings sold to consumers | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/prospects/page.tsx` +19 |
+| `DISC-LAUNCH-P0-02.1` | From a website address to people signing up, for offerings sold to consumers | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/prospects/page.tsx` +20 |
 | `DISC-LAUNCH-P0-02.2` | Posts to share for a consumer offering, each with its own link | ✅ Done | `packages/module-discovery/src/components/launch/copy-and-open.tsx` +4 |
