@@ -226,6 +226,10 @@ describe("Send a test to me", () => {
 
     expect(outcome).toEqual({ status: "verified", sentTo: USER_EMAIL });
     expect(send.mock.calls[0]![0]).toMatchObject({ to: USER_EMAIL, from: { address: "asha@acme.example" } });
+    // DISC-CAMP-P0-03.3: laid out like the emails it announces, with a plain-text copy.
+    const sent = send.mock.calls[0]![0] as unknown as { html: string; text: string };
+    expect(sent.html.match(/<p style="margin:0 0 16px/g)).toHaveLength(2);
+    expect(sent.text).toContain("is connected.\n\nCampaign emails");
     expect((factory.mock.calls[0]![0] as { auth: { pass: string } }).auth.pass).toBe(PASSWORD);
     expect(stored()).toMatchObject({ status: "verified", last_error: null });
     expect(stored().verified_at).toEqual(expect.any(String));

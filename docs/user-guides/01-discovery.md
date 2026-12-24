@@ -554,6 +554,8 @@ mailbox. Nothing is written or sent until you ask for it.
   do: how many prospects would be enrolled and why the rest are left out, the schedule in
   words, and the actual email for a real prospect in each line of work, with the From
   line, the subject, the text with that prospect's own details and the unsubscribe footer.
+  AI-written emails, including ones you have edited, get a greeting ("Hello," or the
+  contact's first name) and "Best regards," above your name if the text has none.
   The step links and **Previous prospect** / **Next prospect** show the later emails and a
   few more prospects. A prospect whose email would be skipped is shown as skipped, with the
   reason. **Send me a test** sends the email you are looking at to your mailbox's own
