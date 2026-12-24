@@ -2,7 +2,7 @@ import { generateObject } from "ai";
 import { createClient } from "../../db/server";
 import { getProduct, getWorkspaceForProduct } from "../tenancy/queries";
 import { listProductKnowledge } from "../knowledge/queries";
-import { understandProductPrompt } from "../../prompts/product/understand_product_v2";
+import { understandProductPrompt } from "../../prompts/product/understand_product_v3";
 import {
   researchProductWebsitePrompt,
   RESEARCH_PRODUCT_WEBSITE_PROMPT_VERSION,

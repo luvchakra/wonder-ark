@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Check, Circle, Loader2 } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
 import { isAiProviderFailure } from "@cofounderai/core/ai-providers/is-provider-failure";
@@ -31,7 +30,6 @@ export function LaunchRunner({
   path: string;
   advance: () => Promise<StepResult>;
 }) {
-  const router = useRouter();
   const [current, setCurrent] = useState(stage);
   const [running, setRunning] = useState(autoStart);
   const [error, setError] = useState<string | null>(null);
@@ -53,8 +51,10 @@ export function LaunchRunner({
         setCurrent(result.stage);
         if (!result.more) break;
       }
-      router.replace(path);
-      router.refresh();
+      // A plain page load. On an organization's own address the router's replace and refresh
+      // were each redirected and cancelled one another, leaving this page waiting on work
+      // that had finished (live run, 2026-12-24).
+      window.location.assign(path);
     } catch {
       setError("The server didn't answer. What was finished is saved; press Try again to carry on.");
       setRunning(false);

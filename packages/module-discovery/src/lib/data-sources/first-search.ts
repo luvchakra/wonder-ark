@@ -53,14 +53,22 @@ export async function runFirstSearch(
   const source = defaultSource(list.sources, query.target);
   if (!source) return { status: "not_run", message: "Needs setup: no source to search is connected yet." };
 
-  const outcome = await runFind(workspaceId, { sourceId: source.id, target: query.target, what: query.what, where: query.where });
+  const search = (sourceId: string) => runFind(workspaceId, { sourceId, target: query.target, what: query.what, where: query.where });
+  let outcome = await search(source.id);
+  const first = outcome;
+  // DISC-LAUNCH-P0-01.1: a directory that lists nobody like this isn't the end of the
+  // search. The AI web search looks for companies only, runs at most once here, and only
+  // where it is one of this offering's sources.
+  const web = sourcesForTarget(list.sources, query.target).find((s) => s.id === WEB_SEARCH_SOURCE_ID && s.status === "active");
+  const nothing = first.status === "failed" || (first.added === 0 && first.skipped.alreadyInReview === 0);
+  if (nothing && web && source.id !== web.id && query.target === "companies") outcome = await search(web.id);
   if (outcome.status === "failed") return { status: "not_run", message: outcome.message };
 
   // A free WorksLake search repeats weekly. An offering has one weekly search: an existing
   // one is kept.
   let weekly = false;
-  if (outcome.weekly) {
-    const saved = await saveWeeklySearch(workspaceId, { ...outcome.weekly }, { replace: false }).catch(() => null);
+  if (first.status === "completed" && first.weekly) {
+    const saved = await saveWeeklySearch(workspaceId, { ...first.weekly }, { replace: false }).catch(() => null);
     weekly = saved?.status === "saved";
   }
   return { status: "searched", added: outcome.added, sourceLabel: outcome.sourceLabel, weekly };

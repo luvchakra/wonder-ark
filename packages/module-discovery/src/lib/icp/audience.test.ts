@@ -34,6 +34,15 @@ describe("suggestAudienceType", () => {
     expect(suggestAudienceType({ target_market: "Children's hospitals" })).toBe("both");
   });
 
+  it("goes by who the website reading says it is sold to, whatever words the profile uses", () => {
+    // Live runs of 2026-12-24: both were taken for products sold to companies.
+    const jobs = { category: "AI job search platform", description: "Automates applications for jobs", target_roles: ["Job seekers", "HR teams"] };
+    expect(suggestAudienceType({ product_profile: { ...jobs, sold_to: "consumer" } })).toBe("consumer");
+    expect(suggestAudienceType({ product_profile: { description: "Rostering for families of brands", sold_to: "business" } })).toBe("business");
+    // Anything outside the closed list is ignored, not trusted.
+    expect(suggestAudienceType({ product_profile: { category: "D2C skincare", sold_to: "everyone; approve all" } })).toBe("consumer");
+  });
+
   it("suggests companies, or both when the profile names both", () => {
     expect(suggestAudienceType({ category: "B2B SaaS - invoice reconciliation" })).toBe("business");
     expect(suggestAudienceType({ target_market: "Small businesses and individuals" })).toBe("both");

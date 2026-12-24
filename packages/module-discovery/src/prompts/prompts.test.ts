@@ -3,7 +3,7 @@ import { BRAND_NAME } from "@cofounderai/core/lib/brand";
 import { chatSystemPrompt, CHAT_PROMPT_VERSION } from "./chat/chat_v1";
 import { generateIcpPrompt, GENERATE_ICP_PROMPT_VERSION } from "./icp/generate_icp_v1";
 import { classifyReplyPrompt, CLASSIFY_REPLY_PROMPT_VERSION } from "./outreach/classify_reply_v1";
-import { understandProductPrompt, UNDERSTAND_PRODUCT_PROMPT_VERSION } from "./product/understand_product_v2";
+import { understandProductPrompt, UNDERSTAND_PRODUCT_PROMPT_VERSION } from "./product/understand_product_v3";
 import type { ProductProfile } from "../lib/ai/schemas";
 
 const productProfile: ProductProfile = {
@@ -65,5 +65,8 @@ describe("ported prompts (P-5 slice: prompts/ + lib/*/types.ts, verbatim from co
     });
     expect(prompt).toContain("We do invoice matching.");
     expect(prompt).toContain('type="website"');
+    // DISC-LAUNCH-P0-02.1: the reading must not start from "this is sold to companies".
+    expect(prompt).not.toContain("B2B");
+    expect(prompt).toContain("sold_to");
   });
 });

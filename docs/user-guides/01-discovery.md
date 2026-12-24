@@ -11,7 +11,7 @@ offerings and data:
 - **Funding** — your funding profile, investor readiness, rounds, investors,
   outreach, data room and due diligence.
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 
 ## How Discovery is organised
@@ -70,7 +70,8 @@ says **Not finished, carry on**, and opens where you stopped.
    (AI-generated). Correct the name, the kinds of company or the places if they are off, then
    press **Looks right, find companies**. If your business's AI approvals are set to approve
    automatically, this step passes by itself.
-3. **Companies.** Untick any you don't want and press **Write to these companies**. WonderArk
+3. **Companies.** WonderArk searches its free business data first. If nobody there matches, it
+   searches the web once, using your AI provider. Untick any you don't want and press **Write to these companies**. WonderArk
    looks on each company's own website for a shared address such as info@ or sales@. It never
    guesses an address or takes a named person's; a company with none is left out of the emails
    until you add one on **Prospects**. To add one yourself, open **Add a company you know** and

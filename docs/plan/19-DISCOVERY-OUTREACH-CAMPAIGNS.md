@@ -466,6 +466,11 @@ From a website to people signing up (`DISC-LAUNCH-P0-02.1/02.2`, owner request 2
   pages, reads a page for parents or families and up to three pages with no category of their own;
   an offering for children counts as sold to consumers, and its ideal user and posts address the
   adult who chooses it. A new offering takes the name the website gives itself.
+- **Tried on the five WonderApps products, live (2026-12-24):** two consumer apps were read as sold to
+  companies, because the reading prompt spoke of a B2B tool and the choice was a word match. The reading
+  now answers `sold_to` itself (`understand_product_v3`, a closed list); the word match remains only for
+  older profiles. For companies, when the free directory lists nobody, the first search now goes on to
+  the AI web search once (`runFirstSearch`), and the flow's pages finish with a plain page load.
 - **Posts (02.2):** one AI call (`launch_posts_v2`) writes three, kept as marketing content with
   `source_refs.launch_post`. Code refuses any with a link, address or placeholder and adds the tracked link itself
   (`utm_source`), so each sign-up's `utm` says where it came from.
