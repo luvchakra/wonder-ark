@@ -1,13 +1,15 @@
-import { getAiProviderRouting, listAiProviderRoutingOptions } from "@cofounderai/core/admin/platform-ai-provider-routing";
+import {
+  getAiProviderRouting,
+  listAiProviderRoutingOptions,
+  listAiRoutesInUse,
+} from "@cofounderai/core/admin/platform-ai-provider-routing";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { RoutingConfigDialog } from "./routing-config-dialog";
 
 /**
- * PLATFORM-P0-09.3 ("Provider Routing", docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md §13)
- * -- CONFIG-ONLY. See `platform-ai-provider-routing.ts` and its migration's own docstrings
- * for the full reasoning. This page shows and edits WonderArk's platform-wide AI routing
- * *policy* -- it does not show live traffic, and nothing here reflects an actual AI call's
- * real provider choice yet (that wiring is a separate, future story).
+ * PLATFORM-P0-09.3 ("Provider Routing", docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md §13).
+ * Shows the policy, and what each AI area gets from it right now: a chosen provider with no
+ * usable key is passed over, so the two can differ.
  *
  * A single settings surface, not a list of rows -- there is exactly one routing policy
  * (singleton `platform.ai_provider_routing` row), so this page has no table/mobile-card
@@ -17,15 +19,15 @@ import { RoutingConfigDialog } from "./routing-config-dialog";
  */
 export default async function PlatformAiRoutingPage() {
   const [routing, options] = await Promise.all([getAiProviderRouting(), listAiProviderRoutingOptions()]);
+  const inUse = await listAiRoutesInUse(options.modules);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">AI Provider Routing</h1>
         <p className="text-sm text-zinc-400">
-          WonderArk&apos;s platform-wide routing policy -- which provider each module should prefer, and what to
-          fall back to. Configuration only: no AI call is actually routed by this yet. Every change is recorded
-          with a reason.
+          Which AI provider WonderArk&apos;s own keys use. A provider that is off or has no key is skipped, and a
+          business&apos;s own AI key always comes first.
         </p>
       </div>
 
@@ -33,7 +35,7 @@ export default async function PlatformAiRoutingPage() {
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col gap-3 text-sm">
             <Field label="Default provider" value={routing.defaultProvider ? labelFor(routing.defaultProvider, options) : null} />
-            <Field label="Default model" value={routing.defaultModel} />
+            <Field label="Default model" value={routing.defaultModel ?? "Chosen per feature"} />
             <Field label="Fallback provider" value={routing.fallbackProvider ? labelFor(routing.fallbackProvider, options) : null} />
           </div>
           <RoutingConfigDialog routing={routing} options={options} />
@@ -56,6 +58,21 @@ export default async function PlatformAiRoutingPage() {
               ))}
             </ul>
           )}
+        </div>
+
+        <div className="border-t border-zinc-800 pt-3">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">In use now</p>
+          <ul aria-label="In use now" className="flex flex-col gap-2 text-sm">
+            {inUse.map((area) => (
+              <li key={area.name} className="flex items-center justify-between gap-2">
+                <span className="text-zinc-100">{area.name}</span>
+                <span className="text-right text-zinc-400">
+                  {area.provider ? labelFor(area.provider, options) : "No usable key"}
+                  {area.model ? ` · ${area.model}` : null}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>

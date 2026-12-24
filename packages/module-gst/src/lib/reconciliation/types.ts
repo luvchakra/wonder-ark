@@ -90,14 +90,14 @@ export type PurchaseReconciliationResult = {
   excludedNoGstinTaxableValue: number;
 };
 
-/** COMPLY-P0-08.3 (Match Explanation): one of THIS BUSINESS's own purchase-order line
+/** COMPLY-P0-08.3 (Match Explanation): one of THIS BUSINESS's own supplier-bill line
  * items behind a supplier's own reconciliation row -- straight from
  * `PurchaseRegister.csvRows` (`lib/filing/types.ts`), filtered to one GSTIN. Named
  * separately here rather than reusing `csvRows`' own inline type so this module's own
  * public surface doesn't leak `lib/filing`'s internal CSV-export shape. */
 export type SupplierBookLine = {
-  poNumber: string;
-  orderDate: string;
+  billNumber: string;
+  billDate: string;
   taxableValue: number;
   cgst: number;
   sgst: number;

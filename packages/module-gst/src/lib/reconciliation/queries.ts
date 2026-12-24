@@ -98,7 +98,7 @@ export async function getSupplierMatchDrilldown(businessId: string, returnPeriod
 
   const bookLines: SupplierBookLine[] = inputs.register.csvRows
     .filter((r) => r.supplier_gstin === gstin)
-    .map((r) => ({ poNumber: r.po_number, orderDate: r.order_date, taxableValue: r.subtotal, cgst: r.cgst, sgst: r.sgst, igst: r.igst }));
+    .map((r) => ({ billNumber: r.bill_number, billDate: r.bill_date, taxableValue: r.subtotal, cgst: r.cgst, sgst: r.sgst, igst: r.igst }));
   const gstr2bLines: Gstr2bDocument[] = inputs.statement.documents.filter((d) => d.supplierGstin === gstin);
 
   return {

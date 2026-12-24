@@ -1,5 +1,6 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
-import { resolveStateCode } from "@cofounderai/core/lib/gst";
+import { NOT_ISSUED_STATUSES, taxableValueOf } from "../../accounting/document-events";
+import { apportionTaxableValues, resolveStateCode } from "@cofounderai/core/lib/gst";
 import { determinePlaceOfSupply } from "../../place-of-supply/determine";
 import { mapPartyAddress, selectPartyAddress } from "../../party-tax-context/queries";
 import type { PartyAddress } from "../../party-tax-context/types";
@@ -42,9 +43,10 @@ export async function resolveOutwardDocuments(
     getPrimaryTaxRegistration(businessId, "IN", "GST"),
     core
       .from("documents")
-      .select("id, doc_type, number, doc_date, party_id, source_ref, subtotal, cgst_amount, sgst_amount, igst_amount, total_amount")
+      .select("id, doc_type, number, doc_date, party_id, source_ref, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount, total_amount")
       .eq("business_id", businessId)
       .in("doc_type", OUTWARD_DOC_TYPES)
+      .not("status", "in", NOT_ISSUED_STATUSES)
       .gte("doc_date", periodStart)
       .lte("doc_date", periodEnd)
       .order("doc_date"),
@@ -110,6 +112,12 @@ export async function resolveOutwardDocuments(
       buyerCountry,
     });
 
+    const docLines = linesByDocumentId.get(doc.id) ?? [];
+    const lineTaxables = apportionTaxableValues(
+      docLines.map((line) => Number(line.quantity) * Number(line.unit_price)),
+      Number(doc.discount_amount),
+      Number(doc.shipping_amount),
+    );
     const sourceRef = doc.source_ref as { sales_invoice_id?: string } | null;
 
     return {
@@ -123,16 +131,16 @@ export async function resolveOutwardDocuments(
       gstRegistrationType: registrationTypeByPartyId.get(doc.party_id) ?? null,
       placeOfSupply: placeOfSupply.treatment,
       buyerStateCode: placeOfSupply.treatment === "intra_state" || placeOfSupply.treatment === "inter_state" ? buyerStateCodeResolved : null,
-      taxableValue: Number(doc.subtotal),
+      taxableValue: taxableValueOf(doc),
       cgstAmount: Number(doc.cgst_amount),
       sgstAmount: Number(doc.sgst_amount),
       igstAmount: Number(doc.igst_amount),
       invoiceValue: Number(doc.total_amount),
       againstInvoiceId: sourceRef?.sales_invoice_id ?? null,
-      lines: (linesByDocumentId.get(doc.id) ?? []).map((line) => ({
+      lines: docLines.map((line, i) => ({
         hsnCode: line.hsn_code as string | null,
         quantity: Number(line.quantity),
-        taxableValue: Number(line.quantity) * Number(line.unit_price),
+        taxableValue: lineTaxables[i]!,
         cgstAmount: Number(line.cgst_amount),
         sgstAmount: Number(line.sgst_amount),
         igstAmount: Number(line.igst_amount),

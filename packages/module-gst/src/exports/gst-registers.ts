@@ -39,7 +39,7 @@ export async function loadGstPeriodPosition(businessId: string, selected: Period
   ]);
   const reconciliation = reconcileGst(
     { output: ledger.output, input: ledger.input },
-    { outputTax: sales.totalTax, inputTax: purchases.totalTax },
+    { outputTax: sales.netTax, inputTax: purchases.totalTax },
   );
   const itc = assessItc({
     ledger: ledger.input.total,
@@ -65,8 +65,8 @@ export function purchaseRegisterSheet(purchases: PurchaseRegister, currency: str
     sheetName: "Purchase Register",
     rows: purchases.csvRows,
     columns: [
-      { key: "po", header: "PO number", getValue: (r) => r.po_number },
-      { key: "date", header: "Order date", type: "date", getValue: (r) => r.order_date },
+      { key: "bill", header: "Bill number", getValue: (r) => r.bill_number },
+      { key: "date", header: "Bill date", type: "date", getValue: (r) => r.bill_date },
       { key: "supplier", header: "Supplier", getValue: (r) => r.supplier_name },
       { key: "gstin", header: "Supplier GSTIN", getValue: (r) => r.supplier_gstin },
       money("taxable", "Taxable value", (r: PurchaseLine) => r.subtotal, currency),

@@ -36,12 +36,12 @@ describe("reconcileReturnRow", () => {
     expect(result.discrepancy?.taxableValue).toBe(400);
   });
 
-  it("treats a debit note and a purchase order as adding under both conventions (only credit_note ever subtracts)", () => {
+  it("treats a debit note and a supplier bill as adding under both conventions", () => {
     const debitNote: SourceDoc = { docType: "debit_note", taxableValue: 50, cgstAmount: 4.5, sgstAmount: 4.5, igstAmount: 0 };
-    const purchaseOrder: SourceDoc = { docType: "purchase_order", taxableValue: 300, cgstAmount: 27, sgstAmount: 27, igstAmount: 0 };
+    const supplierBill: SourceDoc = { docType: "supplier_bill", taxableValue: 300, cgstAmount: 27, sgstAmount: 27, igstAmount: 0 };
     const reported = { taxableValue: 350, cgstAmount: 31.5, sgstAmount: 31.5, igstAmount: 0 };
-    expect(reconcileReturnRow(reported, [debitNote, purchaseOrder], "net").reconciled).toBe(true);
-    expect(reconcileReturnRow(reported, [debitNote, purchaseOrder], "raw").reconciled).toBe(true);
+    expect(reconcileReturnRow(reported, [debitNote, supplierBill], "net").reconciled).toBe(true);
+    expect(reconcileReturnRow(reported, [debitNote, supplierBill], "raw").reconciled).toBe(true);
   });
 
   it("detects a real discrepancy: a source document was corrected after the row was computed", () => {

@@ -126,6 +126,31 @@ export function roundCurrency(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+/**
+ * ARK-23: the value GST is worked out on, line by line. A discount given on the document comes
+ * off before tax, and shipping charged on it is taxed with the goods it delivers (CGST Act
+ * s.15(2)(c) and (3)(a)), so both are shared across the lines in proportion to their value.
+ * What rounding leaves over goes on the largest line, so the lines always add up to
+ * `sum(lineValues) - discount + shipping` exactly.
+ */
+export function apportionTaxableValues(lineValues: number[], discount: number, shipping: number): number[] {
+  const adjustment = roundCurrency(shipping - discount);
+  const subtotal = lineValues.reduce((sum, value) => sum + value, 0);
+  if (adjustment === 0 || lineValues.length === 0) return lineValues.map(roundCurrency);
+
+  const values = lineValues.map((value) => roundCurrency(value + (subtotal > 0 ? (adjustment * value) / subtotal : 0)));
+  const largest = lineValues.indexOf(Math.max(...lineValues));
+  const sum = values.reduce((total, value) => total + value, 0);
+  values[largest] = roundCurrency(values[largest]! + (subtotal + adjustment - sum));
+  return values;
+}
+
+/** Refuses a discount the document can't carry: GST on a negative value means nothing. */
+export function assertDiscountWithinSubtotal(subtotal: number, discount: number, shipping: number): void {
+  if (discount < 0 || shipping < 0) throw new Error("Discount and shipping can't be negative.");
+  if (discount > roundCurrency(subtotal)) throw new Error("The discount can't be more than the items' total.");
+}
+
 export interface GstBreakup {
   /** true = IGST applies, false = CGST+SGST applies, null = couldn't be determined. */
   isInterstate: boolean | null;

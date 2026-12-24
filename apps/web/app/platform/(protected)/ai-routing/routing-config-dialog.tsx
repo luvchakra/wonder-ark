@@ -13,7 +13,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@cofounderai/core/ui/dialog";
-import { Input } from "@cofounderai/core/ui/input";
 import { Label } from "@cofounderai/core/ui/label";
 import { NativeSelect } from "@cofounderai/core/ui/native-select";
 import { Textarea } from "@cofounderai/core/ui/textarea";
@@ -28,7 +27,7 @@ const LABEL_CLASS = "text-zinc-300";
 type RoutingOptions = Awaited<ReturnType<typeof listAiProviderRoutingOptions>>;
 
 /**
- * PLATFORM-P0-09.3 (Provider Routing, config-only). One dialog edits the whole singleton
+ * PLATFORM-P0-09.3 (Provider Routing). One dialog edits the whole singleton
  * policy at once (default provider/model, fallback provider, and every module's own
  * override) -- there is exactly one row to change, not a list to add/remove from, so a
  * single "Configure routing" form matches the data shape more directly than per-row
@@ -39,6 +38,8 @@ export function RoutingConfigDialog({ routing, options }: { routing: AiProviderR
   const [pending, startTransition] = useTransition();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
+  const [defaultProvider, setDefaultProvider] = useState<string>(routing.defaultProvider ?? "");
+  const defaultModels = options.providers.find((p) => p.provider === defaultProvider)?.models ?? [];
 
   const overrideByModule = new Map(routing.moduleOverrides.map((o) => [o.moduleKey, o.provider]));
 
@@ -46,6 +47,7 @@ export function RoutingConfigDialog({ routing, options }: { routing: AiProviderR
     setOpen(next);
     setFieldErrors({});
     setReason("");
+    setDefaultProvider(routing.defaultProvider ?? "");
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -86,8 +88,7 @@ export function RoutingConfigDialog({ routing, options }: { routing: AiProviderR
         <DialogHeader>
           <DialogTitle>Configure AI provider routing</DialogTitle>
           <DialogDescription className="text-zinc-400">
-            Records routing intent only -- no AI call is actually routed by this yet. Every change is recorded
-            with your reason.
+            Applies to new AI calls straight away, except for businesses using their own AI key.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto pr-1">
@@ -99,7 +100,8 @@ export function RoutingConfigDialog({ routing, options }: { routing: AiProviderR
               <NativeSelect
                 id="defaultProvider"
                 name="defaultProvider"
-                defaultValue={routing.defaultProvider ?? ""}
+                value={defaultProvider}
+                onChange={(e) => setDefaultProvider(e.target.value)}
                 className={FIELD_CLASS}
                 aria-invalid={Boolean(fieldErrors.defaultProvider)}
               >
@@ -115,13 +117,21 @@ export function RoutingConfigDialog({ routing, options }: { routing: AiProviderR
               <Label htmlFor="defaultModel" className={LABEL_CLASS}>
                 Default model
               </Label>
-              <Input
+              <NativeSelect
+                key={defaultProvider}
                 id="defaultModel"
                 name="defaultModel"
-                defaultValue={routing.defaultModel ?? ""}
-                placeholder="e.g. claude-sonnet-5"
+                defaultValue={defaultModels.includes(routing.defaultModel ?? "") ? routing.defaultModel! : ""}
                 className={FIELD_CLASS}
-              />
+                aria-invalid={Boolean(fieldErrors.defaultModel)}
+              >
+                <option value="">Chosen per feature</option>
+                {defaultModels.map((model) => (
+                  <option key={model} value={model}>
+                    {model}
+                  </option>
+                ))}
+              </NativeSelect>
             </div>
           </div>
 

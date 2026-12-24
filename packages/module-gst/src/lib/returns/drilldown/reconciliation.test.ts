@@ -141,19 +141,19 @@ describe("GSTR-3B bucket drill-down reconciliation", () => {
 });
 
 describe("ITC total drill-down reconciliation (GSTR-3B Table 4A(5) / GSTR-9 Table 6)", () => {
-  it("reconciles the provisional, own-books ITC total against every purchase-order document behind it", () => {
-    // Shaped like what `getPurchaseRegister` would return for two purchase orders --
+  it("reconciles the provisional, own-books ITC total against every supplier-bill document behind it", () => {
+    // Shaped like what `getPurchaseRegister` would return for two supplier bills --
     // Gstr3bItcSummary.documentIds / Gstr9's own itcAvailed.documentIds carry exactly this
-    // `poIds` list (see gstr3b/queries.ts, gstr9/queries.ts).
-    const po1: SourceDocAmounts = { docType: "purchase_order", taxableValue: 400, cgstAmount: 36, sgstAmount: 36, igstAmount: 0 };
-    const po2: SourceDocAmounts = { docType: "purchase_order", taxableValue: 600, cgstAmount: 54, sgstAmount: 54, igstAmount: 0 };
+    // `billIds` list (see gstr3b/queries.ts, gstr9/queries.ts).
+    const po1: SourceDocAmounts = { docType: "supplier_bill", taxableValue: 400, cgstAmount: 36, sgstAmount: 36, igstAmount: 0 };
+    const po2: SourceDocAmounts = { docType: "supplier_bill", taxableValue: 600, cgstAmount: 54, sgstAmount: 54, igstAmount: 0 };
     const itc = { taxableValue: 1000, cgstAmount: 90, sgstAmount: 90, igstAmount: 0, reconciledWithGstr2b: false as const, documentIds: ["po-1", "po-2"] };
     const reconciliation = reconcileReturnRow(itc, [po1, po2], "net");
     expect(reconciliation.reconciled).toBe(true);
   });
 
-  it("catches an ITC total that no longer matches its own purchase orders (e.g. a stale figure after a PO was corrected)", () => {
-    const po1: SourceDocAmounts = { docType: "purchase_order", taxableValue: 400, cgstAmount: 36, sgstAmount: 36, igstAmount: 0 };
+  it("catches an ITC total that no longer matches its own bills (e.g. a stale figure after a bill was corrected)", () => {
+    const po1: SourceDocAmounts = { docType: "supplier_bill", taxableValue: 400, cgstAmount: 36, sgstAmount: 36, igstAmount: 0 };
     const staleItc = { taxableValue: 500, cgstAmount: 45, sgstAmount: 45, igstAmount: 0, reconciledWithGstr2b: false as const, documentIds: ["po-1"] };
     expect(reconcileReturnRow(staleItc, [po1], "net").reconciled).toBe(false);
   });

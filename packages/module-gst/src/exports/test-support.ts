@@ -99,8 +99,8 @@ export const SALES = {
   netTax: 180,
 };
 export const PURCHASES = {
-  poCount: 1,
-  poIds: ["po-1"],
+  billCount: 1,
+  billIds: ["po-1"],
   taxableValue: 500,
   cgst: 45,
   sgst: 45,
@@ -109,6 +109,6 @@ export const PURCHASES = {
   bySupplier: [],
   byHsn: [],
   csvRows: [
-    { po_number: "PO-1", order_date: "2026-08-03", supplier_name: "Sharma Supplies", supplier_gstin: null, subtotal: 500, cgst: 45, sgst: 45, igst: 0, gstinStatus: "No GSTIN — likely unregistered, check reverse charge" },
+    { bill_number: "PO-1", bill_date: "2026-08-03", supplier_name: "Sharma Supplies", supplier_gstin: null, subtotal: 500, cgst: 45, sgst: 45, igst: 0, gstinStatus: "No GSTIN — likely unregistered, check reverse charge" },
   ],
 };
