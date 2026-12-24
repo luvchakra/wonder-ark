@@ -17,7 +17,7 @@ export const BRAND_TITLE = `${BRAND_NAME} — ${BRAND_TAGLINE}`;
 /** "{Page} | WonderArk" (§17), for Next's title template. */
 export const BRAND_TITLE_TEMPLATE = `%s | ${BRAND_NAME}`;
 
-export const BRAND_DESCRIPTION = `${BRAND_NAME} runs your whole business in one place — customer discovery, marketing, funding, inventory, field service, CRM and finance on one login.`;
+export const BRAND_DESCRIPTION = `${BRAND_NAME} runs your whole business in one place — customer discovery, inventory, field service, CRM and finance on one login.`;
 
 /** The palette (§3) as hex, for non-CSS contexts only. */
 export const BRAND_HEX = {
