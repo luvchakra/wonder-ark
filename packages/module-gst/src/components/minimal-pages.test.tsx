@@ -52,8 +52,8 @@ describe("Finance dashboard, GST snapshot", () => {
 
 describe("GST Filing", () => {
   const emptyPurchases = {
-    poCount: 0,
-    poIds: [],
+    billCount: 0,
+    billIds: [],
     taxableValue: 0,
     cgst: 0,
     sgst: 0,
@@ -102,14 +102,14 @@ describe("GST Filing", () => {
     const html = render();
     // Only the two tabs are left to press.
     expect(buttons(html)).toEqual(["Inward (Purchases)", "Outward (Sales)"]);
-    expect(html).toContain("No purchase orders in this period yet.");
+    expect(html).toContain("No supplier bills in this period yet.");
   });
 
   it("offers the purchase register download once the period has purchases", () => {
     const withRows = {
       ...emptyPurchases,
-      poCount: 1,
-      csvRows: [{ po_number: "PO-1" }],
+      billCount: 1,
+      csvRows: [{ bill_number: "PO-1" }],
     } as unknown as FilingProps["purchaseRegister"];
     const html = render(withRows);
     expect(buttons(html)).toContain("Export purchase register (CSV)");

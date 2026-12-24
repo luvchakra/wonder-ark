@@ -275,6 +275,47 @@ async function main() {
         "an invoice that's already fully credited cannot be credited again",
       );
 
+      // ---------------------------------------------------------------------
+      // 5. ARK-24/32/23: what reaches Finance -- status, event, cost, and the discount
+      // ---------------------------------------------------------------------
+      console.log("Verifying invoices and credit notes are issued, announced and costed...");
+      assertEqual(asAlice(`select string_agg(distinct status, ',') from core.documents where doc_type in ('invoice', 'credit_note')`), "issued", "no Inventory invoice or credit note is left a draft");
+      assertEqual(
+        asAlice(`select count(*) from core.documents d where d.doc_type = 'credit_note' and 1 <> (select count(*) from core.domain_events e where e.type = 'document.issued' and e.required_module = 'gst' and e.payload->>'documentId' = d.id::text)`),
+        "0",
+        "every credit note, by hand or from a return, is announced to Finance exactly once",
+      );
+      asAlice(`update core.items set cost_price = 20 where id = '${item}'`);
+      const so9 = makeShippedSo(10); // 10 x 50 = 500
+      asAlice(`update core.documents set discount_amount = 100, shipping_amount = 30 where id = '${so9}'`);
+      const invoice9 = asAlice(`select inventory.generate_sales_invoice('${so9}')`);
+      assertEqual(asAlice(`select source_ref->>'cost_of_goods' from core.documents where id = '${invoice9}'`), "200.00", "the invoice records what its goods cost (10 x 20)");
+      asAlice(`update core.items set cost_price = 35 where id = '${item}'`);
+      assertThrows(() => asBob(`select inventory.create_credit_note('${invoice9}', true)`), "another business cannot credit this invoice");
+
+      const returnOf = (so, qty, restock, damaged) => {
+        const r = asAlice(`insert into inventory.sales_returns (org_id, sales_order_id) values ('${business}', '${so}') returning id;`);
+        asAlice(`insert into inventory.sales_return_items (org_id, sales_return_id, product_id, quantity, unit_price, restock, is_damaged) values ('${business}', '${r}', '${item}', ${qty}, 50, ${restock}, ${damaged});`);
+        asAlice(`select inventory.approve_sales_return('${r}')`);
+        return asAlice(`select credit_note_id from inventory.sales_returns where id = '${r}'`);
+      };
+      const cn9 = returnOf(so9, 2, true, false);
+      assertEqual(asAlice(`select subtotal from core.documents where id = '${cn9}'`), "80.00", "a return credits what was paid: 2 x 50 less the 20% discount");
+      assertEqual(asAlice(`select source_ref->>'cost_of_goods' from core.documents where id = '${cn9}'`), "40.00", "returned goods come back at the cost they were sold at, not today's");
+      const cn9b = returnOf(so9, 1, true, true);
+      assertEqual(asAlice(`select coalesce(source_ref->>'cost_of_goods', 'none') from core.documents where id = '${cn9b}'`), "none", "damaged goods stay a cost of the sale");
+      const cn9c = asAlice(`select inventory.create_credit_note('${invoice9}', true)`);
+      assertEqual(asAlice(`select subtotal from core.documents where id = '${cn9c}'`), "310.00", "crediting the rest gives back 430 in all: 500 - 100 + 30");
+      assertEqual(
+        asAlice(`select (select total_amount from core.documents where id = '${invoice9}') - sum(total_amount) from core.documents where doc_type = 'credit_note' and source_ref->>'sales_invoice_id' = '${invoice9}'`),
+        "0.00",
+        "a fully credited discounted invoice nets to exactly zero",
+      );
+      const so10 = makeShippedSo(4); // 200
+      asAlice(`update core.documents set discount_amount = 40, shipping_amount = 10 where id = '${so10}'`);
+      asAlice(`select inventory.generate_sales_invoice('${so10}')`);
+      assertEqual(asAlice(`select subtotal from core.documents where id = '${returnOf(so10, 4, true, false)}'`), "170.00", "returning the whole order gives back its shipping too");
+
       console.log("\nAll sales-returns workflow checks passed.");
     },
   });

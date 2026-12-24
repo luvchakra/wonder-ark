@@ -159,6 +159,10 @@ async function main() {
       doc(alice, "invoice", acme, "2026-09-03", "issued", {}, [[widget, 4, 250], [install, 1, 1000]]); // 2000 taxable
       doc(alice, "invoice", zenith, "2026-09-04", "issued", { subtotal: 500, cgst: 45, sgst: 45, total: 590 }); // header-only
       doc(alice, "credit_note", acme, "2026-09-20", "issued", {}, [[widget, 1, 250]]); // returns one widget
+      // ARK-24: an approved return and the credit note it issued are one reversal, not two.
+      const saleReturn = doc(alice, "sales_return", acme, "2026-09-22", "approved", {}, [[widget, 1, 250]]);
+      doc(alice, "credit_note", acme, "2026-09-22", "issued", { subtotal: 250, total: 250 }, [], `{"sales_return_id":"${saleReturn}"}`);
+      doc(alice, "invoice", acme, "2026-09-22", "issued", {}, [[widget, 1, 250]]);
       doc(alice, "invoice", acme, "2026-09-21", "draft", {}, [[widget, 100, 250]]); // a draft is not a sale
       doc(alice, "invoice", acme, "2026-08-30", "issued", {}, [[widget, 9, 250]]); // outside the period
       doc(alice, "supplier_bill", supplier, "2026-09-06", "issued", { subtotal: 1000, cgst: 90, sgst: 90, total: 1180 }, [], '{"kind":"bill"}');
@@ -169,7 +173,7 @@ async function main() {
       console.log("FIN-6: sales_by_party nets credit notes and ignores drafts and other periods...");
       assertEqual(
         asAlice(`select string_agg(party_name || '=' || taxable_value || '/' || document_count, ',' order by party_name) from gst.sales_by_party(${P})`),
-        "Acme=1750.00/1,Zenith=500.00/1",
+        "Acme=1750.00/2,Zenith=500.00/1",
         "Acme: 2000 invoiced less a 250 credit; Zenith's header-only invoice",
       );
 

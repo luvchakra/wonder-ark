@@ -65,7 +65,7 @@ Anything a lower layer can prove is proved there; E2E repeats only what needs th
 | ADM-01, ADM-02 | `platform/pages.spec.ts` | every page in the admin menu opens cleanly on desktop and Pixel 7; a returning admin needs a current two-factor code |
 | ADM-PLAN | `platform/plans.spec.ts` | create, edit and fill a plan (modules, limit, price); what a customer then sees |
 | ADM-BILL-01..03 | `platform/billing.spec.ts` | billing and lifecycle settings; provider keys never shown again; find and cancel a subscription |
-| ADM-AI-01..02 | `platform/ai.spec.ts` | AI routing policy saved and audited; one AI feature switched off and on |
+| ADM-AI-01..02 | `platform/ai.spec.ts` | AI routing policy saved, shown and audited; one AI feature switched off and on |
 | ADM-MOD | `platform/module-switches.spec.ts` | a module in maintenance, read-only and available again, seen by a customer |
 | A11Y/RESP | `multi-user/quality.spec.ts` | 12 screens × 1440×900, 1280×800, 390×844: one h1, labelled controls, named buttons/links, img alt, no horizontal scroll, no console errors / page errors / 5xx |
 | INPUT | same | script/SQL/emoji/Unicode/formula/multiline names render as text; CSV export escaping + formula neutralisation; blank names (fixme, DEF-010) |

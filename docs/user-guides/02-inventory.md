@@ -52,6 +52,8 @@ or charged as IGST.
   Confirming reserves the stock (and fails if there
   isn't enough); shipping takes it out of stock and releases the reservation. You can cancel
   until the order ships. Confirming and shipping are separate permissions.
+  **Discount** comes off before GST is worked out, and GST is charged on **Shipping** too, at
+  the items' own rates.
 - **Sales Invoices** — **New invoice**, pick a confirmed or shipped order, then **Generate
   invoice**. Open an invoice to see its lines, totals and what is **Still owed**. When the
   customer pays, click **Record payment** (needs the invoice-edit permission) and enter the
@@ -59,8 +61,8 @@ or charged as IGST.
   Paid by itself, and Finance's **Receivables** drops the same amount. A payment entered
   wrongly is corrected with **Void** and a reason (see
   [Correcting a payment](/help/service-fsm#correcting-a-payment-void-never-edit)).
-  **Record credit note**: full, or partial by **Taxable value**
-  with tax credited in proportion and an optional reason. Credit notes need the
+  **Record credit note**: full, or partial by **Taxable value** (after any discount, with
+  shipping), with tax credited in proportion and an optional reason. Credit notes need the
   invoice-cancel permission and net off what's payable.
 - **Printing or emailing a sales invoice** — open the invoice and choose **Print or email**. You
   see it as your customer will, with anything still missing (your address or GSTIN, the
@@ -81,8 +83,12 @@ or charged as IGST.
   and arrives when it's received. You can cancel until it's received.
 - **Sales Returns** — **Create return** against a shipped or delivered order. Tick
   **Restock** for items going back on the shelf (untick it for a credit-only return) and
-  **Damaged** for write-offs, which come back on hand as Damaged and never as Available. **Approve return** is when stock moves and the credit note is
-  issued, so the order needs its sales invoice first. Finish with **Mark completed**.
+  **Damaged** for write-offs, which come back on hand as Damaged and never as Available.
+  **Approve return** is when stock moves and the credit note is issued, so the order needs its
+  sales invoice first. The credit is what the customer paid for those items, less the order's
+  discount. Finish with **Mark completed**.
+- **Cost price** on a product is what Finance uses for the cost of each sale. Fill it in before
+  you invoice: a product without one is sold at no cost, and profit looks too high.
 - **Alerts** — low-stock alerts, also in the topbar bell. **Acknowledge**, **Resolve** or
   **Dismiss** each one.
 - **Audit Log** — a history of changes.

@@ -1,3 +1,4 @@
+import { taxableValueOf } from "../accounting/document-events";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { encryptApiKey } from "@cofounderai/core/crypto/api-key";
 import { requireModule } from "@cofounderai/core/licensing/queries";
@@ -102,7 +103,7 @@ export async function generateEinvoice(businessId: string, documentId: string): 
   const core = createCoreAdminClient({ schema: "core" });
   const { data: document, error: documentError } = await core
     .from("documents")
-    .select("number, subtotal, cgst_amount, sgst_amount, igst_amount, total_amount, doc_date")
+    .select("number, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount, total_amount, doc_date")
     .eq("id", documentId)
     .eq("business_id", businessId)
     .single();
@@ -115,7 +116,7 @@ export async function generateEinvoice(businessId: string, documentId: string): 
   const response = await adapter.submit({
     docNumber: document.number,
     docDate: document.doc_date,
-    assessableValue: document.subtotal,
+    assessableValue: taxableValueOf(document),
     cgstValue: document.cgst_amount,
     sgstValue: document.sgst_amount,
     igstValue: document.igst_amount,

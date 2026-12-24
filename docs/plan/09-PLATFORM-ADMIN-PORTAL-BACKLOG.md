@@ -734,6 +734,16 @@ CRM → OpenAI
 Compliance → OpenAI
 ```
 
+AI calls follow this since 2026-12-24 (ARK-34, `packages/core/src/ai/platform-credential.ts`):
+
+- It covers calls on the platform's own keys. A business's own connected key always wins.
+- Order: the module's provider, the default, the fallback. One that is off or has no key is
+  passed over. If none is usable, the fixed order applies (Anthropic, OpenAI, Google).
+- The fallback is chosen before a call. A call that fails is not retried elsewhere.
+- The default model applies only on the default provider, to every call there, except web
+  research when that model can't search. It must be a model WonderArk has a price for.
+- Only Discovery and CRM have AI features, so only they can have a provider of their own.
+
 ## PLATFORM-P0-09.4 — AI Feature Policies
 
 Configure:
@@ -2188,6 +2198,5 @@ routing (`apps/web/e2e/platform/`, scenarios ADM-* in `docs/testing/E2E_TEST_PLA
 Found and fixed: changes to billing providers, billing settings and plan prices were recorded
 but never listed in Audit Search.
 
-Still open: a paid checkout, refund and provider sync need the provider's test keys. The AI
-routing policy is recorded but no AI call follows it (PLATFORM-P0-09.3). A module's
+Still open: a paid checkout, refund and provider sync need the provider's test keys. A module's
 platform-wide switch is enforced by the app, not by the database's own policies.

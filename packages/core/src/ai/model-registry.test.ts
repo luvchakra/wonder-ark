@@ -13,6 +13,11 @@ describe("resolveModelId", () => {
     }
   });
 
+  // OpenAI serves pro on the Responses API only, without structured output.
+  it("never hands out gpt-5.4-pro", () => {
+    expect(TIERS.map((tier) => resolveModelId("openai", tier))).not.toContain("gpt-5.4-pro");
+  });
+
   it("is deterministic", () => {
     expect(resolveModelId("anthropic", "balanced")).toBe(resolveModelId("anthropic", "balanced"));
   });

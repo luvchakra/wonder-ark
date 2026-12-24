@@ -18,8 +18,8 @@
  * -- not a re-derivation, the actual transaction record a reviewer or auditor could open. */
 export type ReturnSourceDocument = {
   documentId: string;
-  docType: "invoice" | "credit_note" | "debit_note" | "purchase_order";
-  /** The document's own invoice/note/PO number, or `null` when none was recorded. */
+  docType: "invoice" | "credit_note" | "debit_note" | "supplier_bill" | "supplier_credit";
+  /** The document's own invoice/note/bill number, or `null` when none was recorded. */
   number: string | null;
   docDate: string;
   partyName: string;

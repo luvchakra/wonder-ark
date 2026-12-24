@@ -1,5 +1,6 @@
 import { createClient } from "../../db/server";
 import { refreshPaymentStatusAfterCredit } from "../sales-invoices/payments";
+import { drainSoon } from "@cofounderai/core/events/drain-soon";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import type { SalesReturnReason, SalesReturnStatus } from "./types";
 
@@ -60,6 +61,8 @@ export async function approveSalesReturn(salesReturnId: string): Promise<void> {
     .select("org_id, sales_invoice_id")
     .eq("id", salesReturnId)
     .maybeSingle();
+  // The credit note is queued for Finance by the database function (ARK-24).
+  if (approved) drainSoon(approved.org_id);
   if (approved?.sales_invoice_id) await refreshPaymentStatusAfterCredit(approved.org_id, approved.sales_invoice_id);
 }
 

@@ -11,15 +11,15 @@ import type { Gstr3bReturn } from "./types";
  *
  * **Checked existing code first** (backlog rule 1): `lib/filing/queries.ts`'s own
  * pre-existing `getPurchaseRegister` (Epic 6/S-2) already computes taxable value + CGST/
- * SGST/IGST totals from `core.documents` where `doc_type = 'purchase_order'`,
- * `source_module = 'inventory'` -- the closest thing this platform has to an "inward
+ * SGST/IGST totals from `core.documents` over supplier bills (ARK-25; purchase
+ * orders before that) -- the closest thing this platform has to an "inward
  * supplies" register, reused here for Table 4A(5) rather than re-querying the same rows a
  * second time with different code.
  *
  * **What this story's own ITC figure is NOT, stated plainly** (backlog rule 11: never
  * claim compliant from a calculation alone): a real GSTR-3B's Table 4A is supposed to come
  * from the taxpayer's own GSTR-2B (supplier-reported, government-matched inward supplies),
- * not the taxpayer's own purchase-order records -- this session's own research (see
+ * not the taxpayer's own bills -- this session's own research (see
  * `types.ts`'s own docstring) confirms GSTR-2B-sourced ITC is the current expectation.
  * COMPLY-P0-08 (India Reconciliation & IMS) is the epic that will actually fetch and match
  * against GSTR-2B; until then, this function returns the ONE figure this platform's own
@@ -70,7 +70,7 @@ export async function getGstr3bReturn(businessId: string, periodStart: string, p
       eligibleItcSgstAmount: purchaseRegister.sgst,
       eligibleItcIgstAmount: purchaseRegister.igst,
       reconciledWithGstr2b: false,
-      documentIds: purchaseRegister.poIds,
+      documentIds: purchaseRegister.billIds,
     },
     excludedUnknownPlaceOfSupply: outward.excludedUnknownPlaceOfSupply,
     notModeled: NOT_MODELED_TABLES,

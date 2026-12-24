@@ -4,7 +4,7 @@ import { listAccountRoles, listAccounts } from "./queries";
 import { getAccountPeriodTotals } from "./report-queries";
 import { profitAndLoss } from "./reports";
 import { fiscalYearOf, monthlyPeriodsForFiscalYear } from "./periods";
-import { POSTABLE_DOC_TYPES } from "./document-events";
+import { NOT_ISSUED_STATUSES, POSTABLE_DOC_TYPES, costOfGoodsOf } from "./document-events";
 import { getActivationSettings } from "../activation/queries";
 import type { AccountRoleKey } from "./types";
 
@@ -102,29 +102,33 @@ export async function listUnpostedDocuments(
   const core = await createCoreClient({ schema: "core" });
   const { data: documents, error } = await core
     .from("documents")
-    .select("id, doc_type, number, doc_date, total_amount, source_module, status")
+    .select("id, doc_type, number, doc_date, total_amount, source_module, status, source_ref")
     .eq("business_id", businessId)
     .in("doc_type", POSTABLE_DOC_TYPES)
-    .not("status", "in", "(draft,cancelled)")
+    .not("status", "in", NOT_ISSUED_STATUSES)
     .order("doc_date", { ascending: false })
     .limit(limit);
   if (error) throw error;
 
-  const candidates = (documents ?? []) as (UnpostedDocument & { status: string })[];
+  const candidates = (documents ?? []) as (UnpostedDocument & { status: string; source_ref: Record<string, unknown> | null })[];
   if (candidates.length === 0) return [];
 
   const gst = await createClient();
   const { data: posted, error: postedError } = await gst
     .from("journal_entries")
-    .select("source_document_id")
+    .select("source_document_id, posting_rule_key")
     .eq("business_id", businessId)
     // A draft is a posting that stopped part-way, not one that reached the ledger.
     .neq("status", "draft")
     .in("source_document_id", candidates.map((d) => d.id));
   if (postedError) throw postedError;
 
-  const postedIds = new Set(
-    (posted ?? []).map((row: { source_document_id: string | null }) => row.source_document_id),
-  );
-  return candidates.filter((doc) => !postedIds.has(doc.id));
+  const rows = (posted ?? []) as { source_document_id: string | null; posting_rule_key: string | null }[];
+  const isCost = (row: { posting_rule_key: string | null }) => row.posting_rule_key?.startsWith("sale.cogs") ?? false;
+  const postedIds = new Set(rows.filter((row) => !isCost(row)).map((row) => row.source_document_id));
+  const costedIds = new Set(rows.filter(isCost).map((row) => row.source_document_id));
+  // ARK-32: a stock sale posted without its cost overstates profit, so it isn't done either.
+  return candidates
+    .filter((doc) => !postedIds.has(doc.id) || ((costOfGoodsOf(doc) ?? 0) > 0 && !costedIds.has(doc.id)))
+    .map(({ source_ref: _sourceRef, ...doc }) => doc);
 }

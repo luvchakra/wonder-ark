@@ -162,7 +162,7 @@ export async function answerHelpQuestion(rawQuestion: string): Promise<HelpAnswe
     return { answer: cached.answer, sources: cached.sources, mode: "assistant", cached: true };
   }
 
-  const credential = await getPlatformAiCredential();
+  const credential = await getPlatformAiCredential("answer_help_question");
   if (!credential) {
     return {
       answer:
@@ -174,7 +174,7 @@ export async function answerHelpQuestion(rawQuestion: string): Promise<HelpAnswe
   }
 
   const spec = getOperationSpec("answer_help_question");
-  const modelId = resolveModelId(credential.provider, spec.qualityTier);
+  const modelId = credential.model ?? resolveModelId(credential.provider, spec.qualityTier);
   const model = createLanguageModel(credential.provider, credential.apiKey, modelId);
 
   const context = matches

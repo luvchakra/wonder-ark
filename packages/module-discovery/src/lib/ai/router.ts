@@ -87,11 +87,12 @@ export type ResolvedAiModel = {
 };
 
 /** Delegates to core's shared reader so this router and `core/ai/business-router.ts`
- * resolve the platform's credential the same way -- the key a superadmin set on the
+ * resolve the platform's credential the same way -- the provider the AI Routing page picks
+ * for this operation (PLATFORM-P0-09.3), from the keys a superadmin set on the
  * Platform Admin portal first, then the deployment's `PLATFORM_AI_API_KEY`. Kept as a
  * named local function so the call site below reads unchanged. */
-function getPlatformCredential(): Promise<{ provider: AiProvider; apiKey: string } | null> {
-  return getPlatformAiCredential();
+function getPlatformCredential(operation: AiOperation) {
+  return getPlatformAiCredential(operation);
 }
 
 type ProviderCredentialRow = {
@@ -148,9 +149,9 @@ export async function resolveAiModelForAccount(
     throw new AiProviderError("feature_disabled", AI_FEATURE_DISABLED_MESSAGE);
   }
   const byokCredential = await getProviderCredential(accountId, client);
-  const credential: { provider: AiProvider; apiKey: string } | null = byokCredential
+  const credential: { provider: AiProvider; apiKey: string; model?: string | null } | null = byokCredential
     ? { provider: byokCredential.provider, apiKey: decryptApiKey(byokCredential.encrypted_api_key) }
-    : await getPlatformCredential();
+    : await getPlatformCredential(operation);
   if (!credential) {
     throw new AiProviderError(
       "no_provider_connected",
@@ -159,15 +160,16 @@ export async function resolveAiModelForAccount(
   }
 
   const spec = getOperationSpec(operation);
-  const modelId = resolveModelId(credential.provider, spec.qualityTier);
+  const modelId = credential.model ?? resolveModelId(credential.provider, spec.qualityTier);
   const model = createLanguageModel(credential.provider, credential.apiKey, modelId, {
     webSearch: spec.requiresWebSearch,
   });
 
   const provider = credential.provider;
   const apiKey = credential.apiKey;
+  const routedModel = credential.model;
   const modelAtTier = (tier: AiQualityTier, options?: { webSearch?: boolean }) =>
-    createLanguageModel(provider, apiKey, resolveModelId(provider, tier), options);
+    createLanguageModel(provider, apiKey, routedModel ?? resolveModelId(provider, tier), options);
 
   return {
     accountId,
