@@ -27,6 +27,7 @@ Anything a lower layer can prove is proved there; E2E repeats only what needs th
 | `adminA`, `viewerA`, `invMgrA` | Tenant A | admin, viewer, inventory_manager |
 | `ownerB` | Tenant B "e2e-qa Tenant B" (all 5 modules, separate account) | owner |
 | `outsider` | none | -- |
+| `platformAdmin` | none | platform administrator (`platform.admins`) |
 
 - Users are created with the admin API (pre-confirmed, no email sent); businesses, owner
   memberships and tenant B's records are written through each user's **own RLS session** --
@@ -36,6 +37,9 @@ Anything a lower layer can prove is proved there; E2E repeats only what needs th
   name prefix and never reads or lists any real user.
 - `E2E_ALLOW_FIXTURES=1` is required -- the explicit "this project is safe to seed" switch.
   **Never point the suite at production.**
+- ADM-MOD closes a module to every business, so it runs alone, after every other project; if
+  one of them fails it is reported as not run. To run it by itself:
+  `npm run e2e:local -- e2e/platform/module-switches.spec.ts`.
 - Tests do not depend on each other's order except inside files that declare
   `describe.configure({ mode: "serial" })` for state they share on purpose.
 
@@ -56,6 +60,11 @@ Anything a lower layer can prove is proved there; E2E repeats only what needs th
 | SEC-UI-01..04 | same | B's URLs and B's ids under A's slug show nothing of B; switcher; no-business user |
 | SEC-LIC-UI, SEC-RBAC-UI | same | not-licensed page for A2's other modules; viewer has no invite/role controls |
 | SEC-PLAT | same | non-admin redirected from all 23 platform pages; aal2 (self-enrolled TOTP) non-admin still sees no platform data |
+| ADM-01, ADM-02 | `platform/pages.spec.ts` | every page in the admin menu opens cleanly on desktop and Pixel 7; a returning admin needs a current two-factor code |
+| ADM-PLAN | `platform/plans.spec.ts` | create, edit and fill a plan (modules, limit, price); what a customer then sees |
+| ADM-BILL-01..03 | `platform/billing.spec.ts` | billing and lifecycle settings; provider keys never shown again; find and cancel a subscription |
+| ADM-AI-01..02 | `platform/ai.spec.ts` | AI routing policy saved and audited; one AI feature switched off and on |
+| ADM-MOD | `platform/module-switches.spec.ts` | a module in maintenance, read-only and available again, seen by a customer |
 | A11Y/RESP | `multi-user/quality.spec.ts` | 12 screens × 1440×900, 1280×800, 390×844: one h1, labelled controls, named buttons/links, img alt, no horizontal scroll, no console errors / page errors / 5xx |
 | INPUT | same | script/SQL/emoji/Unicode/formula/multiline names render as text; CSV export escaping + formula neutralisation; blank names (fixme, DEF-010) |
 | LOGO | same | upload; wrong type and >2MB refused by the server |

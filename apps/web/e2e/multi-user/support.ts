@@ -8,7 +8,8 @@ export async function loginAs(page: Page, user: QaUserKey): Promise<void> {
   await page.getByLabel("Email").fill(t.users[user].email);
   await page.getByLabel("Password", { exact: true }).fill(t.password);
   await page.getByRole("button", { name: "Log In" }).click();
-  await page.waitForURL(/\/(dashboard|onboarding)(?:$|[/?])/, { timeout: 30_000 });
+  // A platform admin lands on their portal (lib/sign-in-landing.ts).
+  await page.waitForURL(/\/(dashboard|onboarding|platform)(?:$|[/?])/, { timeout: 30_000 });
 }
 
 /** CLAUDE.md's "report what actually happened" applied to the suite itself: a page that
