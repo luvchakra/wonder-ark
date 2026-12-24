@@ -112,7 +112,7 @@ async function main() {
       // by the status-transition trigger below instead, matching sales_orders.edit's own
       // precedent (test-inventory-procedural.mjs's own viewer-can-edit-notes assertion).
       const carolReturn = asCarol(`insert into inventory.sales_returns (org_id, sales_order_id) values ('${business}', '${soNoInvoice}') returning id;`);
-      assertEqual(asCarol(`select status from inventory.sales_returns where id = '${carolReturn}'`), "draft", "an operational member without returns permissions CAN open a draft return -- only the status transitions are permission-gated");
+      assertEqual(asCarol(`select status from inventory.sales_returns where id = '${carolReturn}'`), "draft", "a warehouse operator, who ships orders, CAN open a draft return -- deciding on it is permission-gated");
 
       // ---------------------------------------------------------------------
       // 2. approve_sales_return(): requires an invoice, restock/damage movements,
