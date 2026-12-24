@@ -21,7 +21,7 @@ test("a Service invoice needs GST states, locks once issued, and a void reverses
   const errors = watchForErrors(page, testInfo);
   const { businessId, slug, core, partyId, setState } = await customer("e2e-qa Invoice Customer");
   const fsm = adminClient("fsm");
-  const job = await fsm.from("jobs").insert({ business_id: businessId, party_id: partyId }).select("id").single();
+  const job = await fsm.from("jobs").insert({ business_id: businessId, party_id: partyId, created_by: loadTenants().users.ownerB.id }).select("id").single();
   expect(job.error).toBeNull();
 
   await loginAs(page, "ownerB");
@@ -47,7 +47,7 @@ test("a Service invoice needs GST states, locks once issued, and a void reverses
   await page.getByPlaceholder("Charge description").fill("e2e-qa Labour");
   await page.getByPlaceholder("Price", { exact: true }).fill("1000");
   await page.getByRole("dialog").locator('button[type="submit"]').click();
-  await expect(page.getByText("e2e-qa Labour").first()).toBeVisible();
+  await expect(page.getByText("e2e-qa Labour").filter({ visible: true }).first()).toBeVisible();
 
   await page.goto(`${invoiceUrl}/document`);
   await page.getByRole("button", { name: "Issue invoice" }).click();
@@ -71,7 +71,7 @@ test("a Service invoice needs GST states, locks once issued, and a void reverses
   await expect(page.getByText("its charges are fixed")).toBeVisible();
   await expect(page.getByRole("button", { name: /Add charge|Edit charge|Remove charge/ })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("main").getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Void" }).click();
   await page.getByRole("button", { name: "Void invoice" }).click();
   await expect.poll(async () => (await read()).data?.status).toBe("voided");
@@ -83,7 +83,7 @@ test("a Service invoice needs GST states, locks once issued, and a void reverses
   await page.getByRole("button", { name: "Invoice", exact: true }).click();
   await page.waitForURL(/\/service\/invoices\/[0-9a-f-]{36}$/);
   expect(page.url()).not.toBe(invoiceUrl);
-  await expect(page.getByText("e2e-qa Labour").first()).toBeVisible();
+  await expect(page.getByText("e2e-qa Labour").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Add charge" })).toBeVisible();
   errors.assertClean();
 });
