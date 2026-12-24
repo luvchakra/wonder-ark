@@ -1,7 +1,7 @@
 import type { IcpProfile } from "../../lib/icp/types";
 import type { ProductProfile } from "../../lib/ai/schemas";
 
-export const DISCOVER_PROSPECTS_PROMPT_VERSION = "v2";
+export const DISCOVER_PROSPECTS_PROMPT_VERSION = "v3";
 
 /** Optional, per-run narrowing on top of the ICP's own (broader) criteria -- filled in
  * on the Discover page for a single search, never persisted back to the ICP itself. Any
@@ -59,12 +59,18 @@ Search the web for real, currently-operating companies that match this ICP${hasF
 Do not suggest any company already in our pipeline:
 ${knownCompanies.length ? knownCompanies.join(", ") : "(none yet)"}
 
-Find up to ${maxResults} distinct compan${maxResults === 1 ? "y" : "ies"}. For each one, note its name, website, industry,
+Find up to ${maxResults} distinct compan${maxResults === 1 ? "y" : "ies"}. For each one, note its name, its own official website address (written out in full, e.g.
+https://company.example), industry,
 approximate size, location, a one-line description, and -- most importantly -- a
 specific match_reason tying it to the ICP criteria above (not generic filler like
 "good fit"). Prefer companies with a visible, recent buying signal (funding, hiring,
 expansion, product launch, leadership change) over ones that merely fit the
 firmographic profile. Cite the URL where you found each company.
+
+The website is how we reach a company, so write it for every one of them: the company's own
+site, never a job board, news article, directory or search link. If the pages you found do not
+show it, search for it once. If you still cannot confirm it, write "website: not found" -- never
+guess an address from the name.
 
 Stop searching as soon as you have enough distinct, well-evidenced companies -- do not
 keep searching just because more searches are available. A smaller list where every
@@ -74,7 +80,8 @@ company has a real match_reason and source beats a longer one padded with weak f
 export function structureDiscoveryPrompt(findings: string, maxResults = 10): string {
   return `Extract the list of candidate companies from these research findings into
 structured form. Only include companies explicitly named in the findings -- do not
-invent any. Cap the list at ${maxResults}.
+invent any. Cap the list at ${maxResults}. website is the company's own site as the findings
+write it, or null when they do not give one; it is never the page a company was found on.
 
 ${findings}`;
 }

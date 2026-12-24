@@ -473,6 +473,8 @@ From a website to people signing up (`DISC-LAUNCH-P0-02.1/02.2`, owner request 2
   the AI web search once (`runFirstSearch`), and the flow's pages finish with a plain page load.
   A draft had opened "We work with" a company that is a stranger: the prompt forbids it and
   `writtenMessageProblem` refuses it (`write_campaign_messages_v2`).
+  One web search returned ten companies with no website, so no address could be looked up: the search
+  now asks for each company's own site, never a guessed one (`discover_prospects_v1.ts`, version v3).
 - **Posts (02.2):** one AI call (`launch_posts_v2`) writes three, kept as marketing content with
   `source_refs.launch_post`. Code refuses any with a link, address or placeholder and adds the tracked link itself
   (`utm_source`), so each sign-up's `utm` says where it came from.
