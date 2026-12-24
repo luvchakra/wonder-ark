@@ -22,7 +22,7 @@ import type { ChannelConnectionStatus } from "./types";
  * is in hand, same separation `channel-accounts/mutations.ts#connectChannelAccount`'s
  * own doc comment already draws for the old model.
  */
-export async function connectWhatsApp(businessId: string, input: { phoneNumberId: string; accessToken: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function connectWhatsApp(businessId: string, input: { phoneNumberId: string; accessToken: string; appSecret: string }): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireModule(businessId, "crm");
   await requirePermission(businessId, "channel_connections.manage");
 
@@ -42,6 +42,7 @@ export async function connectWhatsApp(businessId: string, input: { phoneNumberId
         provider: "whatsapp_cloud_api",
         external_account_id: input.phoneNumberId,
         access_token_encrypted: encryptApiKey(input.accessToken),
+        app_secret_encrypted: encryptApiKey(input.appSecret),
         status: "connected",
         last_synced_at: new Date().toISOString(),
       },
@@ -75,7 +76,7 @@ export async function disconnectChannelConnection(businessId: string, connection
   } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from("channel_connection")
-    .update({ status: "disconnected", access_token_encrypted: null, refresh_token_encrypted: null })
+    .update({ status: "disconnected", access_token_encrypted: null, refresh_token_encrypted: null, app_secret_encrypted: null })
     .eq("id", connectionId)
     .eq("business_id", businessId)
     .select("id");

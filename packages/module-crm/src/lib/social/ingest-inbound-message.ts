@@ -40,13 +40,16 @@ export async function ingestInboundSocialMessage(input: {
   externalAccountId: string;
   senderHandle: string;
   text: string;
+  /** Meta's own message id: a redelivered webhook finds the row it already wrote. */
+  externalMessageId?: string;
   occurredAt?: string;
+  authorizedAccountIds: string[];
 }): Promise<IngestSocialResult> {
   const senderHandle = input.senderHandle.trim();
   const text = input.text.trim();
   if (!senderHandle || !text) return { ok: false, reason: "empty_message" };
 
-  const account = await getConnectedChannelAccountByExternalId(input.provider, input.externalAccountId);
+  const account = await getConnectedChannelAccountByExternalId(input.provider, input.externalAccountId, input.authorizedAccountIds);
   if (!account) {
     return { ok: false, reason: "unknown_external_account_id", provider: input.provider, externalAccountId: input.externalAccountId };
   }
@@ -59,18 +62,19 @@ export async function ingestInboundSocialMessage(input: {
   // triggered because externalActorId is set and no partyId is given -- there's no phone/
   // email to match on for either provider, so it resolves via a prior interaction/
   // conversation_participant or stays party-less, same as an unresolved WhatsApp sender),
-  // add requires_response as needed (recordInteraction()'s own CRM-09.1 rules engine --
-  // neither provider is in SUPPORTED_RESPONSE_CHANNELS yet, since no send-reply story for
-  // either exists in the required sequence, so this correctly evaluates to false today).
+  // add requires_response as needed (recordInteraction()'s own CRM-09.1 rules engine).
+  // `channelAccountId` is which connected account a reply must go out from (messaging.ts).
   const interaction = await recordInteraction(
     account.business_id,
     {
       channel: input.provider,
       externalActorId: senderHandle,
+      externalMessageId: input.externalMessageId,
       direction: "inbound",
       occurredAt: input.occurredAt,
       contentExcerpt: text,
       sourceModule: input.provider,
+      metadata: { channelAccountId: account.id },
     },
     { crm: crmAdmin, core: coreAdmin },
   );
@@ -107,10 +111,9 @@ export type IngestInstagramCommentResult =
  *
  * "CRM identifies comment as reply-needed" (this story's own acceptance criterion) is
  * satisfied by the same CRM-09.3 intent classifier every inbound interaction already gets
- * (channel-independent, unlike `requires_response` -- see that field's own doc comment on
- * why Instagram isn't in `SUPPORTED_RESPONSE_CHANNELS`: no send-reply story for it exists
- * in the required sequence, so flagging one as *needing* a reply the business has no way
- * to send would be the false promise that field exists to avoid). A high-commercial-intent
+ * (channel-independent, unlike `requires_response`, which stays false for a comment: most
+ * are praise or tags, and flagging each as *needing* a reply would bury the messages that
+ * do). It can still be answered privately (messaging.ts). A high-commercial-intent
  * comment is surfaced instead via its own UI treatment on the Conversations page
  * (conversations/page.tsx), independent of `requires_response` -- including the one-click
  * lead/opportunity/task conversions CRM-09.5 already built, satisfying this story's own
@@ -123,12 +126,13 @@ export async function ingestInboundInstagramComment(input: {
   senderHandle: string;
   text: string;
   occurredAt?: string;
+  authorizedAccountIds: string[];
 }): Promise<IngestInstagramCommentResult> {
   const senderHandle = input.senderHandle.trim();
   const text = input.text.trim();
   if (!senderHandle || !text) return { ok: false, reason: "empty_comment" };
 
-  const account = await getConnectedChannelAccountByExternalId("instagram", input.externalAccountId);
+  const account = await getConnectedChannelAccountByExternalId("instagram", input.externalAccountId, input.authorizedAccountIds);
   if (!account) return { ok: false, reason: "unknown_external_account_id", externalAccountId: input.externalAccountId };
 
   const crmAdmin = createAdminClient({ schema: "crm" });
@@ -144,8 +148,9 @@ export async function ingestInboundInstagramComment(input: {
       direction: "inbound",
       occurredAt: input.occurredAt,
       contentExcerpt: text,
+      requiresResponse: false,
       sourceModule: "instagram",
-      metadata: input.mediaId ? { mediaId: input.mediaId } : {},
+      metadata: { channelAccountId: account.id, ...(input.mediaId ? { mediaId: input.mediaId } : {}) },
     },
     { crm: crmAdmin, core: coreAdmin },
   );

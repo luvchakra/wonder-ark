@@ -15,6 +15,7 @@ import { getTotalAvailability, listConversationProducts } from "@cofounderai/mod
 import { listItemsForBusiness } from "@cofounderai/core/items/queries";
 import { hasModule } from "@cofounderai/core/licensing/queries";
 import { getConversationWhatsAppWindowStatus } from "@cofounderai/module-crm/lib/whatsapp/messaging";
+import { computeSocialReplyWindow } from "@cofounderai/module-crm/lib/social/reply-window";
 import { getDraftReplyForInteraction } from "@cofounderai/module-crm/lib/interactions/draft-reply";
 import { listWhatsAppTemplates } from "@cofounderai/module-crm/lib/whatsapp/templates";
 import { isHighCommercialIntent } from "@cofounderai/module-crm/lib/interactions/intent-classification";
@@ -44,6 +45,7 @@ import {
   generateReplyDraftAction,
   markInteractionNotActionableAction,
   removeConversationProductAction,
+  sendSocialReplyAction,
   sendWhatsAppMediaAction,
   sendWhatsAppReplyAction,
   sendWhatsAppTemplateAction,
@@ -93,8 +95,8 @@ function conversationHref(businessSlug: string, params: Record<string, string | 
  *
  * CRM-07.6/07.7/07.8: a WhatsApp conversation's right pane also shows either a free-form
  * reply composer (within the 24-hour customer service window) or a template-send form
- * (once it's closed, the one send path Meta still allows) -- other channels have no send
- * path yet, so they show neither. CRM-09.6 adds an AI-suggested draft (template-by-
+ * (once it's closed, the one send path Meta still allows). An Instagram or
+ * Messenger one shows the same composer while Meta allows a reply (CRM-META-APP-01). CRM-09.6 adds an AI-suggested draft (template-by-
  * intent, not a real model call -- see draft-reply.ts's own doc comment) above that
  * composer, computed from the conversation's last inbound message.
  *
@@ -154,6 +156,9 @@ export default async function CrmConversationsPage({
   const selectedOpportunity = selected?.opportunity_id ? await getOpportunity(businessId, selected.opportunity_id) : null;
   const whatsAppWindow = selected && selected.primary_channel === "whatsapp" ? await getConversationWhatsAppWindowStatus(businessId, selected.id) : null;
   const whatsAppTemplates = selected && selected.primary_channel === "whatsapp" && !whatsAppWindow?.withinWindow ? await listWhatsAppTemplates(businessId, { activeOnly: true }) : [];
+  // CRM-META-APP-01: what Meta still allows on an Instagram or Messenger conversation.
+  const socialWindow =
+    selected && (selected.primary_channel === "instagram" || selected.primary_channel === "facebook_messenger") ? computeSocialReplyWindow(selected.interactions, new Date()) : null;
   const lastInboundInteraction = selected ? [...selected.interactions].reverse().find((i) => i.direction === "inbound") : undefined;
   const suggestedReply =
     selected && whatsAppWindow?.withinWindow && lastInboundInteraction ? await getDraftReplyForInteraction(businessId, lastInboundInteraction.id) : null;
@@ -397,7 +402,7 @@ export default async function CrmConversationsPage({
               // whether it actually went out.
               const isAutoAck = interaction.interaction_type === AUTO_ACK_INTERACTION_TYPE;
               const deliveryStatus =
-                interaction.direction === "outbound" && (interaction.channel === "whatsapp" || isAutoAck)
+                interaction.direction === "outbound" && ["whatsapp", "instagram", "facebook_messenger"].includes(interaction.channel)
                   ? interaction.status === "failed"
                     ? "Failed"
                     : interaction.status === "processing"
@@ -510,13 +515,24 @@ export default async function CrmConversationsPage({
               />
             </div>
           )
-        ) : selected.primary_channel === "instagram" ? (
+        ) : socialWindow?.kind === "closed" ? (
           <Alert>
             <AlertDescription>
-              Sending replies from here isn&apos;t supported for Instagram yet -- Meta also limits private replies to comments to a short window
-              after they&apos;re posted and only for eligible comments. Reply directly on Instagram for now.
+              Meta&apos;s time limit for replying here has passed: 24 hours after the customer&apos;s last message
+              {selected.primary_channel === "instagram" ? ", or one private reply within 7 days of a comment" : ""}. You can reply again when they next message.
             </AlertDescription>
           </Alert>
+        ) : socialWindow ? (
+          <WhatsAppReplyForm
+            key={selected.interactions.length}
+            action={sendSocialReplyAction.bind(null, businessId, selected.id)}
+            checkAction={checkResponseQualityAction.bind(null, businessId, selected.id)}
+            placeholder={
+              socialWindow.kind === "private_reply"
+                ? "Reply privately to their comment. Meta allows one message..."
+                : `Type ${selected.primary_channel === "instagram" ? "an Instagram" : "a Messenger"} reply...`
+            }
+          />
         ) : null}
       </CardContent>
     </Card>

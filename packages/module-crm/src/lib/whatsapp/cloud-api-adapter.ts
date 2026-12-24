@@ -6,9 +6,7 @@ import type {
   WhatsAppTemplateVariables,
   WhatsAppWebhookEvent,
 } from "./types";
-
-const GRAPH_API_VERSION = "v20.0";
-const GRAPH_API_BASE = "https://graph.facebook.com";
+import { GRAPH_API_BASE } from "../meta/graph";
 
 type GraphApiRequest = { url: string; body: Record<string, unknown> };
 
@@ -18,14 +16,14 @@ type GraphApiRequest = { url: string; body: Record<string, unknown> };
  * caller. */
 export function buildSendTextRequest(phoneNumberId: string, to: string, text: string): GraphApiRequest {
   return {
-    url: `${GRAPH_API_BASE}/${GRAPH_API_VERSION}/${phoneNumberId}/messages`,
+    url: `${GRAPH_API_BASE}/${phoneNumberId}/messages`,
     body: { messaging_product: "whatsapp", to, type: "text", text: { body: text } },
   };
 }
 
 export function buildSendMediaRequest(phoneNumberId: string, to: string, mediaUrl: string, caption?: string): GraphApiRequest {
   return {
-    url: `${GRAPH_API_BASE}/${GRAPH_API_VERSION}/${phoneNumberId}/messages`,
+    url: `${GRAPH_API_BASE}/${phoneNumberId}/messages`,
     body: { messaging_product: "whatsapp", to, type: "image", image: { link: mediaUrl, caption: caption ?? undefined } },
   };
 }
@@ -39,7 +37,7 @@ export function buildSendTemplateRequest(
 ): GraphApiRequest {
   const parameters = Object.values(variables).map((value) => ({ type: "text", text: value }));
   return {
-    url: `${GRAPH_API_BASE}/${GRAPH_API_VERSION}/${phoneNumberId}/messages`,
+    url: `${GRAPH_API_BASE}/${phoneNumberId}/messages`,
     body: {
       messaging_product: "whatsapp",
       to,
@@ -55,7 +53,7 @@ export function buildSendTemplateRequest(
 
 export function buildMarkReadRequest(phoneNumberId: string, providerMessageId: string): GraphApiRequest {
   return {
-    url: `${GRAPH_API_BASE}/${GRAPH_API_VERSION}/${phoneNumberId}/messages`,
+    url: `${GRAPH_API_BASE}/${phoneNumberId}/messages`,
     body: { messaging_product: "whatsapp", status: "read", message_id: providerMessageId },
   };
 }
@@ -133,7 +131,7 @@ export function parseWhatsAppWebhookPayload(rawPayload: unknown): WhatsAppWebhoo
 
 async function verifyCredentials(credentials: WhatsAppConnectionCredentials): Promise<{ ok: boolean; detail?: string; statusCode?: number }> {
   try {
-    const response = await fetch(`${GRAPH_API_BASE}/${GRAPH_API_VERSION}/${credentials.phoneNumberId}`, {
+    const response = await fetch(`${GRAPH_API_BASE}/${credentials.phoneNumberId}`, {
       headers: { Authorization: `Bearer ${credentials.accessToken}` },
     });
     if (!response.ok) {

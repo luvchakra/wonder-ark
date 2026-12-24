@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { verifyMetaSignature, verifyMetaSubscription } from "@cofounderai/module-crm/lib/webhooks/verify-meta-signature";
+import { verifyMetaSubscription } from "@cofounderai/module-crm/lib/webhooks/verify-meta-signature";
+import { authorizeMetaDelivery } from "@cofounderai/module-crm/lib/webhooks/authorize-delivery";
+import { metaAccountIds, parseMetaSocialPayload } from "@cofounderai/module-crm/lib/social/parse-meta-payload";
 import { ingestInboundInstagramComment, ingestInboundSocialMessage } from "@cofounderai/module-crm/lib/social/ingest-inbound-message";
 import { platformKey } from "@cofounderai/core/admin/platform-key-store";
 
@@ -23,96 +25,43 @@ import { platformKey } from "@cofounderai/core/admin/platform-key-store";
 
 /** Meta's one-time webhook-registration handshake -- see verify-meta-signature.ts. */
 export async function GET(request: Request) {
-  const verifyToken = await platformKey("CRM_META_WEBHOOK_VERIFY_TOKEN");
-  if (!verifyToken) {
-    return NextResponse.json({ error: "Webhook not configured" }, { status: 401 });
-  }
-  const result = verifyMetaSubscription(new URL(request.url).searchParams, verifyToken);
+  const result = verifyMetaSubscription(new URL(request.url).searchParams, await platformKey("CRM_META_WEBHOOK_VERIFY_TOKEN"));
   if (!result.ok) {
     return NextResponse.json({ error: "Verification failed" }, { status: 403 });
   }
   return new NextResponse(result.challenge, { status: 200 });
 }
 
-type MetaMessagingEntry = {
-  sender?: { id?: string };
-  recipient?: { id?: string };
-  message?: { text?: string };
-};
-
-/** CRM-08.4: Instagram's own comment-webhook shape ("comments" field), a completely
- * different structure from the DM "messaging" array above -- a comment arrives under
- * `entry[].changes[]`, not `entry[].messaging[]`. */
-type MetaCommentChange = {
-  field?: string;
-  value?: {
-    id?: string;
-    text?: string;
-    from?: { id?: string; username?: string };
-    media?: { id?: string };
-  };
-};
-
-type MetaWebhookPayload = {
-  object?: "instagram" | "page";
-  entry?: { id?: string; messaging?: MetaMessagingEntry[]; changes?: MetaCommentChange[] }[];
-};
-
 export async function POST(request: Request) {
-  const appSecret = await platformKey("CRM_META_APP_SECRET");
-  if (!appSecret) {
-    return NextResponse.json({ error: "Webhook not configured" }, { status: 401 });
-  }
-
   const rawBody = await request.text();
-  if (!verifyMetaSignature(rawBody, request.headers.get("x-hub-signature-256"), appSecret)) {
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+  let payload: unknown;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  const payload = JSON.parse(rawBody) as MetaWebhookPayload;
-  // Meta's own convention: "instagram" for Instagram DMs, "page" for Facebook
-  // Messenger -- both webhook families otherwise share this exact entry/messaging shape.
-  const provider = payload.object === "instagram" ? "instagram" : "facebook_messenger";
+  // CRM-META-APP-01: nothing in the body is trusted until it is signed with the App Secret
+  // of the account it names (or the platform-wide one, for an account with none of its own).
+  const { provider, events } = parseMetaSocialPayload(payload);
+  const delivery = await authorizeMetaDelivery("meta", {
+    rawBody,
+    signature: request.headers.get("x-hub-signature-256"),
+    platformSecret: (await platformKey("CRM_META_APP_SECRET")) ?? null,
+    provider,
+    externalAccountIds: metaAccountIds(payload),
+  });
+  if (!delivery.authentic) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
 
-  const results: unknown[] = [];
-  for (const entry of payload.entry ?? []) {
-    const externalAccountId = entry.id;
-    if (!externalAccountId) continue;
-
-    for (const messagingEvent of entry.messaging ?? []) {
-      const senderHandle = messagingEvent.sender?.id;
-      const text = messagingEvent.message?.text;
-      if (!senderHandle || !text) continue;
-
-      const result = await ingestInboundSocialMessage({ provider, externalAccountId, senderHandle, text });
-      results.push(result);
-    }
-
-    // CRM-08.4: comments only exist on Instagram (Facebook Page feed comments are a
-    // separate, not-yet-asked-for capability -- this story is specifically "Instagram
-    // Comment / Private Reply Recovery").
-    if (payload.object === "instagram") {
-      for (const change of entry.changes ?? []) {
-        if (change.field !== "comments") continue;
-        const commentId = change.value?.id;
-        const senderHandle = change.value?.from?.id;
-        const text = change.value?.text;
-        if (!commentId || !senderHandle || !text) continue;
-
-        const result = await ingestInboundInstagramComment({
-          externalAccountId,
-          commentId,
-          mediaId: change.value?.media?.id ?? null,
-          senderHandle,
-          text,
-        });
-        results.push(result);
-      }
-    }
+  const authorizedAccountIds = delivery.accountRowIds;
+  let processed = 0;
+  for (const event of events) {
+    const result =
+      event.kind === "comment" ? await ingestInboundInstagramComment({ ...event, authorizedAccountIds }) : await ingestInboundSocialMessage({ ...event, provider, authorizedAccountIds });
+    if (result.ok) processed += 1;
   }
 
-  // 200 regardless -- Meta retries aggressively on any non-2xx, and an unmatched
-  // account (not yet connected here, or a stray webhook for a deleted one) isn't a
-  // webhook failure.
-  return NextResponse.json({ processed: results.length, results });
+  // 200 even when nothing matched -- Meta retries aggressively on any non-2xx, and an
+  // account that isn't connected here isn't a webhook failure.
+  return NextResponse.json({ processed });
 }

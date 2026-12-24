@@ -4,41 +4,70 @@ import { writeAuditLog } from "@cofounderai/core/audit/mutations";
 import { isOfferedInstantReplyMode, ACK_SUPPORTED_PROVIDERS } from "../instant-reply/acknowledgement";
 import { encryptApiKey } from "@cofounderai/core/crypto/api-key";
 import { createClient } from "../../db/server";
-import type { ChannelProvider, InstantReplyMode } from "./types";
+import { checkMetaPage, type MetaPageProvider } from "../meta/connect-page";
+import type { InstantReplyMode } from "./types";
+
+export type ConnectMetaAccountResult = { ok: true; subscribed: boolean } | { ok: false; error: string };
 
 /**
- * Connects one external account (docs/design/crm-module-design.md Part A, A1) --
- * tokens encrypted with the same AES-256-GCM helper BYOK's provider credentials use
- * (core/crypto/api-key.ts), never stored in plaintext. The actual OAuth/token-exchange
- * flow with Meta/Google (getting a real access token in the first place) is outside
- * this function's scope -- this is where a caller lands *after* that exchange, with a
- * real token in hand, same separation module-discovery/lib/ai-providers/mutations.ts
- * draws for BYOK ("tests the key server-side before saving" is that module's own
- * equivalent of an OAuth exchange).
+ * CRM-META-APP-01: connects a business's Instagram account or Facebook Page through its own
+ * Meta app. The Page access token is checked with Meta first, which also gives the account id
+ * (see meta/connect-page.ts for why it is never typed in). Connecting the same account again
+ * replaces its token and App Secret, so an expired token or a disconnected account is fixed by
+ * connecting again. Token and secret are encrypted (core/crypto/api-key.ts).
  */
-export async function connectChannelAccount(
+export async function connectMetaAccount(
   businessId: string,
-  input: {
-    channelId: string;
-    provider: ChannelProvider;
-    externalAccountId: string;
-    accessToken: string;
-    refreshToken?: string;
-  },
-): Promise<void> {
+  input: { channelId: string; provider: MetaPageProvider; accessToken: string; appSecret: string },
+): Promise<ConnectMetaAccountResult> {
   await requireModule(businessId, "crm");
   await requirePermission(businessId, "channel_connections.manage");
+  if (!(ACK_SUPPORTED_PROVIDERS as readonly string[]).includes(input.provider)) return { ok: false, error: "Choose Instagram or Facebook Messenger." };
+  if (!input.accessToken || !input.appSecret) return { ok: false, error: "The Page access token and App Secret are both required." };
+
+  const page = await checkMetaPage(input.provider, input.accessToken);
+  if (!page.ok) return page;
+
   const supabase = await createClient();
-  const { error } = await supabase.from("channel_accounts").insert({
-    business_id: businessId,
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const values = {
     channel_id: input.channelId,
-    provider: input.provider,
-    external_account_id: input.externalAccountId,
     access_token_encrypted: encryptApiKey(input.accessToken),
-    refresh_token_encrypted: input.refreshToken ? encryptApiKey(input.refreshToken) : null,
+    app_secret_encrypted: encryptApiKey(input.appSecret),
     status: "connected",
+  };
+  const { data: updated, error: updateError } = await supabase
+    .from("channel_accounts")
+    .update(values)
+    .eq("business_id", businessId)
+    .eq("provider", input.provider)
+    .eq("external_account_id", page.externalAccountId)
+    .select("id");
+  if (updateError) throw updateError;
+
+  let accountId = updated?.[0]?.id as string | undefined;
+  if (!accountId) {
+    const { data: created, error } = await supabase
+      .from("channel_accounts")
+      .insert({ business_id: businessId, provider: input.provider, external_account_id: page.externalAccountId, ...values })
+      .select("id")
+      .single();
+    if (error?.code === "23505") return { ok: false, error: "This account is already connected to another WonderArk business." };
+    if (error) throw error;
+    accountId = created.id;
+  }
+
+  await writeAuditLog({
+    businessId,
+    actorId: user?.id ?? null,
+    action: "crm_channel_account.connected",
+    entityType: "crm_channel_account",
+    entityId: accountId!,
+    after: { provider: input.provider, external_account_id: page.externalAccountId, status: "connected" },
   });
-  if (error) throw error;
+  return { ok: true, subscribed: page.subscribed };
 }
 
 /** See tickets/mutations.ts#updateTicketStatus's own doc comment for why this checks

@@ -5,11 +5,13 @@ import { revalidatePath } from "next/cache";
 import { createChannel, setChannelActive } from "@cofounderai/module-crm/lib/channels/mutations";
 import type { ChannelKind } from "@cofounderai/module-crm/lib/channels/types";
 import {
-  connectChannelAccount,
+  connectMetaAccount,
   disconnectChannelAccount,
   setInstantReplyMode,
+  type ConnectMetaAccountResult,
 } from "@cofounderai/module-crm/lib/channel-accounts/mutations";
-import type { ChannelProvider, InstantReplyMode } from "@cofounderai/module-crm/lib/channel-accounts/types";
+import type { InstantReplyMode } from "@cofounderai/module-crm/lib/channel-accounts/types";
+import type { MetaPageProvider } from "@cofounderai/module-crm/lib/meta/connect-page";
 import { saveInstantAckText } from "@cofounderai/module-crm/lib/instant-reply/settings";
 
 async function detailPath(businessId: string) {
@@ -26,12 +28,13 @@ export async function setChannelActiveAction(businessId: string, channelId: stri
   revalidatePath(await detailPath(businessId));
 }
 
-export async function connectChannelAccountAction(
+export async function connectMetaAccountAction(
   businessId: string,
-  input: { channelId: string; provider: ChannelProvider; externalAccountId: string; accessToken: string; refreshToken?: string },
-): Promise<void> {
-  await connectChannelAccount(businessId, input);
-  revalidatePath(await detailPath(businessId));
+  input: { channelId: string; provider: MetaPageProvider; accessToken: string; appSecret: string },
+): Promise<ConnectMetaAccountResult> {
+  const result = await connectMetaAccount(businessId, { ...input, accessToken: input.accessToken.trim(), appSecret: input.appSecret.trim() });
+  if (result.ok) revalidatePath(await detailPath(businessId));
+  return result;
 }
 
 export async function disconnectChannelAccountAction(businessId: string, channelAccountId: string): Promise<void> {

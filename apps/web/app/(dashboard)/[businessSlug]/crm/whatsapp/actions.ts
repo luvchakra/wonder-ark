@@ -44,9 +44,10 @@ export async function deactivateWhatsAppTemplateAction(businessId: string, templ
 export async function connectWhatsAppAction(businessId: string, _prevState: WhatsAppConnectActionState, formData: FormData): Promise<WhatsAppConnectActionState> {
   const phoneNumberId = String(formData.get("phoneNumberId") || "").trim();
   const accessToken = String(formData.get("accessToken") || "").trim();
-  if (!phoneNumberId || !accessToken) return { error: "Phone number ID and access token are both required." };
+  const appSecret = String(formData.get("appSecret") || "").trim();
+  if (!phoneNumberId || !accessToken || !appSecret) return { error: "Phone number ID, access token and App Secret are all required." };
 
-  const result = await connectWhatsApp(businessId, { phoneNumberId, accessToken });
+  const result = await connectWhatsApp(businessId, { phoneNumberId, accessToken, appSecret });
   if (!result.ok) return { error: result.error };
 
   revalidatePath(await whatsappPath(businessId));

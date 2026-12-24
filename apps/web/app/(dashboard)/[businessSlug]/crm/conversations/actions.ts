@@ -4,6 +4,7 @@ import { businessPath } from "@/lib/business-path";
 import { revalidatePath } from "next/cache";
 import { assignEntity } from "@cofounderai/module-crm/lib/assignment/mutations";
 import { sendWhatsAppReply, sendWhatsAppMedia, sendWhatsAppTemplate } from "@cofounderai/module-crm/lib/whatsapp/messaging";
+import { sendSocialReply } from "@cofounderai/module-crm/lib/social/messaging";
 import { checkResponseQuality, type ResponseQualityFlag } from "@cofounderai/module-crm/lib/conversations/response-quality";
 import { markInteractionNotActionable } from "@cofounderai/module-crm/lib/interactions/mutations";
 import { convertInteractionToLead, convertInteractionToOpportunity, convertInteractionToTask } from "@cofounderai/module-crm/lib/interactions/conversion-actions";
@@ -28,10 +29,8 @@ export async function markInteractionNotActionableAction(businessId: string, int
 }
 
 /**
- * CRM-08.4's "create a response opportunity" for a high-intent Instagram comment (no
- * send path exists for it yet, so there's no "Respond" action here the way the Lost
- * Business Queue's own copy of these three has -- just the same one-click conversions,
- * reusing CRM-09.5's mutations directly rather than duplicating them).
+ * CRM-08.4's "create a response opportunity" for a high-intent Instagram comment -- the same
+ * one-click conversions the Lost Business Queue has, reusing CRM-09.5's mutations directly rather than duplicating them).
  */
 export async function createLeadFromInteractionAction(businessId: string, interactionId: string): Promise<void> {
   await convertInteractionToLead(businessId, interactionId);
@@ -119,6 +118,18 @@ export async function sendWhatsAppReplyAction(businessId: string, conversationId
   if (!text) return { error: "Enter a message to send." };
 
   const result = await sendWhatsAppReply(businessId, conversationId, text);
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath(`${await businessPath(businessId)}/crm/conversations`);
+  return null;
+}
+
+/** CRM-META-APP-01: a person's reply on an Instagram or Messenger conversation. */
+export async function sendSocialReplyAction(businessId: string, conversationId: string, _prevState: SendWhatsAppReplyActionState, formData: FormData): Promise<SendWhatsAppReplyActionState> {
+  const text = String(formData.get("text") || "").trim();
+  if (!text) return { error: "Enter a message to send." };
+
+  const result = await sendSocialReply(businessId, conversationId, text);
   if (!result.ok) return { error: result.error };
 
   revalidatePath(`${await businessPath(businessId)}/crm/conversations`);

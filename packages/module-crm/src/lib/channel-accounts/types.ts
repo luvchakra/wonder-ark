@@ -14,6 +14,8 @@ export type ChannelAccount = {
   status: ChannelAccountStatus;
   instant_reply_mode: InstantReplyMode;
   last_synced_at: string | null;
+  /** CRM-META-APP-01: whether this account has its own Meta App Secret (never the secret). */
+  has_app_secret: boolean;
   created_at: string;
   updated_at: string;
 };

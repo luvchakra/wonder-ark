@@ -12,6 +12,9 @@ import { Textarea } from "@cofounderai/core/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@cofounderai/core/ui/collapsible";
 import type { Channel } from "../../lib/channels/types";
 import { CHANNEL_PROVIDER_LABELS, type ChannelAccount, type ChannelProvider, type InstantReplyMode } from "../../lib/channel-accounts/types";
+import type { ConnectMetaAccountResult } from "../../lib/channel-accounts/mutations";
+import type { MetaPageProvider } from "../../lib/meta/connect-page";
+import { MetaWebhookDetails } from "./meta-webhook-details";
 // CRM-INSTANT-ACK-01: only the options that do something. "AI drafts, human approves" is
 // gone -- nothing drafted on ingest; drafting is "Draft with AI" in Conversations.
 import {
@@ -26,9 +29,8 @@ function supportsAck(provider: ChannelProvider): boolean {
 
 /**
  * docs/design/crm-module-design.md Part A, A1/A3: connecting an external account and
- * setting its instant-reply mode. The actual Meta/Google OAuth exchange (getting a
- * real access token to paste in below) happens outside this app -- see
- * channel-accounts/mutations.ts#connectChannelAccount's own doc comment on that split.
+ * setting its instant-reply mode. The access token comes from the business's own Meta app
+ * (CRM-META-APP-01, channel-accounts/mutations.ts#connectMetaAccount).
  */
 export function ChannelAccountsPanel({
   channels,
@@ -39,29 +41,29 @@ export function ChannelAccountsPanel({
   ackText,
   saveAckTextAction,
   whatsappHref,
+  webhook,
+  hasPlatformSecret,
 }: {
   channels: Channel[];
   accounts: ChannelAccount[];
-  connectAction: (input: {
-    channelId: string;
-    provider: ChannelProvider;
-    externalAccountId: string;
-    accessToken: string;
-    refreshToken?: string;
-  }) => Promise<void>;
+  connectAction: (input: { channelId: string; provider: MetaPageProvider; accessToken: string; appSecret: string }) => Promise<ConnectMetaAccountResult>;
   disconnectAction: (channelAccountId: string) => Promise<void>;
   setInstantReplyModeAction: (channelAccountId: string, mode: InstantReplyMode) => Promise<void>;
   /** CRM-INSTANT-ACK-01: the business's acknowledgement text (or the default). */
   ackText: string;
   saveAckTextAction: (text: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   whatsappHref: string;
+  /** CRM-META-APP-01: what this business enters in its own Meta app. */
+  webhook: { callbackUrl: string; verifyToken: string };
+  hasPlatformSecret: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [channelId, setChannelId] = useState(channels[0]?.id ?? "");
-  const [provider, setProvider] = useState<ChannelProvider>("whatsapp_business");
-  const [externalAccountId, setExternalAccountId] = useState("");
+  const [provider, setProvider] = useState<MetaPageProvider>("instagram");
   const [accessToken, setAccessToken] = useState("");
+  const [appSecret, setAppSecret] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const [draftAck, setDraftAck] = useState(ackText);
   const [ackSaved, setAckSaved] = useState(false);
 
@@ -102,15 +104,22 @@ export function ChannelAccountsPanel({
     );
   }
 
+  function cannotReceive(account: ChannelAccount) {
+    if (account.status !== "connected" || !supportsAck(account.provider) || account.has_app_secret || hasPlatformSecret) return null;
+    return <p className="text-xs text-destructive">Messages can&apos;t arrive: connect it again with the App Secret.</p>;
+  }
+
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-4">
       <div>
         <h2 className="font-medium">Connected accounts</h2>
         <p className="text-sm text-muted-foreground">
-          WhatsApp/Instagram/Facebook/Google Business Messages accounts that actually
-          send and receive through a channel above.
+          Instagram and Facebook Messenger. WhatsApp connects on the{" "}
+          <a href={whatsappHref} className="underline">
+            WhatsApp page
+          </a>
+          .
         </p>
-        <p className="text-sm text-muted-foreground">Basic for now — more instant-reply options are coming.</p>
       </div>
 
       <Collapsible className="rounded-2xl border border-border p-3">
@@ -152,7 +161,8 @@ export function ChannelAccountsPanel({
         </CollapsibleContent>
       </Collapsible>
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
 
       {channels.length === 0 ? (
         <p className="text-sm text-muted-foreground">Add a channel above before connecting an account to it.</p>
@@ -162,9 +172,16 @@ export function ChannelAccountsPanel({
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {
-              await connectAction({ channelId, provider, externalAccountId, accessToken });
-              setExternalAccountId("");
+              setNotice(null);
+              const result = await connectAction({ channelId, provider, accessToken, appSecret });
+              if (!result.ok) throw new Error(result.error);
               setAccessToken("");
+              setAppSecret("");
+              setNotice(
+                result.subscribed
+                  ? "Connected."
+                  : "Connected, but Meta didn't turn on message delivery for this Page. In your Meta app, open Messenger settings and subscribe the Page to messages.",
+              );
             });
           }}
         >
@@ -180,38 +197,28 @@ export function ChannelAccountsPanel({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="account-provider">Provider</Label>
-            <NativeSelect id="account-provider" value={provider} onChange={(e) => setProvider(e.target.value as ChannelProvider)}>
-              {Object.entries(CHANNEL_PROVIDER_LABELS).map(([value, label]) => (
+            <NativeSelect id="account-provider" value={provider} onChange={(e) => setProvider(e.target.value as MetaPageProvider)}>
+              {ACK_SUPPORTED_PROVIDERS.map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {CHANNEL_PROVIDER_LABELS[value]}
                 </option>
               ))}
             </NativeSelect>
           </div>
           <div className="flex flex-1 min-w-40 flex-col gap-1.5">
-            <Label htmlFor="account-external-id">Page/number/location ID</Label>
-            <Input
-              id="account-external-id"
-              value={externalAccountId}
-              onChange={(e) => setExternalAccountId(e.target.value)}
-              placeholder="e.g. phone_number_id"
-              required
-            />
+            <Label htmlFor="account-token">Page access token</Label>
+            <Input id="account-token" type="password" autoComplete="off" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} required />
           </div>
           <div className="flex flex-1 min-w-40 flex-col gap-1.5">
-            <Label htmlFor="account-token">Access token</Label>
-            <Input
-              id="account-token"
-              type="password"
-              value={accessToken}
-              onChange={(e) => setAccessToken(e.target.value)}
-              placeholder="From the provider's OAuth exchange"
-              required
-            />
+            <Label htmlFor="account-app-secret">App Secret</Label>
+            <Input id="account-app-secret" type="password" autoComplete="off" value={appSecret} onChange={(e) => setAppSecret(e.target.value)} required />
           </div>
           <Button type="submit" size="sm" disabled={pending}>
             Connect
           </Button>
+          <div className="basis-full">
+            <MetaWebhookDetails {...webhook} field={provider === "instagram" ? "messages and comments" : "messages"} />
+          </div>
         </form>
       )}
 
@@ -228,6 +235,7 @@ export function ChannelAccountsPanel({
                   <div className="min-w-0">
                     <p className="truncate font-medium">{CHANNEL_PROVIDER_LABELS[account.provider]}</p>
                     <p className="truncate text-xs text-muted-foreground">{account.external_account_id}</p>
+                    {cannotReceive(account)}
                   </div>
                   <Badge variant={account.status === "connected" ? "secondary" : "outline"} className="shrink-0">
                     {account.status}
@@ -262,7 +270,10 @@ export function ChannelAccountsPanel({
               {accounts.map((account) => (
                 <TableRow key={account.id}>
                   <TableCell className="font-medium">{CHANNEL_PROVIDER_LABELS[account.provider]}</TableCell>
-                  <TableCell className="text-muted-foreground">{account.external_account_id}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {account.external_account_id}
+                    {cannotReceive(account)}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={account.status === "connected" ? "secondary" : "outline"}>{account.status}</Badge>
                   </TableCell>

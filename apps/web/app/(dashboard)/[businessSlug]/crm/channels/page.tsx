@@ -6,10 +6,13 @@ import { listChannelAccounts } from "@cofounderai/module-crm/lib/channel-account
 import { getInstantAckText } from "@cofounderai/module-crm/lib/instant-reply/settings";
 import { ChannelsView } from "@cofounderai/module-crm/components/channels/channels-view";
 import { ChannelAccountsPanel } from "@cofounderai/module-crm/components/channels/channel-accounts-panel";
+import { metaVerifyTokenFor } from "@cofounderai/module-crm/lib/webhooks/verify-token";
+import { platformKey } from "@cofounderai/core/admin/platform-key-store";
+import { SITE_URL } from "@cofounderai/core/site";
 import {
   createChannelAction,
   setChannelActiveAction,
-  connectChannelAccountAction,
+  connectMetaAccountAction,
   disconnectChannelAccountAction,
   setInstantReplyModeAction,
   saveInstantAckTextAction,
@@ -22,7 +25,12 @@ export default async function CrmChannelsPage({ params }: { params: Promise<{ bu
   const business = await getBusiness(businessId);
   if (!business) notFound();
 
-  const [channels, accounts, ack] = await Promise.all([listChannels(businessId), listChannelAccounts(businessId), getInstantAckText(businessId)]);
+  const [channels, accounts, ack, platformSecret] = await Promise.all([
+    listChannels(businessId),
+    listChannelAccounts(businessId),
+    getInstantAckText(businessId),
+    platformKey("CRM_META_APP_SECRET"),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,11 +50,13 @@ export default async function CrmChannelsPage({ params }: { params: Promise<{ bu
       <ChannelAccountsPanel
         channels={channels}
         accounts={accounts}
-        connectAction={connectChannelAccountAction.bind(null, businessId)}
+        connectAction={connectMetaAccountAction.bind(null, businessId)}
         disconnectAction={disconnectChannelAccountAction.bind(null, businessId)}
         setInstantReplyModeAction={setInstantReplyModeAction.bind(null, businessId)}
         ackText={ack.text}
         saveAckTextAction={saveInstantAckTextAction.bind(null, businessId)}
+        webhook={{ callbackUrl: `${SITE_URL}/api/webhooks/crm-meta`, verifyToken: metaVerifyTokenFor(businessId) }}
+        hasPlatformSecret={Boolean(platformSecret)}
         whatsappHref={`/${businessSlug}/crm/whatsapp`}
       />
     </div>

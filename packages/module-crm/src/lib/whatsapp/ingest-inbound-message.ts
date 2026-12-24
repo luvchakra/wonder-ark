@@ -12,6 +12,12 @@ import type { WhatsAppWebhookEvent } from "./types";
 import { publishCrmEvent } from "../../events/publish";
 import { isWhatsAppOptOutMessage, whatsAppContactHash } from "../ai/auto-reply-core";
 
+/** Every phone number a payload names, for the route to check the signature against. */
+export function whatsAppPhoneNumberIds(rawPayload: unknown): string[] {
+  const entries = (rawPayload as WhatsAppWebhookPayload | null)?.entry ?? [];
+  return entries.flatMap((entry) => entry.changes ?? []).flatMap((change) => change.value?.metadata?.phone_number_id ?? []);
+}
+
 type WhatsAppEntryChange = { field?: string; value?: { metadata?: { phone_number_id?: string } } };
 type WhatsAppWebhookPayload = { entry?: { changes?: WhatsAppEntryChange[] }[] };
 
@@ -35,8 +41,11 @@ export type IngestWhatsAppResult =
  * phone_number_id` -- the one thing this function needs to resolve *which business* a change
  * belongs to -- so each change is re-wrapped into its own single-change payload and handed to
  * the same parser, keeping the parsing logic itself in one place.
+ *
+ * CRM-META-APP-01: only connections the route proved this delivery for are looked at
+ * (`authorizeMetaDelivery()`), so a number is never matched on its id alone.
  */
-export async function ingestInboundWhatsAppMessage(rawPayload: unknown): Promise<IngestWhatsAppResult[]> {
+export async function ingestInboundWhatsAppMessage(rawPayload: unknown, authorizedConnectionIds: string[]): Promise<IngestWhatsAppResult[]> {
   const payload = rawPayload as WhatsAppWebhookPayload;
   const crmAdmin = createAdminClient({ schema: "crm" });
   const coreAdmin = createAdminClient({ schema: "core" });
@@ -56,6 +65,7 @@ export async function ingestInboundWhatsAppMessage(rawPayload: unknown): Promise
         .eq("channel", "whatsapp")
         .eq("provider", "whatsapp_cloud_api")
         .eq("external_account_id", phoneNumberId)
+        .in("id", authorizedConnectionIds)
         .maybeSingle();
       if (connectionError) throw connectionError;
 

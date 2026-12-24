@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 // AES-256-GCM application-level encryption -- originally built for BYOK provider API
 // keys at rest (docs/byok-ai-requirements.md), reused as-is (2026-09-09) for
@@ -50,4 +50,17 @@ export function decryptApiKey(encrypted: string): string {
  * decrypting -- stored alongside the ciphertext so the UI can show it kept a key was set. */
 export function fingerprintApiKey(plaintext: string): string {
   return createHash("sha256").update(plaintext).digest("hex").slice(0, 8);
+}
+
+/** A signature only this deployment can produce, for a value it hands out and later gets
+ * back (e.g. a webhook verify token). `purpose` keeps one use's signatures from being valid
+ * for another. */
+export function signForPurpose(purpose: string, value: string): string {
+  return createHmac("sha256", encryptionKey()).update(`${purpose}:${value}`).digest("hex");
+}
+
+export function verifyForPurpose(purpose: string, value: string, signature: string): boolean {
+  const expected = Buffer.from(signForPurpose(purpose, value), "hex");
+  const provided = Buffer.from(signature, "hex");
+  return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
