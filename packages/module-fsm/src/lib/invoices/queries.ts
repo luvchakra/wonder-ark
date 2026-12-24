@@ -2,9 +2,10 @@ import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { getDocumentBalance } from "@cofounderai/core/payments/queries";
-import { resolvePortalToken } from "../portal-tokens/tokens";
-import { listEstimateLines } from "../estimates/queries";
-import type { Invoice, InvoiceListItem, PublicInvoiceView } from "./types";
+import { loadInvoiceView } from "@cofounderai/core/documents/invoice-loader";
+import type { InvoiceView } from "@cofounderai/core/documents/invoice-view";
+import { PortalTokenError, resolvePortalToken } from "../portal-tokens/tokens";
+import type { Invoice, InvoiceListItem } from "./types";
 
 function coreClient() {
   return createCoreClient({ schema: "core" });
@@ -109,29 +110,17 @@ export const listInvoices = cache(async (businessId: string): Promise<InvoiceLis
  * just where it was first written). Aliased here so call sites read naturally. */
 export { listEstimateLines as listInvoiceLines } from "../estimates/queries";
 
-/** The public invoice page's one read -- mirrors `getPublicEstimateView` (F-4)
- * exactly, plus the live balance since "mark paid/unpaid" (F-8) means the page can't
- * just trust `total_amount`. */
-export async function getPublicInvoiceView(rawToken: string): Promise<PublicInvoiceView> {
+/** The public invoice page's one read, resolved entirely through the token. Uses the
+ * service-role client throughout: the customer has no session, so a read through the
+ * session client comes back empty and the page would show no charges and no payments. */
+export async function getPublicInvoiceView(rawToken: string): Promise<InvoiceView> {
   const token = await resolvePortalToken(rawToken, "invoice");
-  const core = createCoreAdminClient({ schema: "core" });
+  const view = await loadInvoiceView(createCoreAdminClient({ schema: "core" }), token.businessId, token.documentId, "fsm");
+  if (!view) throw new PortalTokenError("invalid");
+  return view;
+}
 
-  const [{ data: doc, error: docError }, { data: business }, { data: party }] = await Promise.all([
-    core.from("documents").select(INVOICE_SELECT).eq("id", token.documentId).eq("business_id", token.businessId).single(),
-    core.from("businesses").select("name, website").eq("id", token.businessId).maybeSingle(),
-    core.from("parties").select("name").eq("id", token.partyId).maybeSingle(),
-  ]);
-  if (docError) throw docError;
-
-  const invoice = toInvoice(doc);
-  const [lines, balance] = await Promise.all([listEstimateLines(token.businessId, invoice.id), getDocumentBalance(invoice.id)]);
-
-  return {
-    businessName: business?.name ?? "Invoice",
-    businessWebsite: business?.website ?? null,
-    partyName: party?.name ?? "",
-    invoice,
-    lines,
-    balanceAmount: balance?.balance_amount ?? invoice.total_amount,
-  };
+/** The same invoice for a signed-in member, through their own RLS-scoped client. */
+export async function getInvoiceDocumentView(businessId: string, invoiceId: string): Promise<InvoiceView | null> {
+  return loadInvoiceView(await coreClient(), businessId, invoiceId, "fsm");
 }

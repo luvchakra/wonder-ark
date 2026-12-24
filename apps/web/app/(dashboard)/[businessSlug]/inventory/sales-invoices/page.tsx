@@ -48,6 +48,7 @@ export default async function SalesInvoicesPage({
 
       <InvoicesList
         invoices={invoices}
+        basePath={`/${businessSlug}/inventory/sales-invoices`}
         eligibleSalesOrders={eligibleSalesOrders}
         canCreate={canCreate}
         canEdit={canEdit}

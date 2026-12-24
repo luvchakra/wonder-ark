@@ -90,7 +90,8 @@ export async function getOrCreateInvoiceForJob(businessId: string, jobId: string
  * e-invoicing, S-2) with `requiredModule: 'gst'` so an unlicensed business's event
  * parks rather than failing permanently for lack of a registered handler -- same "buy
  * the module later and it still works" guarantee every other cross-module event in
- * this platform already gets. Idempotent past the first call. */
+ * this platform already gets. The invoice date is the day it's issued, not the day the
+ * draft was started (CGST rule 46(c)). Idempotent past the first call. */
 export async function issueInvoice(businessId: string, invoiceId: string): Promise<void> {
   await requireModule(businessId, "fsm");
   const core = await coreClient();
@@ -98,10 +99,15 @@ export async function issueInvoice(businessId: string, invoiceId: string): Promi
   if (error) throw error;
   if (doc.status !== "draft") return;
 
+  const lines = await listInvoiceLines(businessId, invoiceId);
+  if (lines.length === 0) throw new Error("Add at least one charge before issuing the invoice.");
+  // The customer's state or GSTIN may have been filled in since the last charge was added.
+  await recomputeAndPersistTotals(businessId, invoiceId);
+
   const { data: number, error: numberError } = await core.rpc("next_number", { p_business_id: businessId, p_scope: "invoice", p_prefix: "INV" });
   if (numberError) throw numberError;
 
-  const { error: updateError } = await core.from("documents").update({ status: "issued", number }).eq("id", invoiceId);
+  const { error: updateError } = await core.from("documents").update({ status: "issued", number, doc_date: new Date().toISOString().slice(0, 10) }).eq("id", invoiceId);
   if (updateError) throw updateError;
 
   await publish({ businessId, type: "document.issued", payload: { invoiceId, docType: "invoice" }, requiredModule: "gst" });
@@ -133,9 +139,6 @@ async function resolveJobCustomerEmail(businessId: string, jobId: string): Promi
  * enough that a real customer never hits it, short enough not to be a permanent link. */
 export async function sendInvoice(businessId: string, jobId: string, invoiceId: string): Promise<void> {
   await requireModule(businessId, "fsm");
-  const lines = await listInvoiceLines(businessId, invoiceId);
-  if (lines.length === 0) throw new Error("Add at least one charge before sending the invoice.");
-
   await issueInvoice(businessId, invoiceId);
 
   const invoice = await getInvoice(businessId, invoiceId);

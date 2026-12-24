@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import { getPublicInvoiceView } from "@cofounderai/module-fsm/lib/invoices/queries";
 import { markInvoiceViewed } from "@cofounderai/module-fsm/lib/invoices/mutations";
 import { PortalTokenError } from "@cofounderai/module-fsm/lib/portal-tokens/tokens";
-import { PublicInvoiceView } from "@cofounderai/module-fsm/components/invoices/public-invoice-view";
+import { InvoiceDocument } from "@cofounderai/core/documents-ui/invoice-document";
+import { PrintButton } from "@cofounderai/core/documents-ui/print-button";
+
+export const metadata: Metadata = { title: "Invoice", robots: { index: false }, referrer: "no-referrer" };
 
 export default async function PublicInvoicePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -23,5 +27,12 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
   // never blocks rendering the invoice on a failed write.
   void markInvoiceViewed(token).catch(() => {});
 
-  return <PublicInvoiceView view={view} />;
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-6">
+      <div className="no-print flex justify-end">
+        <PrintButton />
+      </div>
+      <InvoiceDocument view={view} />
+    </main>
+  );
 }

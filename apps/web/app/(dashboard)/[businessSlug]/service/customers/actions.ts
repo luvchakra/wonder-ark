@@ -2,12 +2,13 @@
 
 import { businessPath } from "@/lib/business-path";
 import { revalidatePath } from "next/cache";
+import type { FsmCustomerPatch } from "@cofounderai/module-fsm/lib/customers/types";
 import { updateFsmCustomer } from "@cofounderai/module-fsm/lib/customers/mutations";
 
 export async function updateFsmCustomerAction(
   businessId: string,
   partyId: string,
-  patch: { name?: string; email?: string | null; phone?: string | null },
+  patch: FsmCustomerPatch,
 ): Promise<{ error: string } | void> {
   try {
     await updateFsmCustomer(businessId, partyId, patch);

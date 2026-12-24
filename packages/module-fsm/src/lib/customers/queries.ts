@@ -31,6 +31,21 @@ export const listFsmCustomers = cache(async (businessId: string): Promise<FsmCus
     .order("name");
   if (partiesError) throw partiesError;
 
+  const [taxRes, addressRes] = await Promise.all([
+    core.from("tax_identities").select("party_id, gstin, state").eq("business_id", businessId).in("party_id", partyIds),
+    core
+      .from("addresses")
+      .select("party_id, formatted")
+      .eq("business_id", businessId)
+      .eq("kind", "billing")
+      .eq("is_primary", true)
+      .in("party_id", partyIds),
+  ]);
+  if (taxRes.error) throw taxRes.error;
+  if (addressRes.error) throw addressRes.error;
+  const taxByParty = new Map(taxRes.data.map((t) => [t.party_id, t]));
+  const addressByParty = new Map(addressRes.data.map((a) => [a.party_id, a.formatted]));
+
   const fsm = await createClient();
   const [jobCounts, opportunityCounts] = await Promise.all([
     fsm.from("jobs").select("party_id").eq("business_id", businessId).in("party_id", partyIds).not("status", "in", "(completed,cancelled)"),
@@ -46,6 +61,9 @@ export const listFsmCustomers = cache(async (businessId: string): Promise<FsmCus
 
   return parties.map((p) => ({
     ...p,
+    billing_address: addressByParty.get(p.id) ?? null,
+    state: taxByParty.get(p.id)?.state ?? null,
+    gstin: taxByParty.get(p.id)?.gstin ?? null,
     open_job_count: jobCountByParty.get(p.id) ?? 0,
     open_opportunity_count: opportunityCountByParty.get(p.id) ?? 0,
   }));

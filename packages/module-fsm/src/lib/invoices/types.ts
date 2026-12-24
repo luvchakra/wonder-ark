@@ -1,5 +1,3 @@
-import type { EstimateLine } from "../estimates/types";
-
 export type { EstimateLine as InvoiceLine, AddChargeLineInput, UpdateChargeLineInput, ChargeableItemOption } from "../estimates/types";
 
 export type InvoiceStatus = "draft" | "issued" | "sent" | "viewed" | "partially_paid" | "paid" | "voided";
@@ -27,18 +25,4 @@ export interface InvoiceListItem extends Invoice {
   party_name: string;
   job_number: string | null;
   balance_amount: number;
-}
-
-/** Everything the public, unauthenticated `/p/i/[token]` page needs -- resolved
- * entirely through the token, same pattern as `PublicEstimateView` (F-4). No "pay
- * online" action here: an online payment link is explicitly a SHOULD/LATER item (PRD
- * §2 Invoicing row) -- this is a read-only preview, matching PRD §1.4's own "Preview
- * shows the exact customer-facing web page." */
-export interface PublicInvoiceView {
-  businessName: string;
-  businessWebsite: string | null;
-  partyName: string;
-  invoice: Invoice;
-  lines: EstimateLine[];
-  balanceAmount: number;
 }

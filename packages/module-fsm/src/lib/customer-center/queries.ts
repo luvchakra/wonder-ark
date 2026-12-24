@@ -28,7 +28,7 @@ export async function getCustomerCenterView(rawToken: string): Promise<CustomerC
   ]);
   if (docsError) throw docsError;
 
-  const balances = await Promise.all((docs ?? []).map((d) => getDocumentBalance(d.id)));
+  const balances = await Promise.all((docs ?? []).map((d) => getDocumentBalance(d.id, core)));
   const balanceByDocId = new Map(balances.filter((b) => b !== null).map((b) => [b!.document_id, b!.balance_amount]));
 
   const toItem = (d: (typeof docs)[number]): CenterDocumentItem => ({

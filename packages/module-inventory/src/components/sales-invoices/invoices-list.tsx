@@ -38,6 +38,7 @@ const PAYMENT_STATUS_VARIANT: Record<PaymentStatus, "default" | "secondary" | "o
  * credit note -- matching the original's own three-permission split. */
 export function InvoicesList({
   invoices,
+  basePath,
   eligibleSalesOrders,
   canCreate,
   canEdit,
@@ -49,6 +50,8 @@ export function InvoicesList({
   fetchCreditNotes,
 }: {
   invoices: SalesInvoice[];
+  /** This list's own path, which each invoice's page sits under. */
+  basePath: string;
   eligibleSalesOrders: EligibleSalesOrder[];
   canCreate: boolean;
   canEdit: boolean;
@@ -171,6 +174,7 @@ export function InvoicesList({
             return (
               <InvoiceDetail
                 invoice={current}
+                documentHref={`${basePath}/${current.id}`}
                 items={detailItems}
                 creditNotes={detailCreditNotes}
                 canEdit={canEdit}
