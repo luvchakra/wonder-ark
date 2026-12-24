@@ -2114,6 +2114,8 @@ from the migrations by `npm run build:schema-manifest`. System Health compares t
 anything missing, different or extra is a critical alert that names the objects, and the
 daily alert email carries it. If the function itself is missing, that counts as a mismatch;
 if the comparison can't run, the page says so and never reports a match.
+Comments inside functions are ignored, and so are read-only policies for the owner's
+`wonderapps_dashboard` usage login, which is set up outside this repository.
 
 CI fails when a migration is added without rebuilding the manifest
 (`scripts/test-platform-schema-manifest.mjs`), and the nightly run checks the manifest
