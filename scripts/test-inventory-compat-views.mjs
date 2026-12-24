@@ -209,6 +209,30 @@ async function main() {
       assertEqual(as(`select count(*) from inventory.sales_invoice_items where invoice_id = '${invoiceId}'`), "1", "the invoice's line was copied by generate_sales_invoice() and is visible through the compat view");
 
       // -----------------------------------------------------------------------
+      console.log("Verifying a payment on an inventory invoice settles it in core (D-7), once, for its own business only...");
+      const invoiceTotal = as(`select total_amount from inventory.sales_invoices where id = '${invoiceId}'`);
+      const paymentId = "aaaaaaaa-0000-0000-0000-000000000001";
+      const insertPayment = `
+        insert into core.payments (id, business_id, party_id, method, amount)
+        select '${paymentId}', org_id, customer_id, 'upi', total_amount from inventory.sales_invoices where id = '${invoiceId}'`;
+      const insertAllocation = `
+        insert into core.payment_allocations (id, business_id, payment_id, document_id, amount)
+        values ('${paymentId}', '${business}', '${paymentId}', '${invoiceId}', ${invoiceTotal})`;
+      as(insertPayment);
+      as(insertAllocation);
+      as(`update inventory.sales_invoices set payment_status = 'paid' where org_id = '${business}' and id = '${invoiceId}'`);
+      assertEqual(as(`select paid_amount, balance_amount from core.document_balances where document_id = '${invoiceId}'`), `${invoiceTotal}|0.00`, "the invoice is settled in the balances Finance reads");
+      assertEqual(as(`select payment_status, total_amount from inventory.sales_invoices where id = '${invoiceId}'`), `paid|${invoiceTotal}`, "payment_status round-trips without disturbing the total");
+      assertThrows(() => as(insertPayment), "a second payment with the same id is refused");
+      assertThrows(() => as(insertAllocation), "a second allocation with the same id is refused");
+
+      const BOB = "22222222-2222-2222-2222-222222222222";
+      psql(`insert into auth.users (id, email) values ('${BOB}', 'bob@example.com')`);
+      assertEqual(psqlAs(BOB, `select count(*) from core.payments where id = '${paymentId}'`), "0", "another tenant can't see the payment");
+      assertEqual(psqlAs(BOB, `select count(*) from inventory.sales_invoices where id = '${invoiceId}'`), "0", "another tenant can't see the invoice");
+      assertThrows(() => psqlAs(BOB, insertAllocation.replace(`values ('${paymentId}'`, "values ('aaaaaaaa-0000-0000-0000-000000000002'")), "another tenant can't allocate to it");
+
+      // -----------------------------------------------------------------------
       console.log("Verifying inventory.purchase_orders / purchase_order_items round-trip (incl. computed tax_amount)...");
       const supplierId2 = as(`insert into inventory.suppliers (org_id, name) values ('${business}', 'PO Supplier') returning id;`);
       const poId = as(`

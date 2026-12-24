@@ -149,7 +149,7 @@ reconciliations.
 
 A recorded payment can't be edited or deleted, so the books can't be changed
 quietly after the fact. A payment entered wrongly is **voided** with a reason
-(today with **Void payment** on a Service invoice). It needs the permission to void payments
+(with **Void payment** on a Service invoice, or **Void** on an Inventory sales invoice). It needs the permission to void payments
 — Owner, Admin and Accountant have it — and a reason of at least 5 characters, and the
 person who recorded the payment can't void it unless they're an Owner or Admin. See
 [Correcting a payment](/help/service-fsm#correcting-a-payment-void-never-edit). The documents it paid become owed again in
@@ -163,7 +163,8 @@ out of 1099 totals.
 **Receivables** ages what customers owe you, by customer and by invoice, in
 the usual buckets (current, 1–30, 31–60, 61–90, 90+). It reads the same
 invoices and payment allocations the rest of the platform already holds, so
-there is nothing to keep in sync.
+there is nothing to keep in sync. Record a customer's payment on the invoice itself, in
+Service or Inventory, with **Record payment**.
 
 ## Money out: Payables, Bills, Expenses
 

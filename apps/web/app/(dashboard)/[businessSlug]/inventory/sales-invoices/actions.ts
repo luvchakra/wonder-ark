@@ -5,11 +5,20 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import {
   generateSalesInvoice,
-  updateInvoicePaymentStatus,
   createCreditNote,
 } from "@cofounderai/module-inventory/lib/sales-invoices/mutations";
+import {
+  getInvoicePayments,
+  recordInvoicePayment,
+  voidSalesInvoicePayment,
+} from "@cofounderai/module-inventory/lib/sales-invoices/payments";
 import { listSalesInvoiceItems, listCreditNotes } from "@cofounderai/module-inventory/lib/sales-invoices/queries";
-import type { CreditNote, PaymentStatus, SalesInvoiceItem } from "@cofounderai/module-inventory/lib/sales-invoices/types";
+import type {
+  CreditNote,
+  InvoicePayments,
+  RecordInvoicePaymentInput,
+  SalesInvoiceItem,
+} from "@cofounderai/module-inventory/lib/sales-invoices/types";
 
 async function invoicesPath(businessId: string) {
   return `${await businessPath(businessId)}/inventory/sales-invoices`;
@@ -22,14 +31,46 @@ export async function generateSalesInvoiceAction(businessId: string, salesOrderI
   return invoiceId;
 }
 
-export async function updateInvoicePaymentStatusAction(
+type PaymentActionResult = { error: string } | { success: true };
+
+function paymentError(error: unknown, fallback: string): { error: string } {
+  const message = (error as { message?: unknown } | null)?.message;
+  return { error: typeof message === "string" && message ? message : fallback };
+}
+
+export async function recordInvoicePaymentAction(
   businessId: string,
   invoiceId: string,
-  status: PaymentStatus,
-): Promise<void> {
-  await requirePermission(businessId, "invoices.edit");
-  await updateInvoicePaymentStatus(invoiceId, status);
+  input: RecordInvoicePaymentInput,
+): Promise<PaymentActionResult> {
+  try {
+    await requirePermission(businessId, "invoices.edit");
+    await recordInvoicePayment(businessId, invoiceId, input);
+  } catch (error) {
+    return paymentError(error, "Could not record the payment.");
+  }
   revalidatePath(await invoicesPath(businessId));
+  return { success: true };
+}
+
+export async function voidInvoicePaymentAction(
+  businessId: string,
+  invoiceId: string,
+  paymentId: string,
+  reason: string,
+): Promise<PaymentActionResult> {
+  try {
+    await requirePermission(businessId, "payments.void");
+    await voidSalesInvoicePayment(businessId, invoiceId, paymentId, reason);
+  } catch (error) {
+    return paymentError(error, "Could not void the payment.");
+  }
+  revalidatePath(await invoicesPath(businessId));
+  return { success: true };
+}
+
+export async function fetchInvoicePaymentsAction(businessId: string, invoiceId: string): Promise<InvoicePayments> {
+  return getInvoicePayments(businessId, invoiceId);
 }
 
 export async function createCreditNoteAction(
@@ -40,7 +81,7 @@ export async function createCreditNoteAction(
   reason: string | null,
 ): Promise<void> {
   await requirePermission(businessId, "invoices.cancel");
-  await createCreditNote(invoiceId, { isFull, subtotal, reason });
+  await createCreditNote(businessId, invoiceId, { isFull, subtotal, reason });
   revalidatePath(await invoicesPath(businessId));
 }
 
