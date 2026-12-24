@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
-import { isValidGstin } from "@cofounderai/core/lib/gst";
+import { apportionTaxableValues, isValidGstin } from "@cofounderai/core/lib/gst";
+import { NOT_ISSUED_STATUSES, taxableValueOf } from "../accounting/document-events";
 import type {
   B2BInvoiceRow,
   B2CRegisterRow,
@@ -30,9 +31,12 @@ export const getBusinessGstFilingProfile = cache(async (businessId: string): Pro
 
 /** Ported from stockpilot-ai-ops's gst-filing.tsx purchase-register useQuery + its
  * supplier-wise/HSN-wise summary computation, read from `core.documents`/`core.
- * document_lines` directly (doc_type='purchase_order') rather than through
- * module-inventory's own compat views -- see this file's own top-of-file docstring for
- * why that's the correct boundary, not a shortcut.
+ * document_lines` directly rather than through module-inventory's own compat views.
+ *
+ * ARK-25: reads supplier bills, less supplier credits. The port read purchase orders, but an
+ * order is a commitment: input credit needs the supplier's tax invoice (CGST Act s.16(2)(a)),
+ * which here is the bill, whether for stock or an expense. It is also what the ledger's input
+ * GST is posted from, so the two agree.
  *
  * Every module's purchases count, not just Inventory's. The port carried a
  * `source_module='inventory'` filter over from StockPilot, where inventory was the whole
@@ -42,17 +46,30 @@ export const getBusinessGstFilingProfile = cache(async (businessId: string): Pro
 export const getPurchaseRegister = cache(
   async (businessId: string, start: string, end: string): Promise<PurchaseRegister> => {
     const supabase = await coreClient();
-    const { data: pos, error: posError } = await supabase
+    const { data: rows, error: billsError } = await supabase
       .from("documents")
-      .select("id, number, doc_date, party_id, subtotal, cgst_amount, sgst_amount, igst_amount")
+      .select("id, doc_type, number, doc_date, party_id, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount")
       .eq("business_id", businessId)
-      .eq("doc_type", "purchase_order")
+      .in("doc_type", ["supplier_bill", "supplier_credit"])
+      .not("status", "in", NOT_ISSUED_STATUSES)
       .gte("doc_date", start)
       .lte("doc_date", end)
       .order("doc_date");
-    if (posError) throw posError;
+    if (billsError) throw billsError;
+    // A supplier credit reduces what was bought, and the credit claimed on it.
+    const bills = rows.map((row) => {
+      const sign = row.doc_type === "supplier_credit" ? -1 : 1;
+      return {
+        ...row,
+        sign,
+        subtotal: sign * taxableValueOf(row),
+        cgst_amount: sign * Number(row.cgst_amount),
+        sgst_amount: sign * Number(row.sgst_amount),
+        igst_amount: sign * Number(row.igst_amount),
+      };
+    });
 
-    const partyIds = [...new Set(pos.map((po) => po.party_id).filter((id): id is string => !!id))];
+    const partyIds = [...new Set(bills.map((bill) => bill.party_id).filter((id): id is string => !!id))];
     const [partiesRes, taxIdsRes] = await Promise.all([
       partyIds.length ? supabase.from("parties").select("id, name").in("id", partyIds) : Promise.resolve({ data: [], error: null }),
       partyIds.length ? supabase.from("tax_identities").select("party_id, gstin").in("party_id", partyIds) : Promise.resolve({ data: [], error: null }),
@@ -62,9 +79,9 @@ export const getPurchaseRegister = cache(
     const partyNameById = new Map(partiesRes.data.map((p) => [p.id, p.name]));
     const gstinByPartyId = new Map(taxIdsRes.data.map((t) => [t.party_id, t.gstin]));
 
-    const poIds = pos.map((po) => po.id);
-    const { data: lines, error: linesError } = poIds.length
-      ? await supabase.from("document_lines").select("document_id, item_id, quantity, unit_price, cgst_amount, sgst_amount, igst_amount").in("document_id", poIds)
+    const billIds = bills.map((bill) => bill.id);
+    const { data: lines, error: linesError } = billIds.length
+      ? await supabase.from("document_lines").select("document_id, item_id, quantity, unit_price, cgst_amount, sgst_amount, igst_amount").in("document_id", billIds)
       : { data: [], error: null };
     if (linesError) throw linesError;
 
@@ -75,11 +92,11 @@ export const getPurchaseRegister = cache(
     if (itemsError) throw itemsError;
     const hsnByItemId = new Map(items.map((i) => [i.id, i.hsn_code]));
 
-    const linesByPo = new Map<string, typeof lines>();
+    const linesByBill = new Map<string, typeof lines>();
     for (const line of lines) {
-      const arr = linesByPo.get(line.document_id) ?? [];
+      const arr = linesByBill.get(line.document_id) ?? [];
       arr.push(line);
-      linesByPo.set(line.document_id, arr);
+      linesByBill.set(line.document_id, arr);
     }
 
     let taxableValue = 0;
@@ -90,40 +107,46 @@ export const getPurchaseRegister = cache(
     const byHsn = new Map<string, HsnRegisterRow>();
     const csvRows: PurchaseRegister["csvRows"] = [];
 
-    for (const po of pos) {
-      taxableValue += Number(po.subtotal);
-      cgst += Number(po.cgst_amount);
-      sgst += Number(po.sgst_amount);
-      igst += Number(po.igst_amount);
+    for (const bill of bills) {
+      taxableValue += bill.subtotal;
+      cgst += bill.cgst_amount;
+      sgst += bill.sgst_amount;
+      igst += bill.igst_amount;
 
-      const supplierName = (po.party_id && partyNameById.get(po.party_id)) || "Unknown supplier";
-      const gstin = po.party_id ? gstinByPartyId.get(po.party_id) ?? null : null;
+      const supplierName = (bill.party_id && partyNameById.get(bill.party_id)) || "Unknown supplier";
+      const gstin = bill.party_id ? gstinByPartyId.get(bill.party_id) ?? null : null;
       const risk: GstinRisk = !gstin ? "missing" : !isValidGstin(gstin) ? "invalid" : "none";
       const supKey = `${supplierName}|${gstin ?? ""}`;
       const supEntry = bySupplier.get(supKey) ?? { name: supplierName, gstin, taxableValue: 0, tax: 0, risk };
-      supEntry.taxableValue += Number(po.subtotal);
-      supEntry.tax += Number(po.cgst_amount) + Number(po.sgst_amount) + Number(po.igst_amount);
+      supEntry.taxableValue += bill.subtotal;
+      supEntry.tax += bill.cgst_amount + bill.sgst_amount + bill.igst_amount;
       bySupplier.set(supKey, supEntry);
 
-      for (const line of linesByPo.get(po.id) ?? []) {
-        const hsn = hsnByItemId.get(line.item_id) || "Unassigned";
-        const lineTaxable = Number(line.quantity) * Number(line.unit_price);
-        const lineTax = Number(line.cgst_amount) + Number(line.sgst_amount) + Number(line.igst_amount);
-        const hsnEntry = byHsn.get(hsn) ?? { hsn, taxableValue: 0, tax: 0 };
-        hsnEntry.taxableValue += lineTaxable;
-        hsnEntry.tax += lineTax;
-        byHsn.set(hsn, hsnEntry);
+      // A bill entered by hand has no lines, so its value has no HSN code to go under.
+      const billLines = linesByBill.get(bill.id) ?? [];
+      const hsnParts = billLines.length
+        ? billLines.map((line) => ({
+            hsn: hsnByItemId.get(line.item_id) || "Unassigned",
+            taxableValue: bill.sign * Number(line.quantity) * Number(line.unit_price),
+            tax: bill.sign * (Number(line.cgst_amount) + Number(line.sgst_amount) + Number(line.igst_amount)),
+          }))
+        : [{ hsn: "Unassigned", taxableValue: bill.subtotal, tax: bill.cgst_amount + bill.sgst_amount + bill.igst_amount }];
+      for (const part of hsnParts) {
+        const hsnEntry = byHsn.get(part.hsn) ?? { hsn: part.hsn, taxableValue: 0, tax: 0 };
+        hsnEntry.taxableValue += part.taxableValue;
+        hsnEntry.tax += part.tax;
+        byHsn.set(part.hsn, hsnEntry);
       }
 
       csvRows.push({
-        po_number: po.number,
-        order_date: po.doc_date,
+        bill_number: bill.number,
+        bill_date: bill.doc_date,
         supplier_name: supplierName,
         supplier_gstin: gstin,
-        subtotal: Number(po.subtotal),
-        cgst: Number(po.cgst_amount),
-        sgst: Number(po.sgst_amount),
-        igst: Number(po.igst_amount),
+        subtotal: bill.subtotal,
+        cgst: bill.cgst_amount,
+        sgst: bill.sgst_amount,
+        igst: bill.igst_amount,
         gstinStatus: !gstin
           ? "No GSTIN — likely unregistered, check reverse charge"
           : !isValidGstin(gstin)
@@ -133,8 +156,8 @@ export const getPurchaseRegister = cache(
     }
 
     return {
-      poCount: pos.length,
-      poIds: pos.map((po) => po.id),
+      billCount: bills.length,
+      billIds: bills.map((bill) => bill.id),
       taxableValue,
       cgst,
       sgst,
@@ -166,9 +189,10 @@ export const getSalesRegister = cache(
     const supabase = await coreClient();
     const { data: invoices, error: invoicesError } = await supabase
       .from("documents")
-      .select("id, number, doc_date, party_id, subtotal, cgst_amount, sgst_amount, igst_amount")
+      .select("id, number, doc_date, party_id, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount")
       .eq("business_id", businessId)
       .eq("doc_type", "invoice")
+      .not("status", "in", NOT_ISSUED_STATUSES)
       .gte("doc_date", start)
       .lte("doc_date", end)
       .order("doc_date");
@@ -203,9 +227,10 @@ export const getSalesRegister = cache(
 
     const { data: creditNotesRaw, error: creditNotesError } = await supabase
       .from("documents")
-      .select("id, number, doc_date, source_ref, subtotal, cgst_amount, sgst_amount, igst_amount")
+      .select("id, number, doc_date, source_ref, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount")
       .eq("business_id", businessId)
       .eq("doc_type", "credit_note")
+      .not("status", "in", NOT_ISSUED_STATUSES)
       .gte("doc_date", start)
       .lte("doc_date", end)
       .order("doc_date");
@@ -223,7 +248,7 @@ export const getSalesRegister = cache(
     const byHsn = new Map<string, HsnRegisterRow>();
 
     for (const inv of invoices) {
-      taxableValue += Number(inv.subtotal);
+      taxableValue += taxableValueOf(inv);
       cgst += Number(inv.cgst_amount);
       sgst += Number(inv.sgst_amount);
       igst += Number(inv.igst_amount);
@@ -237,7 +262,7 @@ export const getSalesRegister = cache(
           invoiceDate: inv.doc_date,
           customerName,
           gstin: gstin!,
-          taxableValue: Number(inv.subtotal),
+          taxableValue: taxableValueOf(inv),
           cgst: Number(inv.cgst_amount),
           sgst: Number(inv.sgst_amount),
           igst: Number(inv.igst_amount),
@@ -247,14 +272,20 @@ export const getSalesRegister = cache(
         else invalidGstinCount++;
         const state = (inv.party_id && stateByPartyId.get(inv.party_id)) || "Unknown";
         const entry = b2c.get(state) ?? { state, taxableValue: 0, tax: 0 };
-        entry.taxableValue += Number(inv.subtotal);
+        entry.taxableValue += taxableValueOf(inv);
         entry.tax += Number(inv.cgst_amount) + Number(inv.sgst_amount) + Number(inv.igst_amount);
         b2c.set(state, entry);
       }
 
-      for (const line of linesByInvoice.get(inv.id) ?? []) {
+      const invoiceLines = linesByInvoice.get(inv.id) ?? [];
+      const lineTaxables = apportionTaxableValues(
+        invoiceLines.map((line) => Number(line.quantity) * Number(line.unit_price)),
+        Number(inv.discount_amount),
+        Number(inv.shipping_amount),
+      );
+      for (const [i, line] of invoiceLines.entries()) {
         const hsn = line.hsn_code || "Unassigned";
-        const lineTaxable = Number(line.quantity) * Number(line.unit_price);
+        const lineTaxable = lineTaxables[i]!;
         const lineTax = Number(line.cgst_amount) + Number(line.sgst_amount) + Number(line.igst_amount);
         const hsnEntry = byHsn.get(hsn) ?? { hsn, taxableValue: 0, tax: 0 };
         hsnEntry.taxableValue += lineTaxable;
@@ -270,7 +301,7 @@ export const getSalesRegister = cache(
         credit_note_number: cn.number,
         credit_note_date: cn.doc_date,
         against_invoice_number: (sourceRef?.sales_invoice_id && invoiceNumberById.get(sourceRef.sales_invoice_id)) || "—",
-        subtotal: Number(cn.subtotal),
+        subtotal: taxableValueOf(cn),
         cgst: Number(cn.cgst_amount),
         sgst: Number(cn.sgst_amount),
         igst: Number(cn.igst_amount),

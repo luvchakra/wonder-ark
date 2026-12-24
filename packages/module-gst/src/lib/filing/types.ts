@@ -3,7 +3,7 @@
  * stockpilot-ai-ops's gst-filing.tsx, computed here from `core.documents`/
  * `core.document_lines` directly (mechanism 1 of the platform's three legal
  * cross-module data paths: "read shared data from core directly" -- GST Filing needs
- * inventory-sourced purchase orders/sales invoices/credit notes, but core.documents is
+ * supplier bills/sales invoices/credit notes from every module, but core.documents is
  * core-owned shared data, not module-inventory's own package, so reading it here is not
  * a cross-module import). */
 
@@ -20,14 +20,14 @@ export type SupplierRegisterRow = {
 export type HsnRegisterRow = { hsn: string; taxableValue: number; tax: number };
 
 export type PurchaseRegister = {
-  poCount: number;
-  /** COMPLY-P0-07.4 (Return Drill-Down): every purchase-order document id behind
+  billCount: number;
+  /** COMPLY-P0-07.4 (Return Drill-Down): every supplier bill and credit id behind
    * `taxableValue`/`cgst`/`sgst`/`igst` above -- added so GSTR-3B/GSTR-9's own ITC section
    * (`lib/returns/gstr3b`, `lib/returns/gstr9`) can trace its own provisional, own-books
    * ITC total back to real source transactions, per that story's own requirement. Additive
    * only -- every existing consumer of `PurchaseRegister` (`gst-filing-view.tsx`,
    * `lib/dashboard/queries.ts`) is unaffected. */
-  poIds: string[];
+  billIds: string[];
   taxableValue: number;
   cgst: number;
   sgst: number;
@@ -36,8 +36,8 @@ export type PurchaseRegister = {
   bySupplier: SupplierRegisterRow[];
   byHsn: HsnRegisterRow[];
   csvRows: {
-    po_number: string;
-    order_date: string;
+    bill_number: string;
+    bill_date: string;
     supplier_name: string;
     supplier_gstin: string | null;
     subtotal: number;

@@ -228,6 +228,13 @@ describe("cost of goods sold", () => {
     expect(sum(plan, "inventory_asset", "credit")).toBe(600);
   });
 
+  it("moves the cost of returned goods back into stock (ARK-32)", () => {
+    const plan = planCogsPosting(event("credit_note.created", { cost: 200 })) as PostingPlan;
+    expect(plan.ruleKey).toBe("sale.cogs_returned");
+    expect(sum(plan, "inventory_asset", "debit")).toBe(200);
+    expect(sum(plan, "product_cogs", "credit")).toBe(200);
+  });
+
   // Revenue and COGS are independent decisions: a service business posts the first and
   // not the second.
   it("posts nothing when no cost is recorded", () => {

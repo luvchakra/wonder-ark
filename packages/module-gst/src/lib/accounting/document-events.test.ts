@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  POSTABLE_DOC_TYPES,
   financeEventFromAllocation,
   financeEventFromDocument,
   taxableValueOf,
@@ -37,9 +38,11 @@ describe("which documents post", () => {
     expect(financeEventFromDocument(doc({ doc_type: "debit_note" }))?.type).toBe("debit_note.created");
   });
 
-  // A sales return reverses a sale, which is what a credit note does.
-  it("treats a sales return as a credit note", () => {
-    expect(financeEventFromDocument(doc({ doc_type: "sales_return" }))?.type).toBe("credit_note.created");
+  // ARK-24: approving a return issues a credit note, and that is what reverses the sale.
+  // Posting the return too would take the sale out of the books twice.
+  it("leaves a sales return to its credit note", () => {
+    expect(financeEventFromDocument(doc({ doc_type: "sales_return", status: "approved" }))).toBeNull();
+    expect(POSTABLE_DOC_TYPES).not.toContain("sales_return");
   });
 
   // A quote or an order is a commitment, not a transaction: no revenue has been earned

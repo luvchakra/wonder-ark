@@ -1,4 +1,5 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
+import { drainSoon } from "@cofounderai/core/events/drain-soon";
 import { publish } from "@cofounderai/core/events/mutations";
 import { createClient } from "../../db/server";
 import { refreshPaymentStatusAfterCredit } from "./payments";
@@ -35,7 +36,8 @@ export type CreateCreditNoteInput = { isFull: boolean; subtotal?: number | null;
 /** Ported from stockpilot-ai-ops's `createCreditNote` mutation -- calls the
  * create_credit_note() RPC added by the sales-returns-workflow migration, which derives
  * a full credit note's tax as whatever remains uncredited and a partial one's
- * proportionally to the invoice's own rate. */
+ * proportionally to the invoice's own rate. The function queues the credit note for Finance
+ * itself (ARK-24); this only has it acted on now instead of at the daily run. */
 export async function createCreditNote(businessId: string, invoiceId: string, input: CreateCreditNoteInput): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_credit_note", {
@@ -45,5 +47,6 @@ export async function createCreditNote(businessId: string, invoiceId: string, in
     _reason: input.reason || null,
   });
   if (error) throw error;
+  drainSoon(businessId);
   await refreshPaymentStatusAfterCredit(businessId, invoiceId);
 }

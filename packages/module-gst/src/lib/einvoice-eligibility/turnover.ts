@@ -1,4 +1,5 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
+import { NOT_ISSUED_STATUSES } from "../accounting/document-events";
 
 function coreClient() {
   return createCoreClient({ schema: "core" });
@@ -40,6 +41,7 @@ export async function estimateTrailingSalesTurnoverInr(businessId: string, asOf?
     .select("total_amount")
     .eq("business_id", businessId)
     .eq("doc_type", "invoice")
+    .not("status", "in", NOT_ISSUED_STATUSES)
     .gte("doc_date", fromDate.toISOString().slice(0, 10))
     .lte("doc_date", asOfDate.toISOString().slice(0, 10));
   if (error) throw error;

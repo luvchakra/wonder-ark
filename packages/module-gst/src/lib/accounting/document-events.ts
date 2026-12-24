@@ -31,12 +31,13 @@ export interface PostableDocument {
 
 /** Document types that have an accounting consequence, and the event each one is.
  * Anything else (an estimate, a sales order, a purchase order) is a commitment, not a
- * transaction: no money has moved and no revenue has been earned. */
+ * transaction: no money has moved and no revenue has been earned. A sales return is left out
+ * too (ARK-24): approving one always issues a credit note, which is what reverses the sale, so
+ * posting both would reverse it twice. */
 const EVENT_BY_DOC_TYPE: Record<string, FinanceEventType> = {
   invoice: "invoice.finalized",
   credit_note: "credit_note.created",
   debit_note: "debit_note.created",
-  sales_return: "credit_note.created",
   supplier_bill: "supplier_bill.created",
   // A supplier's credit note reverses a bill the way a credit note reverses an invoice.
   supplier_credit: "inventory.returned",
@@ -49,6 +50,14 @@ const EVENT_BY_DOC_TYPE: Record<string, FinanceEventType> = {
  * own list was missing `supplier_bill`/`supplier_credit` entirely, so a bill that failed
  * to post never showed up as unposted anywhere. */
 export const POSTABLE_DOC_TYPES: string[] = Object.keys(EVENT_BY_DOC_TYPE);
+
+/**
+ * Statuses of a document that isn't a transaction, as a PostgREST list for
+ * `.not("status", "in", NOT_ISSUED_STATUSES)` (ARK-25): the rule the ledger, the GST registers
+ * and every return share. A voided invoice is not one of them. It was issued, and the credit
+ * note that voided it is what takes it back out.
+ */
+export const NOT_ISSUED_STATUSES = "(draft,cancelled)";
 
 /** Documents on the buying side. They take no revenue account — see `revenueRoleOf`. */
 const PURCHASE_DOC_TYPES = new Set(["supplier_bill", "supplier_credit"]);
@@ -91,7 +100,9 @@ function revenueRoleOf(document: PostableDocument): AccountRoleKey | undefined {
  * basis, so deriving it any other way here would put the entry out of balance against
  * the document it came from.
  */
-export function taxableValueOf(document: PostableDocument): number {
+export function taxableValueOf(
+  document: { subtotal: unknown; discount_amount: unknown; shipping_amount: unknown },
+): number {
   const value =
     Number(document.subtotal ?? 0) -
     Number(document.discount_amount ?? 0) +
@@ -141,6 +152,16 @@ export function financeEventFromDocument(
     // other modules carry none and fall back to the role.
     valueAccountId: chosenValueAccountId(document.source_ref),
   };
+}
+
+/**
+ * What the goods on a document cost (ARK-32), or null when the document doesn't say. Inventory
+ * records it on the invoice when it is generated, and on the credit note of an approved return
+ * for what went back on the shelf.
+ */
+export function costOfGoodsOf(document: Pick<PostableDocument, "source_ref">): number | null {
+  const recorded = document.source_ref?.cost_of_goods;
+  return typeof recorded === "number" && Number.isFinite(recorded) ? recorded : null;
 }
 
 /** The account a person picked when entering a bill by hand, from `source_ref`. */

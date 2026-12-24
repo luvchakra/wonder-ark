@@ -1,4 +1,4 @@
-import { GST_STATE_CODES, resolveStateCode, roundCurrency } from "../lib/gst";
+import { GST_STATE_CODES, apportionTaxableValues, resolveStateCode, roundCurrency } from "../lib/gst";
 
 /**
  * COMPLY-P0-04.6 (GST Invoice Validation), F-8 and SP-7: what an invoice given to a customer
@@ -204,6 +204,7 @@ export function buildInvoiceView(rows: InvoiceRows): InvoiceView {
   }
 
   const total = doc.total_amount;
+  const taxableValues = apportionTaxableValues(lines.map((l) => l.quantity * l.unit_price), doc.discount_amount, doc.shipping_amount);
   const isPaid = doc.status === "paid" || doc.payment_status === "paid" || (rows.paidAmount > 0 && rows.paidAmount + rows.creditedAmount >= total);
 
   return {
@@ -227,8 +228,8 @@ export function buildInvoiceView(rows: InvoiceRows): InvoiceView {
     placeOfSupply: sellerGstin ? stateLabel(buyerStateCode) : null,
     reverseCharge: sellerGstin && totalTax > 0 ? "No" : null,
     declaration: sellerGstin && isComposition ? COMPOSITION_DECLARATION : null,
-    lines: lines.map((l) => {
-      const taxableValue = roundCurrency(l.quantity * l.unit_price);
+    lines: lines.map((l, i) => {
+      const taxableValue = taxableValues[i]!;
       const taxAmount = roundCurrency(l.cgst_amount + l.sgst_amount + l.igst_amount);
       return {
         id: l.id,

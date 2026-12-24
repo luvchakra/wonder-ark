@@ -1,7 +1,7 @@
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { requireModule } from "@cofounderai/core/licensing/queries";
-import { aggregateGst, computeLineGst, resolveStateCode } from "@cofounderai/core/lib/gst";
+import { aggregateGst, apportionTaxableValues, assertDiscountWithinSubtotal, computeLineGst, resolveStateCode } from "@cofounderai/core/lib/gst";
 
 export type LineItemInput = { product_id: string; quantity: number; unit_price: number; tax_rate: number };
 
@@ -38,16 +38,19 @@ async function computeTotals(
   const sellerStateCode = resolveStateCode(settings?.state ?? null, settings?.gstin ?? null);
   const buyerStateCode = resolveStateCode(customer?.state ?? null, customer?.gstin ?? null);
 
-  const breakups = lines.map((l) =>
+  const lineValues = lines.map((l) => l.quantity * l.unit_price);
+  const subtotal = lineValues.reduce((sum, value) => sum + value, 0);
+  assertDiscountWithinSubtotal(subtotal, discountAmount, shippingAmount);
+  const taxableValues = apportionTaxableValues(lineValues, discountAmount, shippingAmount);
+  const breakups = lines.map((l, i) =>
     computeLineGst({
-      taxableValue: l.quantity * l.unit_price,
+      taxableValue: taxableValues[i]!,
       gstRatePercent: l.tax_rate,
       sellerStateCode,
       buyerStateCode,
     }),
   );
   const totals = aggregateGst(breakups);
-  const subtotal = lines.reduce((sum, l) => sum + l.quantity * l.unit_price, 0);
   const total = subtotal + totals.totalTax + shippingAmount - discountAmount;
 
   return { breakups, subtotal, totals, total };

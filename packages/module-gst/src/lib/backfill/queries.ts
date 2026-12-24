@@ -14,7 +14,6 @@ const DOC_TYPE_LABEL: Record<string, string> = {
   invoice: "Invoice",
   credit_note: "Credit note",
   debit_note: "Debit note",
-  sales_return: "Sales return",
   supplier_bill: "Bill",
   supplier_credit: "Supplier credit",
 };

@@ -295,16 +295,25 @@ export function planCogsPosting(event: FinanceEvent): PostingResult {
   if (cost <= 0) {
     return { posted: false, reason: "No cost is recorded for these goods, so no COGS entry is created." };
   }
-  const lines: PlannedLine[] = [
-    { role: "product_cogs", debit: cost, credit: 0, memo: "Cost of goods sold" },
-    { role: "inventory_asset", debit: 0, credit: cost, memo: "Stock relieved" },
-  ];
+  // A returned item goes back into stock and stops being a cost of sale.
+  const returned = event.type === "credit_note.created";
+  const lines: PlannedLine[] = returned
+    ? [
+        { role: "inventory_asset", debit: cost, credit: 0, memo: "Stock returned" },
+        { role: "product_cogs", debit: 0, credit: cost, memo: "Cost of goods returned" },
+      ]
+    : [
+        { role: "product_cogs", debit: cost, credit: 0, memo: "Cost of goods sold" },
+        { role: "inventory_asset", debit: 0, credit: cost, memo: "Stock relieved" },
+      ];
   return {
     posted: true,
     idempotencyKey: `${idempotencyKeyFor(event)}:cogs`,
-    ruleKey: "sale.cogs",
+    ruleKey: returned ? "sale.cogs_returned" : "sale.cogs",
     ruleVersion: RULE_VERSION,
     lines,
-    explanation: `Cost of ${cost} moved from inventory to COGS.`,
+    explanation: returned
+      ? `Returned goods: cost of ${cost} moved from COGS back to inventory.`
+      : `Cost of ${cost} moved from inventory to COGS.`,
   };
 }

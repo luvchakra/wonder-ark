@@ -107,6 +107,12 @@ opening balance), use **New entry** and enter the lines yourself. **Save as draf
 **Post entry** needs debits to equal credits. Posted entries can't be edited — use
 **Reverse** on the entry's page.
 
+An Inventory sale posts a second entry for the **cost of the goods**, moving it out of stock
+and into cost of sales. It uses each product's cost price on the day the invoice was
+generated. When a return goes back on the shelf, its cost moves back into stock; damaged and
+credit-only returns stay a cost. Enter the supplier's bill for stock under **Bills**, against
+your inventory account, so there is stock value to move.
+
 ### When a document doesn't post
 
 Two things are not retryable failures, so they are not treated as errors:
@@ -307,7 +313,9 @@ frequency, e-invoice eligibility).
   reconciliation and the period lock. It tells you what is not ready, not
   just whether it is.
 - **GST Filing** — builds a purchase register and sales register for a chosen
-  month, one tab each. A tab offers its CSV download (**Export purchase register (CSV)**,
+  month, one tab each. Drafts and cancelled documents are left out. The purchase register
+  counts supplier **Bills** and **Expenses**, not purchase orders, because input credit needs
+  the supplier's bill. A tab offers its CSV download (**Export purchase register (CSV)**,
   **Export GSTR-1 outward supply (CSV)**) once the month has something in it. This
   produces return-preparation output; it does **not** submit anything to a tax
   authority on your behalf.
