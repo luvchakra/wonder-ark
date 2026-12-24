@@ -4,7 +4,7 @@ import { createClient } from "../../db/server";
 import {
   WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION,
   writeCampaignMessagesPrompt,
-} from "../../prompts/outreach/write_campaign_messages_v2";
+} from "../../prompts/outreach/write_campaign_messages_v3";
 import { hashInput } from "../ai/hash";
 import { resolveAiModel, toAiProviderError } from "../ai/router";
 import { recordAiRun } from "../ai/usage";
@@ -37,6 +37,8 @@ import { GENERAL_SEGMENT, isTaskChannel, type CampaignStep, type StepChannel } f
  */
 
 const OPERATION = "write_campaign_messages";
+/** Lines of work written at the same time. */
+const LINES_AT_ONCE = 3;
 
 const MessagesSchema = z.object({
   messages: z
@@ -92,7 +94,12 @@ export type WriteMessagesOutcome =
     }
   | { status: "refused"; message: string };
 
-export async function writeCampaignMessages(campaignId: string): Promise<WriteMessagesOutcome> {
+/**
+ * `again` (DISC-CAMP-P0-03.4) writes every line of work afresh, whatever was answered
+ * before. Only AI text nobody has edited is replaced, and only once its new text has
+ * passed every check; until then, and if anything fails, the old text stays.
+ */
+export async function writeCampaignMessages(campaignId: string, options: { again?: boolean } = {}): Promise<WriteMessagesOutcome> {
   const detail = await getCampaignDetail(campaignId);
   if (!detail) throw new Error("Campaign not found.");
   const { campaign, steps, templates } = detail;
@@ -129,11 +136,13 @@ export async function writeCampaignMessages(campaignId: string): Promise<WriteMe
   const failed: { segment: string; reason: string }[] = [];
   let modelCalls = 0;
 
-  for (const segment of segments) {
-    const missing = sequence.filter((step) => !templates.some((template) => template.step_id === step.id && template.segment === segment));
+  const writeSegment = async (segment: string): Promise<void> => {
+    const missing = sequence.filter(
+      (step) => !templates.some((template) => template.step_id === step.id && template.segment === segment && !(options.again && template.origin === "ai_generated")),
+    );
     if (missing.length === 0) {
       kept.push(segment);
-      continue;
+      return;
     }
 
     const prompt = writeCampaignMessagesPrompt({
@@ -155,7 +164,7 @@ export async function writeCampaignMessages(campaignId: string): Promise<WriteMe
     // Asked before? Then the answer is already stored, in the templates that run produced.
     let messages: { step: number; subject: string; body: string }[] | null = null;
     let aiRunId: string | null = null;
-    const { data: prior, error: priorError } = await supabase
+    const { data: prior, error: priorError } = options.again ? { data: null, error: null } : await supabase
       .from("ai_runs")
       .select("id")
       .eq("workspace_id", campaign.workspace_id)
@@ -227,14 +236,14 @@ export async function writeCampaignMessages(campaignId: string): Promise<WriteMe
         });
         // The provider is down or refused: say so, and keep what was already written.
         failed.push({ segment, reason: aiError.message });
-        continue;
+        return;
       }
     }
 
     const problem = checkAnswer(messages, sequence, segment === GENERAL_SEGMENT);
     if (problem) {
       failed.push({ segment, reason: `The text that came back couldn't be used (${problem}). Nothing was stored for it.` });
-      continue;
+      return;
     }
 
     const rows = missing.map((step) => {
@@ -251,11 +260,38 @@ export async function writeCampaignMessages(campaignId: string): Promise<WriteMe
         ai_run_id: aiRunId,
       };
     });
+    if (options.again) {
+      // The origin is checked again by the update, so an edit saved meanwhile is kept.
+      for (const { subject, body, ai_run_id, step_id } of rows) {
+        const { error: updateError } = await supabase
+          .from("outreach_templates")
+          .update({ subject, body, ai_run_id })
+          .eq("campaign_id", campaign.id)
+          .eq("step_id", step_id)
+          .eq("segment", segment)
+          .eq("origin", "ai_generated");
+        if (updateError) throw updateError;
+      }
+    }
     // A text a person saved meanwhile wins: the unique key refuses the row and it is left.
     const { error: insertError } = await supabase.from("outreach_templates").upsert(rows, { onConflict: "step_id,segment", ignoreDuplicates: true });
     if (insertError) throw insertError;
     written.push(segment);
-  }
+  };
+
+  // The general text first, since every campaign needs it. Then a few lines of work at a
+  // time, so a long list finishes within one request.
+  await writeSegment(GENERAL_SEGMENT);
+  const queue = [...lines];
+  await Promise.all(
+    Array.from({ length: LINES_AT_ONCE }, async () => {
+      for (let segment = queue.shift(); segment !== undefined; segment = queue.shift()) await writeSegment(segment);
+    }),
+  );
+  const inOrder = (a: string, b: string) => segments.indexOf(a) - segments.indexOf(b);
+  written.sort(inOrder);
+  kept.sort(inOrder);
+  failed.sort((a, b) => inOrder(a.segment, b.segment));
 
   return { status: "completed", written, kept, failed, modelCalls };
 }

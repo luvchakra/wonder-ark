@@ -45,8 +45,17 @@ export async function createCampaignAction(businessId: string, productId: string
 }
 
 export async function writeMessagesAction(businessId: string, productId: string, campaignId: string): Promise<AiActionState> {
+  return writeMessages(businessId, productId, campaignId, false);
+}
+
+/** DISC-CAMP-P0-03.4: writes the AI text afresh. Text a person edited or wrote is kept. */
+export async function rewriteMessagesAction(businessId: string, productId: string, campaignId: string): Promise<AiActionState> {
+  return writeMessages(businessId, productId, campaignId, true);
+}
+
+async function writeMessages(businessId: string, productId: string, campaignId: string, again: boolean): Promise<AiActionState> {
   return runAiAction(async () => {
-    const outcome = await writeCampaignMessages(campaignId);
+    const outcome = await writeCampaignMessages(campaignId, { again });
     revalidatePath(`${await campaignsPath(businessId, productId)}/${campaignId}`);
     if (outcome.status === "refused") throw new Error(outcome.message);
     if (outcome.failed.length > 0) {

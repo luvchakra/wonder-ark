@@ -97,17 +97,50 @@ export function renderTemplate(
   if (missing.length > 0) return { ok: false, reason: "missing_merge_field", missing };
 
   // One pass: a value that itself contains "{{...}}" is placed as text and never read again.
-  const fill = (text: string) => text.replace(PLACEHOLDER, (_match, name: string) => filled.get(name.toLowerCase() as MergeField) ?? "");
+  const fill = (text: string) =>
+    text.replace(PLACEHOLDER, (_match, name: string, at: number) => {
+      const field = name.toLowerCase() as MergeField;
+      const value = filled.get(field) ?? "";
+      // A line of work is lower case in a sentence, so one that starts it gets its capital.
+      return field === "line_of_work" && /(^|[.!?]\s+|\n\s*)$/.test(text.slice(0, at)) ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+    });
   const renderedSubject = fill(subject).replace(/\s+/g, " ").trim();
   const body = fill(template.body).trim();
   if ((needsSubject && !renderedSubject) || !body) return { ok: false, reason: "invalid_template", unknown: [] };
   return { ok: true, subject: renderedSubject, body };
 }
 
+/**
+ * DISC-CAMP-P0-03.3: the `line_of_work` merge field as a person would write it. A
+ * record's industry is often a catalogue path ("Field Service & Systems Integration /
+ * Fire Safety, Security & BMS"), which reads as pasted in a sentence. The most specific
+ * part is used, in lower case except abbreviations (EPC, HVAC, SaaS), with "and" for "&":
+ * "fire safety, security and BMS". Only wording changes; nothing is added or guessed.
+ */
+export function lineOfWorkInWords(industry: string | null | undefined): string | null {
+  const parts = (industry ?? "").split(/\s+[/>|]\s+/).map((part) => part.replace(/\s*\([^()]*\)/g, "").trim()).filter(Boolean);
+  const last = parts.at(-1);
+  if (!last) return null;
+  return last
+    .replace(/\s+&\s+/g, " and ")
+    .replace(/[A-Za-z][A-Za-z0-9]*/g, (word) => (/^[A-Z][a-z]+$|^A$/.test(word) ? word.toLowerCase() : word))
+    .replace(/\s+/g, " ");
+}
+
+/** DISC-CAMP-P0-03.3: a company's name as people say it in a sentence: without "Pvt. Ltd.",
+ * "Inc." and the like, or a note in brackets at the end. The record itself is unchanged. */
+export function companyInWords(name: string): string {
+  const short = name
+    .replace(/(?:[\s,]+(?:private|pvt|limited|ltd|llp|llc|inc|incorporated|gmbh|plc)\b\.?)+$/i, "")
+    .replace(/\s*\([^()]*\)\s*$/, "")
+    .trim();
+  return short.length >= 2 ? short : name;
+}
+
 /** The `city` merge field: the first part of the prospect's location as it is stored
  * ("Pune" from "Pune, Maharashtra"). Nothing is looked up or guessed; a prospect with no
  * location has no city, and a template that uses the field skips it. */
 export function cityOf(location: string | null | undefined): string | null {
-  const first = (location ?? "").split(",")[0]?.trim();
+  const first = (location ?? "").split(/,|\s[/(]/)[0]?.trim();
   return first ? first : null;
 }

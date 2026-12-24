@@ -1,6 +1,6 @@
 import { emailSendCheck } from "../messages/email-status";
-import { MERGE_FIELD_LABEL, cityOf, renderTemplate, type MergeValues } from "./render";
-import { asLetter } from "./letter";
+import { MERGE_FIELD_LABEL, cityOf, companyInWords, lineOfWorkInWords, renderTemplate, type MergeValues } from "./render";
+import { asLetter, oneName } from "./letter";
 import { withOpening } from "./opening-text";
 import { STOP_REASON } from "./stops";
 import {
@@ -99,9 +99,9 @@ export function composeStep(input: {
   if (!template) return { ok: false, code: "no_message", reason: STOP_REASON.noMessage };
 
   const values: MergeValues = {
-    company: recipient.prospect.company_name,
+    company: companyInWords(recipient.prospect.company_name),
     city: cityOf(recipient.prospect.location),
-    line_of_work: recipient.prospect.industry,
+    line_of_work: lineOfWorkInWords(recipient.prospect.industry),
     first_name: recipient.contact?.first_name ?? null,
     offering: input.sender.offeringName,
     sender_name: input.sender.fromName,
@@ -115,6 +115,7 @@ export function composeStep(input: {
       ? { ok: false, code: "missing_merge_field", reason: `Not sent: this prospect has no value for ${rendered.missing.map((field) => MERGE_FIELD_LABEL[field]).join(", ")}` }
       : { ok: false, code: "invalid_template", reason: "Not sent: the step's text has a merge field that can't be filled" };
   }
+  if (template.origin !== "user_provided") rendered.body = oneName(rendered.body);
   const body = input.opening ? withOpening(rendered.body, input.opening) : rendered.body;
   return { ok: true, to, subject: rendered.subject, body, segment: template.segment };
 }
@@ -192,9 +193,9 @@ export function composeTask(input: {
   const rendered = renderTemplate(
     template,
     {
-      company: recipient.prospect.company_name,
+      company: companyInWords(recipient.prospect.company_name),
       city: cityOf(recipient.prospect.location),
-      line_of_work: recipient.prospect.industry,
+      line_of_work: lineOfWorkInWords(recipient.prospect.industry),
       first_name: recipient.contact?.first_name ?? null,
       offering: input.sender.offeringName,
       sender_name: input.sender.fromName,

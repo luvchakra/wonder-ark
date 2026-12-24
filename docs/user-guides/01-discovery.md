@@ -538,6 +538,11 @@ mailbox. Nothing is written or sent until you ask for it.
   `{{first_name}}`, `{{offering}}`, `{{sender_name}}` and `{{business_name}}`. A prospect
   with no value for a field a message uses is skipped for that step, with the reason shown;
   it is never sent a message with a gap in it.
+- **Write them again**, under the messages of a draft or paused campaign, replaces the
+  AI-generated messages with new ones. Messages you edited or wrote stay as they are, and
+  the old text stays wherever new text couldn't be written. You will be asked to preview
+  again. In every email, a company is named without "Pvt. Ltd." or "Inc.", and its line of
+  work is written in plain words.
 - **Sending from** is where you connect the mailbox. Enter its email address and its
   password (or app password) and click **Connect**: that saves them and sends one test
   message to your own account address, and the mailbox is verified only when your mail
