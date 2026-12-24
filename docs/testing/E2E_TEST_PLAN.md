@@ -56,6 +56,8 @@ Anything a lower layer can prove is proved there; E2E repeats only what needs th
 | SEC-LIC | same | full-permission owner refused an unlicensed module; ADR-9 grace (read-only) → expired (denied, rows kept) → reactivated |
 | SEC-STO | `security/storage.spec.ts` | cross-tenant download / signed URL / list / upload / overwrite / delete; signed-URL binding and expiry; logo bucket |
 | SEC-HTTP-01..05 | `multi-user/http-routes.spec.ts` | 10 cron routes; 7 webhooks (unsigned/forged/replayed); billing (anon, forged client "success"); exports (anon, slug substitution, viewer, unlicensed, unknown job); v1 API keys; guessed portal tokens |
+| ARK-04 jobs | `multi-user/scheduled-jobs.spec.ts`, `multi-user/scheduled-jobs-outbound.spec.ts` | the scheduled jobs do their due work, leave the rest alone and repeat nothing on a second run; mail and Meta are stand-ins |
+| ARK-04 messages | `multi-user/incoming-messages.spec.ts` | signed WhatsApp, Messenger, Instagram comment and emailed replies stored once, for the right business |
 | AUTH-01..04 | `multi-user/cross-tenant-ui.spec.ts` | wrong password; session persistence + logout; tampered cookie; anonymous deep links |
 | SEC-UI-01..04 | same | B's URLs and B's ids under A's slug show nothing of B; switcher; no-business user |
 | SEC-LIC-UI, SEC-RBAC-UI | same | not-licensed page for A2's other modules; viewer has no invite/role controls |

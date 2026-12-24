@@ -1,25 +1,24 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { writeAuditLog } from "@cofounderai/core/audit/mutations";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { createClient } from "../../db/server";
 import { publishCrmEvent } from "../../events/publish";
+import type { CrmClientOverrides } from "../interactions/matching";
 import type { CreateLeadInput, Lead, LeadStatus } from "./types";
 
 const POSTGRES_UNIQUE_VIOLATION = "23505";
 
 /** CRM-01.3's `createLead()` contract operation. Publishes `crm.lead.created`
- * (CRM-01.4). `client` (CRM-07.11): an optional override, same DI shape
- * `interactions/matching.ts#CrmClientOverrides` established -- a webhook capturing a
- * lead automatically (no logged-in user) passes its own admin client here instead of
- * the default RLS-scoped one.
+ * (CRM-01.4). `clients` (CRM-07.11): a webhook capturing a lead automatically (no
+ * logged-in user) passes its own admin clients here instead of the default RLS-scoped
+ * ones. Both are needed: the lead lives in `crm`, the event it publishes in `core`.
  *
  * CRM-15.2: deliberately no `requirePermission()` gate here -- `has_permission()` needs
  * a real `auth.uid()`, which the webhook path above has none of. The gate belongs on
  * each *session-based* caller instead (`promoteProspectToLead()` below,
  * `interactions/conversion-actions.ts#convertInteractionToLead()`), not on this shared
  * primitive both a human action and an unauthenticated webhook call into. */
-export async function createLead(businessId: string, input: CreateLeadInput, client?: SupabaseClient): Promise<Lead> {
-  const supabase = client ?? (await createClient());
+export async function createLead(businessId: string, input: CreateLeadInput, clients?: CrmClientOverrides): Promise<Lead> {
+  const supabase = clients?.crm ?? (await createClient());
   const { data, error } = await supabase
     .from("lead")
     .insert({
@@ -34,7 +33,7 @@ export async function createLead(businessId: string, input: CreateLeadInput, cli
     .single();
   if (error) throw error;
 
-  await publishCrmEvent(businessId, "crm.lead.created", { v: 1, leadId: data.id, partyId: data.party_id, source: data.source }, undefined, client);
+  await publishCrmEvent(businessId, "crm.lead.created", { v: 1, leadId: data.id, partyId: data.party_id, source: data.source }, undefined, clients?.core);
 
   return data as Lead;
 }

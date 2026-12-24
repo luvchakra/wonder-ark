@@ -150,7 +150,7 @@ export async function ingestInboundJobReply(fromEmail: string, subject: string |
   if (jobError) throw jobError;
   if (!job) return { matched: false };
 
-  const thread = await getOrCreateThread(party.business_id, "job", job.id);
+  const thread = await getOrCreateThread(party.business_id, "job", job.id, undefined, core);
   const message = await postMessage({
     businessId: party.business_id,
     threadId: thread.id,
@@ -158,7 +158,7 @@ export async function ingestInboundJobReply(fromEmail: string, subject: string |
     body: text,
     fromAddress: trimmedFrom,
     subject,
-  });
+  }, core);
 
   await sendParticipantNotification(party.business_id, job.id, message);
 

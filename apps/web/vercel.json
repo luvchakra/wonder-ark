@@ -68,6 +68,10 @@
     {
       "path": "/api/cron/escalate-conversations",
       "schedule": "45 6 * * *"
+    },
+    {
+      "path": "/api/cron/escalate-review-recovery-tasks",
+      "schedule": "45 6 * * *"
     }
   ]
 }

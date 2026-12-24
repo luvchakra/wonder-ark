@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysUntil, pendingReminderLeadDays } from "./schedule";
+import { daysUntil, pendingReminderLeadDays, periodsToRemind } from "./schedule";
 
 describe("daysUntil", () => {
   it("is positive for a future date", () => {
@@ -43,5 +43,23 @@ describe("pendingReminderLeadDays", () => {
   it("respects a custom configured lead-day list", () => {
     expect(pendingReminderLeadDays("2026-09-20", "2026-09-17", [], [3])).toEqual([3]);
     expect(pendingReminderLeadDays("2026-09-20", "2026-09-10", [], [3])).toEqual([]);
+  });
+});
+
+describe("periodsToRemind", () => {
+  const ends = (today: string, frequency: "monthly" | "quarterly", registeredFrom: string | null = null) => {
+    const { filing, annual } = periodsToRemind(today, frequency, registeredFrom);
+    return { filing: filing.map((p) => p.periodEnd), annual: annual.map((p) => p.periodEnd) };
+  };
+
+  it("includes the period that has just ended, whose return is the one coming due", () => {
+    // December's GSTR-1 is due on 11 January, a week after this.
+    expect(ends("2027-01-04", "monthly")).toEqual({ filing: ["2026-12-31", "2027-01-31"], annual: ["2026-03-31", "2027-03-31"] });
+    expect(ends("2027-01-06", "quarterly").filing).toEqual(["2026-12-31", "2027-03-31"]);
+  });
+
+  it("leaves out periods that ended before the business was registered", () => {
+    expect(ends("2027-01-04", "monthly", "2027-01-01")).toEqual({ filing: ["2027-01-31"], annual: ["2027-03-31"] });
+    expect(ends("2027-01-04", "monthly", "2026-12-20").filing).toEqual(["2026-12-31", "2027-01-31"]);
   });
 });

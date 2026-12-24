@@ -1,3 +1,6 @@
+import { generateFinancialYears, generateMonthlyPeriods, generateQrmpQuarters, type Period } from "../calendar/periods";
+import type { GstReturnFrequency } from "../tax-registrations/gst-registration-profile";
+
 /**
  * COMPLY-P0-09.3 (Reminder Engine): the pure scheduling decision -- "given this
  * obligation's own due date, today's date, and which lead-day thresholds have already
@@ -42,4 +45,16 @@ export function pendingReminderLeadDays(
   const remaining = daysUntil(dueDate, asOf);
   if (remaining < 0) return [];
   return configuredLeadDays.filter((leadDays) => remaining <= leadDays && !alreadySentLeadDays.includes(leadDays));
+}
+
+/**
+ * The periods whose returns can be coming due on `today`. A return falls due after its
+ * period has ended, so that is always the previous month (or quarter) and the previous
+ * financial year: looking only at the current one and later never finds any. A period that
+ * ended before the business was registered has no return to file.
+ */
+export function periodsToRemind(today: string, frequency: GstReturnFrequency, registeredFrom: string | null): { filing: Period[]; annual: Period[] } {
+  const applies = (period: Period) => !registeredFrom || period.periodEnd >= registeredFrom;
+  const filing = frequency === "monthly" ? generateMonthlyPeriods(today, 1, 0) : generateQrmpQuarters(today, 1, 0);
+  return { filing: filing.filter(applies), annual: generateFinancialYears(today, 1, 0).filter(applies) };
 }
