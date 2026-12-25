@@ -18,6 +18,7 @@
     "build:brand": "node scripts/build-brand-assets.mjs",
     "build:screens": "node scripts/build-landing-screens.mjs",
     "build:progress": "node scripts/build-progress-tracker.mjs",
+    "deploy:test": "node scripts/deploy-test-site.mjs",
     "test:db": "node scripts/run-db-tests.mjs",
     "e2e:local": "bash scripts/e2e-local.sh",
     "build:schema-manifest": "node scripts/build-schema-manifest.mjs",

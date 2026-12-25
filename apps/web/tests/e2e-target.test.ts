@@ -15,6 +15,7 @@ describe("refuseTarget", () => {
       expect(refuseTarget({ ...local, supabaseUrl: "https://jazdtomcgqjxjueedmck.supabase.co", remoteIsNotProduction })).toMatch(/production/);
       expect(refuseTarget({ ...local, baseUrl: "https://ark.wonderapps.biz", remoteIsNotProduction })).toMatch(/production/);
       expect(refuseTarget({ ...local, baseUrl: "https://acme.ark.wonderapps.biz", remoteIsNotProduction })).toMatch(/production/);
+      expect(refuseTarget({ ...local, baseUrl: "https://wonderark.vercel.app", remoteIsNotProduction })).toMatch(/production/);
     }
   });
 

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { Inter, Geist_Mono } from "next/font/google";
 import { SITE_URL } from "@cofounderai/core/site";
+import { isTestSite } from "@cofounderai/core/lib/test-site";
 import { BRAND_NAME } from "@cofounderai/core/lib/brand";
 import {
   BRAND_DESCRIPTION,
@@ -60,6 +61,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeProvider>
           {/* BRAND-13: first in the body, so it sits above every header and pushes it down. */}
           <InstallBanner />
+          {/* ARK-01: so nobody takes the test site for the live one. */}
+          {isTestSite() ? (
+            <p role="note" className="bg-foreground px-4 py-1.5 text-center text-xs font-medium text-background">
+              Test site: made-up data only. Emails and messages are not sent.
+            </p>
+          ) : null}
           {children}
           <Toaster />
         </ThemeProvider>

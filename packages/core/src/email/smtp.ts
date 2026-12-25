@@ -1,3 +1,4 @@
+import { TEST_SITE_NOT_SENT, isTestSite } from "../lib/test-site";
 import { SMTP_PORTS, resolveSafeHost, type HostLookup, type SafeHost } from "./host-guard";
 
 /**
@@ -123,6 +124,7 @@ function refused(host: Extract<SafeHost, { ok: false }>): SendResult {
 
 /** Sends one email through the mailbox and says what is known about the outcome. */
 export async function sendViaSmtp(mailbox: MailboxConnection, email: OutboundEmail, deps: SmtpDeps = {}): Promise<SendResult> {
+  if (isTestSite()) return { status: "failed", reason: TEST_SITE_NOT_SENT };
   const host = await resolveSafeHost(mailbox.host, mailbox.port, SMTP_PORTS, deps.lookup);
   if (!host.ok) return refused(host);
 
