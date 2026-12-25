@@ -121,6 +121,16 @@ async function main() {
 
       console.log("Verifying notes, signatures, expenses round-trip...");
       psqlAsAlice(`insert into fsm.notes (business_id, job_id, body, visibility) values ('${aliceBusiness}', '${aliceJob}', 'Customer was happy', 'internal');`);
+      // F-7: a note could be added but never changed (its trigger set a column it doesn't have).
+      psqlAsAlice(`update fsm.notes set body = 'Customer was very happy' where job_id = '${aliceJob}'`);
+      assertEqual(psqlAsAlice(`select body from fsm.notes where job_id = '${aliceJob}'`), "Customer was very happy", "a note can be changed");
+      assertEqual(
+        psql(`select coalesce(string_agg(t.tgrelid::regclass::text, ', '), '') from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+              where p.proname = 'set_updated_at' and not t.tgisinternal
+                and not exists (select 1 from pg_attribute a where a.attrelid = t.tgrelid and a.attname = 'updated_at' and not a.attisdropped)`),
+        "",
+        "no table in any schema has the updated_at trigger without the column",
+      );
       psqlAsAlice(`insert into fsm.signatures (business_id, job_id, signer_name) values ('${aliceBusiness}', '${aliceJob}', 'Alice Customer');`);
       psqlAsAlice(`insert into fsm.expenses (business_id, job_id, description, amount) values ('${aliceBusiness}', '${aliceJob}', 'Parking', 5.50);`);
 

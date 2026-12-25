@@ -4,6 +4,7 @@ import {
   getProduct,
   getWorkspaceForProduct,
 } from "@cofounderai/module-discovery/lib/tenancy/queries";
+import { FileInput } from "@cofounderai/core/ui/file-input";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import { Label } from "@cofounderai/core/ui/label";
 import { Textarea } from "@cofounderai/core/ui/textarea";
@@ -47,8 +48,7 @@ export default async function ImportProspectsPage({
       </p>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="people-file">File</Label>
-        <input
-          type="file"
+        <FileInput
           id="people-file"
           name="file"
           accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -108,8 +108,7 @@ export default async function ImportProspectsPage({
       >
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="file">File</Label>
-          <input
-            type="file"
+          <FileInput
             id="file"
             name="file"
             accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.pdf,application/pdf"

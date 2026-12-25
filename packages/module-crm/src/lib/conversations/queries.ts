@@ -4,6 +4,20 @@ import { computeConversationFlags } from "./queue";
 import type { Conversation } from "./types";
 import type { ConversationQueueRow } from "./queue";
 
+/** CRM-06.2: how many conversations the "Needs response" filter would show, for the link on
+ * CRM's first page. Counted in the database, so no row limit applies. */
+export async function countConversationsNeedingResponse(businessId: string): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("conversation")
+    .select("id, interaction!interaction_conversation_id_fkey!inner(id)", { count: "exact", head: true })
+    .eq("business_id", businessId)
+    .eq("interaction.requires_response", true)
+    .is("interaction.responded_at", null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 /**
  * CRM-06.2's Unified Inbox needs every conversation plus the flags its filters run
  * against -- fetched here in two batched queries (conversations, then their

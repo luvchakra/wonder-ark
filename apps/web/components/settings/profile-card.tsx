@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Building2, Clock, Mail, MapPin, Pencil, Phone } from "lucide-react";
+import { FileInput } from "@cofounderai/core/ui/file-input";
 import { Button } from "@cofounderai/core/ui/button";
 import { Input } from "@cofounderai/core/ui/input";
 import { Label } from "@cofounderai/core/ui/label";
@@ -115,8 +116,7 @@ export function ProfileCard({
       <form action={avatarFormAction} className="flex items-center gap-4">
         {avatar}
         <div className="flex flex-1 flex-col gap-2">
-          <input
-            type="file"
+          <FileInput
             name="avatar"
             accept="image/png,image/jpeg,image/webp,image/gif"
             onChange={(e) => {

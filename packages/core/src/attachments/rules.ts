@@ -27,6 +27,15 @@ const MIME_BY_EXTENSION = {
   csv: ["text/csv", "application/vnd.ms-excel"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** The reason a form can't be sent, or null. For the browser: a request over the server
+ * action limit is refused before the action runs, which replaces the page with an error. */
+export function oversizedFileReason(data: FormData): string | null {
+  const files = [...data.values()].filter((value): value is File => value instanceof File);
+  return files.reduce((total, file) => total + file.size, 0) > MAX_ATTACHMENT_BYTES
+    ? `Files must be ${MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB or smaller.`
+    : null;
+}
+
 type Extension = keyof typeof MIME_BY_EXTENSION;
 
 export type AttachmentRule = { extensions: readonly Extension[]; describe: string };

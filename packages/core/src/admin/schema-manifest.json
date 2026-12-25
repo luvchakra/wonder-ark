@@ -4239,7 +4239,6 @@
 "trigger messages_enforce_thread_business_id on core.messages":"5fcaf97069",
 "trigger messages_set_updated_at on discovery.messages":"a7a5bee262",
 "trigger notes_enforce_refs on fsm.notes":"c4b9b3110c",
-"trigger notes_set_updated_at on fsm.notes":"18ea321795",
 "trigger on_core_business_created on core.businesses":"95bda0dc50",
 "trigger on_discovery_product_created on discovery.products":"3e6965509a",
 "trigger opportunities_enforce_refs on fsm.opportunities":"1ce8e5bf67",

@@ -6,6 +6,7 @@ import { AiActionForm } from "../ai/ai-action-form";
 import { AutoPopulateStartButton } from "./auto-populate-start-button";
 import { EditableText } from "./editable-text";
 import { KnowledgeSourceCard } from "../knowledge/knowledge-source-card";
+import { FileInput } from "@cofounderai/core/ui/file-input";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import { Input } from "@cofounderai/core/ui/input";
 import { Textarea } from "@cofounderai/core/ui/textarea";
@@ -229,8 +230,7 @@ export function ProductOverviewShell({
               }
             >
               <form action={addFileAction} className="flex flex-col gap-3">
-                <input
-                  type="file"
+                <FileInput
                   name="file"
                   multiple
                   required

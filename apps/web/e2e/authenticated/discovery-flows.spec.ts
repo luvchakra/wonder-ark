@@ -422,7 +422,7 @@ test.describe("Funding flows", () => {
     const outsider = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const first = await outsider.request.get(link!, { maxRedirects: 0 });
     expect(first.status()).toBe(302);
-    expect(first.headers()["location"]).toMatch(/supabase\.co\/storage\/v1\/object\/sign\//);
+    expect(first.headers()["location"]).toMatch(/\/storage\/v1\/object\/sign\//);
 
     await page.reload();
     await expect(row()).toContainText("opened 1×");

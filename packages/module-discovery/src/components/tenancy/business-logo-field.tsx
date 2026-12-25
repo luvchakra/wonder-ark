@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Building2 } from "lucide-react";
+import { FileInput } from "@cofounderai/core/ui/file-input";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import type { RenameActionState } from "../../lib/tenancy/types";
 
@@ -52,8 +53,7 @@ export function BusinessLogoField({
         </span>
 
         <form action={formAction} className="flex min-w-0 flex-1 flex-col gap-2">
-          <input
-            type="file"
+          <FileInput
             name="logo"
             aria-label="Business logo image"
             accept="image/png,image/jpeg,image/webp,image/svg+xml"
