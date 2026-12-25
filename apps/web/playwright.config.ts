@@ -61,10 +61,11 @@ if (blocked.length > 0) {
  * full whatever the filter; there, one worker keeps the files from overlapping. */
 const SWITCHES_SPEC = "module-switches.spec.ts";
 const chosenSpecs = process.env.E2E_SPECS?.trim() ?? "";
-const everyOtherProject = ["security", "multi-user", "unauthenticated", "desktop", "mobile", "platform", "platform-mobile"];
-/** Comma-separated extra engines for the cross-browser smoke ("firefox,webkit"). Only
- * Chromium is installed by default; the others need `npx playwright install`. */
+/** Comma-separated extra engines for the cross-browser smoke ("firefox,webkit"; WebKit is
+ * Safari's engine). The nightly run sets both (ARK-08); elsewhere it's opt-in, because they
+ * need `npx playwright install firefox webkit`. */
 const extraBrowsers = (process.env.E2E_BROWSERS ?? "").split(",").map((b) => b.trim()).filter(Boolean);
+const everyOtherProject = ["security", "multi-user", "unauthenticated", "desktop", "mobile", "platform", "platform-mobile", ...extraBrowsers.map((engine) => `smoke-${engine}`)];
 
 export default defineConfig({
   testDir: "./e2e",
@@ -178,7 +179,10 @@ export default defineConfig({
     ...extraBrowsers.map((engine) => ({
       name: `smoke-${engine}`,
       testMatch: /(^|\/)unauthenticated\/.*\.spec\.ts/,
-      use: { ...(engine === "webkit" ? devices["Desktop Safari"] : devices["Desktop Firefox"]) },
+      // As for "unauthenticated" below: auth.spec.ts reads a seeded email.
+      dependencies: selfProvision ? ["tenants"] : [],
+      // launchOptions: PLAYWRIGHT_CHROMIUM_PATH is a Chromium binary, never one for these.
+      use: { ...(engine === "webkit" ? devices["Desktop Safari"] : devices["Desktop Firefox"]), launchOptions: {} },
     })),
 
     // Unauthenticated flows -- must run with a clean, signed-out context, so they

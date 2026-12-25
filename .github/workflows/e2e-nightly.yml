@@ -48,6 +48,8 @@ jobs:
       # Per-part time budget: Playwright stops starting tests after this, reports the rest
       # as not run, and still writes every report.
       E2E_BUDGET_MS: "1500000"
+      # ARK-08: the signed-out specs also run in Firefox and WebKit (Safari's engine).
+      E2E_BROWSERS: firefox,webkit
     steps:
       - uses: actions/checkout@v4
 
@@ -96,11 +98,11 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-firefox-webkit
 
-      - name: Install Chromium
+      - name: Install Chromium, Firefox and WebKit
         working-directory: apps/web
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Build
         run: npm run build
@@ -114,7 +116,7 @@ jobs:
 
       # Never fails the step itself: the summary below decides, so the reports are always
       # written and uploaded first.
-      - name: E2E (security, multi-user, signed-out, desktop, mobile, platform admin)
+      - name: E2E (security, multi-user, signed-out in three browsers, desktop, mobile, platform admin)
         working-directory: apps/web
         env:
           SPECS: ${{ steps.specs.outputs.list }}
