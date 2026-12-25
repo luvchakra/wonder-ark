@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, X } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
 import { Checkbox } from "@cofounderai/core/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@cofounderai/core/ui/collapsible";
 import { Input } from "@cofounderai/core/ui/input";
 import { Label } from "@cofounderai/core/ui/label";
 import { NativeSelect } from "@cofounderai/core/ui/native-select";
@@ -260,10 +261,23 @@ export function BillModal({
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea id="notes" name="notes" rows={2} />
-          </div>
+          <Collapsible>
+            <CollapsibleTrigger className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+              <ChevronDown className="size-4" aria-hidden="true" />
+              HSN/SAC code and notes
+            </CollapsibleTrigger>
+            {/* Kept mounted so what was typed is still sent once this is folded away again. */}
+            <CollapsibleContent forceMount className="mt-3 flex flex-col gap-4 data-[state=closed]:hidden">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="hsn_code">HSN/SAC code</Label>
+                <Input id="hsn_code" name="hsn_code" inputMode="numeric" maxLength={8} placeholder="From the supplier's bill" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="notes">Notes</Label>
+                <Textarea id="notes" name="notes" rows={2} />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
 
           {/* The number they are reading off the paper, so the two can be compared before
               this is saved. */}

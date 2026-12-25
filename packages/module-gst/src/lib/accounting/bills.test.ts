@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { billProblems, billTotals, initialStatus } from "./bills";
 
+describe("the HSN/SAC code on a hand-entered bill (ARK-25)", () => {
+  const bill = { partyId: "p", valueAccountId: "a", billDate: "2026-05-10", taxableValue: 100, gstRatePercent: 18 };
+  it.each([null, "", " 84 ", "8471", "847130", "84713010"])("accepts %j", (hsnCode) => {
+    expect(billProblems({ ...bill, hsnCode })).toEqual([]);
+  });
+  it.each(["8", "847", "84713", "laptop"])("refuses %j", (hsnCode) => {
+    expect(billProblems({ ...bill, hsnCode })).toEqual(["An HSN/SAC code is 2, 4, 6 or 8 digits."]);
+  });
+});
+
 describe("splitting GST on a purchase", () => {
   // Seller and buyer are the reverse of a sale. Getting it backwards flips CGST/SGST
   // against IGST on every purchase, which is what makes input credit unclaimable.

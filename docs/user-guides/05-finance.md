@@ -113,6 +113,10 @@ generated. When a return goes back on the shelf, its cost moves back into stock;
 credit-only returns stay a cost. Enter the supplier's bill for stock under **Bills**, against
 your inventory account, so there is stock value to move.
 
+A Service invoice does the same for the stocked parts on it, if you also use Inventory. It uses
+their cost prices on the day the invoice was issued, and voiding the invoice takes the cost back
+out. Invoices issued before 25 December 2026 have no cost recorded.
+
 ### When a document doesn't post
 
 Two things are not retryable failures, so they are not treated as errors:
@@ -316,7 +320,8 @@ frequency, e-invoice eligibility).
 - **GST Filing** — builds a purchase register and sales register for a chosen
   month, one tab each. Drafts and cancelled documents are left out. The purchase register
   counts supplier **Bills** and **Expenses**, not purchase orders, because input credit needs
-  the supplier's bill. A tab offers its CSV download (**Export purchase register (CSV)**,
+  the supplier's bill. A bill or expense entered by hand goes under the HSN/SAC code you give
+  it (**HSN/SAC code and notes** on the form), or under "Unassigned" without one. A tab offers its CSV download (**Export purchase register (CSV)**,
   **Export GSTR-1 outward supply (CSV)**) once the month has something in it. This
   produces return-preparation output; it does **not** submit anything to a tax
   authority on your behalf.

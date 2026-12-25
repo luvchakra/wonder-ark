@@ -48,7 +48,9 @@ areas or zones today.
 2. **Estimate** — build a quote with charge lines and **Send estimate** (or **Resend
    estimate**). The customer gets a link to approve or decline it, or your staff can
    **Approve internally** / **Decline internally**. **Mark lost** and **Reopen** close or
-   revive an opportunity.
+   revive an opportunity. If your state or the customer's is missing, GST can't be worked out:
+   the estimate says its total doesn't include GST and which state to add, and the customer's
+   page says GST will be added to the invoice. **Send estimate** works GST out again.
 3. **Job** — approving an estimate creates the job automatically, with a
    generated job number. Re-approving an already-approved estimate won't
    create a duplicate job.
@@ -59,7 +61,8 @@ areas or zones today.
    refused when the invoice has no charges, a state it needs for GST is missing, the customer
    has no email, or email isn't set up. Once an invoice is issued its charges are fixed (see
    [Correcting an issued invoice](#correcting-an-issued-invoice)). **Record payment** when the
-   customer pays an issued invoice; part payments are fine. The invoice becomes Paid by
+   customer pays an issued invoice; part payments are fine, but not
+   more than is still owed. The invoice becomes Paid by
    itself once nothing is owed, and Finance shows the same. **More** holds **View and print**
    and, once it's issued, **Void**, which cancels the whole invoice with a credit note and
    can't be undone. If Finance is licensed, the void reverses the sale in the ledger too. If

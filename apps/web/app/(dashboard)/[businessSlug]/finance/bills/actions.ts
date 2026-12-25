@@ -33,6 +33,7 @@ export async function createBillAction(
       taxableValue,
       gstRatePercent,
       valueAccountId: String(formData.get("value_account_id") ?? ""),
+      hsnCode: String(formData.get("hsn_code") ?? "").trim() || null,
       notes: String(formData.get("notes") ?? ""),
       paidImmediately: formData.get("paid_immediately") === "on",
       paymentMethod: String(formData.get("payment_method") ?? "bank"),

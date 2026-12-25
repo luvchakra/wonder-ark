@@ -78,6 +78,7 @@ export async function createSupplierBill(
         kind: input.kind,
         value_account_id: input.valueAccountId,
         gst_rate_percent: input.gstRatePercent,
+        ...(input.hsnCode?.trim() ? { hsn_code: input.hsnCode.trim() } : {}),
         ...(totals.incomplete ? { gst_split_incomplete: true } : {}),
       },
     })

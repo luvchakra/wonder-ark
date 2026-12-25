@@ -6,7 +6,7 @@ import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render
 import { SITE_URL } from "@cofounderai/core/site";
 import { loadGstStates, missingGstStateReason } from "@cofounderai/core/documents/gst-states";
 import { publish } from "@cofounderai/core/events/mutations";
-import { requireModule } from "@cofounderai/core/licensing/queries";
+import { hasModule, requireModule } from "@cofounderai/core/licensing/queries";
 import { recordPayment, allocatePayment, voidPayment } from "@cofounderai/core/payments/mutations";
 import { getDocumentBalance } from "@cofounderai/core/payments/queries";
 import type { PaymentMethod } from "@cofounderai/core/payments/types";
@@ -86,6 +86,24 @@ export async function getOrCreateInvoiceForJob(businessId: string, jobId: string
   return invoiceId;
 }
 
+/** ARK-32: what the parts on an invoice cost, kept on the invoice when it's issued so a later
+ * price change can't move it, and read by Finance to post the cost of the sale. Null when the
+ * business doesn't use Inventory (its parts were never held as stock) or nothing on the invoice
+ * is a stocked item. */
+async function costOfPartsOn(core: Awaited<ReturnType<typeof coreClient>>, businessId: string, lines: { item_id: string; quantity: number }[]): Promise<number | null> {
+  if (!(await hasModule(businessId, "inventory"))) return null;
+  const { data: items, error } = await core
+    .from("items")
+    .select("id, cost_price")
+    .eq("business_id", businessId)
+    .in("kind", ["good", "part"])
+    .in("id", [...new Set(lines.map((l) => l.item_id))]);
+  if (error) throw error;
+  const costById = new Map<string, number>((items ?? []).map((i: { id: string; cost_price: number | string | null }) => [i.id, Number(i.cost_price ?? 0)]));
+  const cost = lines.reduce((sum, l) => sum + Number(l.quantity) * (costById.get(l.item_id) ?? 0), 0);
+  return cost > 0 ? Math.round(cost * 100) / 100 : null;
+}
+
 /** `draft -> issued`: mints a real sequential number (`core.next_number`, scope
  * `'invoice'`/`'INV'` -- the same scope F-4/F-5 already use for job-number-adjacent
  * counters, shared with `inventory` per F-1's own note: GST needs one continuous
@@ -99,7 +117,7 @@ export async function getOrCreateInvoiceForJob(businessId: string, jobId: string
 export async function issueInvoice(businessId: string, invoiceId: string): Promise<void> {
   await requireModule(businessId, "fsm");
   const core = await coreClient();
-  const { data: doc, error } = await core.from("documents").select("status, party_id").eq("id", invoiceId).eq("business_id", businessId).single();
+  const { data: doc, error } = await core.from("documents").select("status, party_id, source_ref").eq("id", invoiceId).eq("business_id", businessId).single();
   if (error) throw error;
   if (doc.status !== "draft") return;
 
@@ -109,11 +127,17 @@ export async function issueInvoice(businessId: string, invoiceId: string): Promi
   if (missingState) throw new Error(missingState);
   // The customer's state or GSTIN may have been filled in since the last charge was added.
   await recomputeAndPersistTotals(businessId, invoiceId);
+  const cost = await costOfPartsOn(core, businessId, lines);
 
   const { data: number, error: numberError } = await core.rpc("next_number", { p_business_id: businessId, p_scope: "invoice", p_prefix: "INV" });
   if (numberError) throw numberError;
 
-  const { error: updateError } = await core.from("documents").update({ status: "issued", number, doc_date: new Date().toISOString().slice(0, 10) }).eq("id", invoiceId);
+  const { error: updateError } = await core.from("documents").update({
+    status: "issued",
+    number,
+    doc_date: new Date().toISOString().slice(0, 10),
+    ...(cost === null ? {} : { source_ref: { ...doc.source_ref, cost_of_goods: cost } }),
+  }).eq("id", invoiceId);
   if (updateError) throw updateError;
 
   await publish({ businessId, type: "document.issued", payload: { invoiceId, docType: "invoice" }, requiredModule: "gst" });
@@ -230,11 +254,12 @@ export async function recordManualPayment(
   businessId: string,
   invoiceId: string,
   method: PaymentMethod,
-  amount: number,
+  enteredAmount: number,
   reference?: string,
   notes?: string,
 ): Promise<void> {
   await requireModule(businessId, "fsm");
+  const amount = Math.round(enteredAmount * 100) / 100;
   if (!(amount > 0)) throw new Error("Payment amount must be greater than zero.");
   const invoice = await getInvoice(businessId, invoiceId);
   if (!invoice) throw new Error("Invoice not found.");
@@ -242,6 +267,13 @@ export async function recordManualPayment(
   // Finance or be open to change again.
   if (invoice.status === "draft") throw new Error("Issue the invoice before recording a payment.");
   if (invoice.status === "voided") throw new Error("This invoice was voided and can't take a payment.");
+  // Same rule as Inventory's invoices: more than is owed would leave Finance with a customer
+  // in credit against an invoice that is already settled.
+  const balance = await getDocumentBalance(invoiceId);
+  const owed = Math.round(Number(balance ? balance.balance_amount : invoice.total_amount) * 100) / 100;
+  if (amount > owed) {
+    throw new Error(owed > 0 ? `Only ₹${owed.toFixed(2)} is still owed on this invoice.` : "Nothing is owed on this invoice.");
+  }
 
   const payment = await recordPayment({ businessId, partyId: invoice.party_id, method, amount, reference: reference || null, notes: notes || null });
   await allocatePayment({ businessId, paymentId: payment.id, documentId: invoiceId, amount });
@@ -297,6 +329,11 @@ async function ensureVoidCreditNote(businessId: string, invoice: Invoice, reason
   if (existingError) throw existingError;
   if (existing) return existing.id;
 
+  // The cost goes back with the sale: the job's replacement invoice records it again.
+  const { data: original, error: originalError } = await core.from("documents").select("source_ref").eq("business_id", businessId).eq("id", invoice.id).maybeSingle();
+  if (originalError) throw originalError;
+  const cost = original?.source_ref?.cost_of_goods;
+
   const { data: number, error: numberError } = await core.rpc("next_number", { p_business_id: businessId, p_scope: "credit_note", p_prefix: "CN" });
   if (numberError) throw numberError;
 
@@ -306,7 +343,7 @@ async function ensureVoidCreditNote(businessId: string, invoice: Invoice, reason
     business_id: businessId,
     doc_type: "credit_note",
     source_module: "fsm",
-    source_ref: { invoice_id: invoice.id },
+    source_ref: { invoice_id: invoice.id, ...(typeof cost === "number" ? { cost_of_goods: cost } : {}) },
     party_id: invoice.party_id,
     number,
     status: "issued",

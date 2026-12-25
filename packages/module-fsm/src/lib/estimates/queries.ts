@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { resolvePortalToken } from "../portal-tokens/tokens";
+import { estimateGstNote } from "./gst-note";
 import type { ChargeableItemOption, Estimate, EstimateLine, PublicEstimateView } from "./types";
 
 function coreClient() {
@@ -147,6 +148,11 @@ export const listEstimateLines = cache(async (businessId: string, estimateId: st
   return loadEstimateLines(core, fsm, businessId, estimateId);
 });
 
+/** For staff, on the estimate itself: see `estimateGstNote`. */
+export async function getEstimateGstNote(businessId: string, estimate: Estimate, lines: EstimateLine[]): Promise<string | null> {
+  return estimateGstNote(await coreClient(), businessId, estimate, lines);
+}
+
 export const listChargeableItemOptions = cache(async (businessId: string): Promise<ChargeableItemOption[]> => {
   const core = await coreClient();
   const { data, error } = await core
@@ -185,5 +191,6 @@ export async function getPublicEstimateView(rawToken: string): Promise<PublicEst
     partyName: party?.name ?? "",
     estimate,
     lines,
+    gstNotIncluded: (await estimateGstNote(core, token.businessId, estimate, lines)) !== null,
   };
 }

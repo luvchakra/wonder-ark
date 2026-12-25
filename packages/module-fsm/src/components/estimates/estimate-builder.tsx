@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { Button } from "@cofounderai/core/ui/button";
 import { Checkbox } from "@cofounderai/core/ui/checkbox";
@@ -57,6 +57,7 @@ export function EstimateBuilder({
   items,
   jobChargeTypes,
   canEdit,
+  gstNote = null,
   addLineAction,
   updateLineAction,
   deleteLineAction,
@@ -69,6 +70,8 @@ export function EstimateBuilder({
   items: ChargeableItemOption[];
   jobChargeTypes: JobChargeTypeOption[];
   canEdit: boolean;
+  /** Why the total has no GST in it, when it should. */
+  gstNote?: string | null;
   addLineAction: (input: AddChargeLineInput) => Promise<void>;
   updateLineAction: (lineId: string, patch: UpdateChargeLineInput) => Promise<void>;
   deleteLineAction: (lineId: string) => Promise<void>;
@@ -130,6 +133,12 @@ export function EstimateBuilder({
         ) : null}
       </div>
 
+      {gstNote ? (
+        <p role="status" className="flex items-start gap-1.5 text-sm text-warning-subtle">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {gstNote}
+        </p>
+      ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
 
