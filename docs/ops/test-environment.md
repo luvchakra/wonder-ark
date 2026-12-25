@@ -76,5 +76,5 @@ squash-merged.
 
 In Vercel, the **Preview** values of `NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`,
-`CRON_SECRET` and `PLATFORM_ADMIN_EMAILS` belong to the test site. The **Production** values
+`CRON_SECRET`, `PLATFORM_ADMIN_EMAILS` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` belong to the test site. The **Production** values
 belong to live. Never tick both for the database ones.

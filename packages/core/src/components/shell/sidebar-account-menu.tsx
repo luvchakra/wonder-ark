@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { unstable_rethrow } from "next/navigation";
 import { BarChart3, ChevronsUpDown, CreditCard, Database, LifeBuoy, LogOut, Shield, ShieldCheck, SunMoon, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, avatarToneClass } from "../ui/avatar";
 import { SubmitButton } from "../ui/submit-button";
@@ -29,30 +28,15 @@ function initials(name: string): string {
  */
 export function SidebarAccountMenu({
   user,
-  onSignOut,
   onNavigate,
 }: {
   user: ShellUser;
-  onSignOut?: () => void | Promise<void>;
   /** Also closes the drawer itself when a menu item navigates. */
   onNavigate: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [signOutFailed, setSignOutFailed] = useState(false);
   useDismiss(containerRef, open, () => setOpen(false));
-
-  // ARK-44: waits for the result, so a refused or failed sign-out says so instead of
-  // looking like a dead button. A successful one arrives here as Next's redirect.
-  async function handleSignOut() {
-    setSignOutFailed(false);
-    try {
-      await onSignOut?.();
-    } catch (error) {
-      unstable_rethrow(error);
-      setSignOutFailed(true);
-    }
-  }
 
   return (
     <div ref={containerRef} className="relative border-t border-sidebar-border">
@@ -192,7 +176,8 @@ export function SidebarAccountMenu({
 
           <div className="my-1 border-t" />
 
-          <form action={handleSignOut}>
+          {/* ARK-44: a plain post, so it works on a page left open across a deployment. */}
+          <form action="/auth/sign-out" method="post">
             <SubmitButton
               variant="ghost"
               pendingText="Signing out..."
@@ -202,11 +187,6 @@ export function SidebarAccountMenu({
               Log Out
             </SubmitButton>
           </form>
-          {signOutFailed ? (
-            <p role="alert" className="px-3 py-2 text-xs text-destructive">
-              You&apos;re still signed in. Refresh the page and try again.
-            </p>
-          ) : null}
         </div>
       ) : null}
 

@@ -24,7 +24,6 @@ export function DashboardShell({
   user,
   alerts,
   chatSlot,
-  onSignOut,
   hiddenFeatures,
   children,
 }: {
@@ -41,7 +40,6 @@ export function DashboardShell({
   /** The bell's alerts, or a promise of them resolved in the topbar behind Suspense. */
   alerts?: ShellAlert[] | Promise<ShellAlert[]>;
   chatSlot?: ReactNode;
-  onSignOut?: () => void | Promise<void>;
   /** PLATFORM-P1-16.1: launch features hidden for the business on screen. */
   hiddenFeatures?: readonly string[];
   children: ReactNode;
@@ -59,7 +57,6 @@ export function DashboardShell({
           creditsUsedPercent={creditsUsedPercent}
           onCreateBusiness={onCreateBusiness}
           user={user}
-          onSignOut={onSignOut}
           hiddenFeatures={hiddenFeatures}
         />
         {/* `min-w-0` matters as much as the offset: without it this flex child refuses to

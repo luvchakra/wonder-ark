@@ -22,7 +22,7 @@ const { SidebarAccountMenu } = await import("./sidebar-account-menu");
 
 const base = { name: "Founder", email: "founder@example.com" };
 const render = (user: Record<string, unknown>) =>
-  renderToStaticMarkup(<SidebarAccountMenu user={{ ...base, ...user } as never} onSignOut={() => {}} onNavigate={() => {}} />);
+  renderToStaticMarkup(<SidebarAccountMenu user={{ ...base, ...user } as never} onNavigate={() => {}} />);
 /** The href of the menu row with this label: each row is one anchor ending in its text. */
 const hrefOf = (html: string, label: string) => {
   const row = html.split("<a ").find((part) => part.split("</a>")[0]!.endsWith(`${label}`));
@@ -51,4 +51,9 @@ describe("the avatar menu's admin rows", () => {
     expect(hrefOf(html, "Demo data")).toBe("/dashboard/admin");
     expect(html).not.toContain("Platform admin");
   });
+});
+
+// ARK-44: a server action here is refused once a new version is deployed under an open page.
+it("logs out with a plain form post, not a server action", () => {
+  expect(render({})).toContain('<form action="/auth/sign-out" method="post">');
 });
