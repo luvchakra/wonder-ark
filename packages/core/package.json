@@ -43,6 +43,7 @@
     "./billing/*": "./src/billing/*.ts",
     "./events/*": "./src/events/*.ts",
     "./audit/*": "./src/audit/*.ts",
+    "./feedback/*": "./src/feedback/*.ts",
     "./announcements/*": "./src/announcements/*.ts",
     "./api-v1/*": "./src/api-v1/*.ts",
     "./audit-log/*": "./src/components/audit-log/*.tsx",

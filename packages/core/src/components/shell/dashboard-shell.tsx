@@ -23,6 +23,8 @@ export function DashboardShell({
   onCreateBusiness,
   user,
   alerts,
+  feedbackSlot,
+  menuFeedbackSlot,
   chatSlot,
   hiddenFeatures,
   children,
@@ -39,6 +41,8 @@ export function DashboardShell({
   user: ShellUser;
   /** The bell's alerts, or a promise of them resolved in the topbar behind Suspense. */
   alerts?: ShellAlert[] | Promise<ShellAlert[]>;
+  feedbackSlot?: ReactNode;
+  menuFeedbackSlot?: ReactNode;
   chatSlot?: ReactNode;
   /** PLATFORM-P1-16.1: launch features hidden for the business on screen. */
   hiddenFeatures?: readonly string[];
@@ -58,6 +62,7 @@ export function DashboardShell({
           onCreateBusiness={onCreateBusiness}
           user={user}
           hiddenFeatures={hiddenFeatures}
+          feedbackSlot={menuFeedbackSlot}
         />
         {/* `min-w-0` matters as much as the offset: without it this flex child refuses to
             shrink below its content's intrinsic width, and a wide table inside `children`
@@ -69,6 +74,7 @@ export function DashboardShell({
             activeBusinessId={activeBusinessId}
             businessHref={hrefFor}
             alerts={alerts}
+            feedbackSlot={feedbackSlot}
             chatSlot={chatSlot}
           />
           {/* `overflow-x-hidden` is the platform-wide backstop for CLAUDE.md rule #12 (no

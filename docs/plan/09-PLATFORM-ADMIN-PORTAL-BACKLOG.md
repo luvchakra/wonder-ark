@@ -2207,3 +2207,15 @@ but never listed in Audit Search.
 
 Still open: a paid checkout, refund and provider sync need the provider's test keys. A module's
 platform-wide switch is enforced by the app, not by the database's own policies.
+
+## PLATFORM-P1-19.1 — Feedback from users (owner, 2026-12-25)
+
+"Make the feedback option prominent so users can give their feedback. Make disable possible in
+platform admin." There was none, so this adds one: a **Feedback** button in the top bar of every
+signed-in app page, with one message box. On a phone the bar shows its icon, so the whole
+business name still fits (PLATFORM-NAV-P0-03.5), and the menu has the labelled button. Messages go to
+`platform.user_feedback` and are read at `/platform/feedback`, which also holds the one switch
+that turns it off for everyone (`platform.feedback_settings`, audited). On by default.
+
+A message carries the sender, the business and the page's path, never a query string. Ten an hour
+per person. It is part of the sender's own data download. Nothing is emailed to admins.

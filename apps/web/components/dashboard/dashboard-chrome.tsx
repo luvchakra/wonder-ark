@@ -18,6 +18,7 @@ import type {
   ShellUser,
 } from "@cofounderai/core/shell/types";
 import { CreateBusinessModal } from "@cofounderai/module-discovery/components/tenancy/create-business-modal";
+import { FeedbackButton } from "@/components/feedback/feedback-button";
 import { CREATE_BUSINESS_EVENT } from "./create-business-event";
 import type { CreateBusinessFromWebsiteState } from "@/app/(dashboard)/dashboard/actions";
 import { AiChatWidget } from "@cofounderai/module-discovery/components/chat/ai-chat-widget";
@@ -44,6 +45,7 @@ export function DashboardChrome({
   createBusinessFromWebsiteAction,
   orgAddress,
   announcementsByBusiness,
+  feedbackEnabled,
   children,
 }: {
   /** Straight from module-registry -- no `licensed` field yet, since that's a
@@ -80,6 +82,8 @@ export function DashboardChrome({
   orgAddress?: { hostSlug: string | null; base: string | null; protocol: string; port?: string };
   /** PLATFORM-P1-10.13: active platform notices per business (read under the user's RLS). */
   announcementsByBusiness?: Record<string, CustomerAnnouncement[]>;
+  /** PLATFORM-P1-19.1: the platform-wide switch for the Feedback button. */
+  feedbackEnabled: boolean;
   children: ReactNode;
 }) {
   const [creating, setCreating] = useState(false);
@@ -163,6 +167,8 @@ export function DashboardChrome({
         onCreateBusiness={() => setCreating(true)}
         user={user}
         alerts={alerts}
+        feedbackSlot={feedbackEnabled ? <FeedbackButton businessId={activeBusinessId} /> : null}
+        menuFeedbackSlot={feedbackEnabled ? <FeedbackButton businessId={activeBusinessId} inMenu /> : null}
         chatSlot={<AiChatWidget />}
       >
         {activeBusinessId ? <AnnouncementBanner announcements={announcementsByBusiness?.[activeBusinessId] ?? []} /> : null}

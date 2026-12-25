@@ -17,8 +17,8 @@ import { LEGACY_RESOURCE_TYPES, NEW_RESOURCE_TYPES } from "./platform-audit-log"
  */
 
 describe("AUDIT_RESOURCE_TYPE_OPTIONS", () => {
-  it("lists all six newly-audited resource types, all eleven pre-existing ones, the billing ones, business overrides, legal versions, the careers key and platform keys", () => {
-    expect(AUDIT_RESOURCE_TYPE_OPTIONS).toHaveLength(32);
+  it("lists all six newly-audited resource types, all eleven pre-existing ones, the billing ones, business overrides, legal versions, the careers key, platform keys and feedback", () => {
+    expect(AUDIT_RESOURCE_TYPE_OPTIONS).toHaveLength(33);
     const keys = new Set(AUDIT_RESOURCE_TYPE_OPTIONS.map((o) => o.key));
     for (const k of [
       "compliance_country",
@@ -53,6 +53,7 @@ describe("AUDIT_RESOURCE_TYPE_OPTIONS", () => {
       "organization_plan",
       "organization_profile",
       "careers_connection",
+      "feedback_settings",
     ]) {
       expect(keys.has(k as never)).toBe(true);
     }

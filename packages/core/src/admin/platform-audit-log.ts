@@ -81,6 +81,8 @@ export const NEW_RESOURCE_TYPES: AuditResourceType[] = [
   "careers_connection",
   // PLATFORM-P1-14.1 -- platform keys set, replaced and removed.
   "platform_key",
+  // PLATFORM-P1-19.1 -- the Feedback button switched on or off.
+  "feedback_settings",
 ];
 
 /** The resource types with their own history table: the eleven PLATFORM-P0-17 built, and
