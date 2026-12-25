@@ -35,7 +35,7 @@ export async function emailOperators(to: string[], subject: string, body: string
   const result = await sendPlatformEmail({
     to,
     subject,
-    html: renderEmailHtml({ brandName: BRAND_NAME, body, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+    html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
     text: renderEmailText(body),
   });
   return result.status === "sent" ? { status: "sent" } : { status: result.status, reason: result.reason };

@@ -51,13 +51,17 @@ export async function sendCustomerCenterAccess(businessId: string, partyId: stri
   if (tokenError) throw tokenError;
 
   const publicUrl = `${SITE_URL}/p/center/${rawToken}`;
+  const body = "View your **estimates, invoices, and upcoming work** anytime.";
+  const action = { label: "Open Customer Center", url: publicUrl };
   const result = await sendPlatformEmail({
     to: party.email,
     subject: `Your Customer Center from ${brandName}`,
-    text: renderEmailText(`View your estimates, invoices, and upcoming work anytime.\n\n${publicUrl}`),
+    text: renderEmailText(body, null, action),
     html: renderEmailHtml({
       brandName,
-      body: `View your **estimates, invoices, and upcoming work** anytime at the link below:\n\n${publicUrl}`,
+      heading: "Your Customer Center",
+      body,
+      action,
       websiteUrl: business?.website ?? null,
       replyToEmail: fromAddress,
     }),

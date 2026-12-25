@@ -1,5 +1,7 @@
 import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { SITE_URL } from "@cofounderai/core/site";
 
 const NOTIFY_EMAIL = "kunalc.iit@gmail.com";
 
@@ -20,11 +22,12 @@ export async function notifyInterestSignup(email: string): Promise<void> {
     );
     return;
   }
+  const body = `${email} just signed up via the landing page's "Show Interest" form.`;
   const result = await sendPlatformEmail({
     to: NOTIFY_EMAIL,
     subject: `New ${BRAND_NAME} interest signup`,
-    text: `${email} just signed up via the landing page's "Show Interest" form.`,
-    html: `<p>${email.replace(/[<>&"']/g, "")} just signed up via the landing page's "Show Interest" form.</p>`,
+    text: renderEmailText(body),
+    html: renderEmailHtml({ brandName: BRAND_NAME, heading: "New interest signup", body, websiteUrl: SITE_URL, replyToEmail: fromAddress, platform: true }),
   });
 
   if (result.status !== "sent") {

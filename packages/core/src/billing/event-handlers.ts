@@ -84,13 +84,13 @@ export async function sendBillingEmail(event: DomainEvent): Promise<"sent" | "sk
   const { featureGraceDays } = await getLifecyclePolicy();
   const { subject, body } = COPY[type](event.payload as Payload, businessName, featureGraceDays);
   const link = slug ? `${SITE_URL}/${slug}/billing` : `${SITE_URL}/dashboard/settings/billing`;
-  const fullBody = `${body}\n\nManage your plan: ${link}`;
+  const action = { label: "Manage your plan", url: link };
   // Thrown only when it surely didn't go, so the event's retry can't send it twice.
   const result = await sendPlatformEmail({
     to: emails,
     subject,
-    html: renderEmailHtml({ brandName: BRAND_NAME, body: fullBody, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
-    text: renderEmailText(fullBody),
+    html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+    text: renderEmailText(body, null, action),
   });
   if (result.status === "failed") {
     logBilling("billing.notification", { business_id: event.business_id, operation: type, status: "failed", error_code: "smtp_failed" });

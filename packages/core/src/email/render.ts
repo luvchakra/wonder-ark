@@ -53,12 +53,26 @@ function bodyToHtmlParagraphs(body: string): string {
   return html.join("");
 }
 
+export type EmailAction = { label: string; url: string };
+
+const buttonHtml = ({ label, url }: EmailAction, color: string) => `
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+                  <tr>
+                    <td style="border-radius:6px;background-color:${color};">
+                      <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtml(label)}</a>
+                    </td>
+                  </tr>
+                </table>`;
+
+const linkBelowHtml = (url: string, color: string) => `
+                <p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:${color};word-break:break-all;">Or open this link:<br><a href="${escapeHtml(url)}" style="color:${color};">${escapeHtml(url)}</a></p>`;
+
 /**
  * A minimal, inline-styled HTML email -- inline styles because most email clients strip
  * <style> blocks, so this is the only reliable way to get consistent formatting. The
  * brand header is the sender's own product/business name (there's no logo-upload feature
  * to source an actual image from), the footer links to a real website when one is on
- * file, never a fabricated social link, and the CTA is a mailto: reply to the configured
+ * file, never a fabricated social link, and without an `action` the CTA is a mailto: reply to the configured
  * from-address -- the only "call to action" that's genuinely real without inventing a
  * scheduling/booking integration this app doesn't have.
  */
@@ -77,12 +91,22 @@ export function renderEmailHtml(input: {
   /** PRIV-1: outreach email carries a visible one-click unsubscribe link in the footer,
    * alongside the List-Unsubscribe header (privacy/suppression.ts#prepareOutreachEmail). */
   unsubscribeUrl?: string | null;
+  /** EMAIL-BRAND-01: the message's title, shown large above the body. */
+  heading?: string;
+  /** EMAIL-BRAND-01: the one thing to press, instead of a bare link in the body. The address
+   * is also written out below it, for clients that don't show buttons and for people who
+   * check where a link goes. */
+  action?: EmailAction | null;
 }): string {
-  const { brandName, body, websiteUrl, replyToEmail, platform = false, unsubscribeUrl = null } = input;
+  const { brandName, body, websiteUrl, replyToEmail, platform = false, unsubscribeUrl = null, heading, action = null } = input;
   const header = platform
     ? `<img src="${escapeHtml(`${SITE_URL}${BRAND_ICON.emailHeader}`)}" width="${Math.round(BRAND_EMAIL_HEADER_SIZE.width / 2)}" height="${Math.round(BRAND_EMAIL_HEADER_SIZE.height / 2)}" alt="${escapeHtml(`${brandName} — ${BRAND_TAGLINE}`)}" style="display:block;border:0;outline:none;text-decoration:none;" />`
     : `<span style="font-size:18px;font-weight:700;color:#18181b;">${escapeHtml(brandName)}</span>`;
+  // Platform mail with nothing to press has no button: "Reply to this email" is for a
+  // business writing to someone it wants an answer from.
+  const button = action ? { ...action } : platform ? null : { label: "Reply to this email", url: `mailto:${replyToEmail}` };
   const buttonColor = platform ? BRAND_HEX.blueAction : "#18181b";
+  const headingColor = platform ? BRAND_HEX.navy : "#18181b";
   const footerColor = platform ? BRAND_HEX.slate : "#71717a";
   const footerLink = websiteUrl
     ? ` · <a href="${escapeHtml(websiteUrl)}" style="color:${footerColor};text-decoration:none;">${escapeHtml(
@@ -94,7 +118,11 @@ export function renderEmailHtml(input: {
     : "";
 
   return `<!doctype html>
-<html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  </head>
   <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;padding:32px 16px;">
       <tr>
@@ -107,14 +135,8 @@ export function renderEmailHtml(input: {
             </tr>
             <tr>
               <td style="padding:28px 32px;">
-                ${bodyToHtmlParagraphs(body)}
-                <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;">
-                  <tr>
-                    <td style="border-radius:6px;background-color:${buttonColor};">
-                      <a href="mailto:${escapeHtml(replyToEmail)}" style="display:inline-block;padding:10px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">Reply to this email</a>
-                    </td>
-                  </tr>
-                </table>
+                ${heading ? `<h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;font-weight:700;color:${headingColor};">${escapeHtml(heading)}</h1>` : ""}${bodyToHtmlParagraphs(body)}
+${button ? buttonHtml(button, buttonColor) : ""}${action ? linkBelowHtml(action.url, footerColor) : ""}
               </td>
             </tr>
             <tr>
@@ -131,8 +153,10 @@ export function renderEmailHtml(input: {
 }
 
 /** Plain-text fallback for clients that don't render HTML -- same content, ** markers
- * stripped rather than converted, plus the unsubscribe link when there is one (PRIV-1). */
-export function renderEmailText(body: string, unsubscribeUrl?: string | null): string {
-  const text = unixLines(body).replace(/\*\*(.+?)\*\*/g, "$1");
+ * stripped rather than converted, plus the action's link and the unsubscribe link when
+ * there is one (PRIV-1). */
+export function renderEmailText(body: string, unsubscribeUrl?: string | null, action?: EmailAction | null): string {
+  const plain = unixLines(body).replace(/\*\*(.+?)\*\*/g, "$1");
+  const text = action ? `${plain}\n\n${action.label}: ${action.url}` : plain;
   return unsubscribeUrl ? `${text}\n\n--\nUnsubscribe: ${unsubscribeUrl}` : text;
 }
