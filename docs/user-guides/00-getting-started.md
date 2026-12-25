@@ -6,7 +6,7 @@ differ, licensing the modules you need, plans and billing, and adding your
 team. The last section (§14) is for whoever runs the platform itself rather than for
 everyday users.
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ## 1. Creating an account
 
@@ -436,6 +436,10 @@ A superadmin can also switch off a single AI feature for everyone (for
 example, AI outreach drafts) from **AI Feature Policies**, without turning
 off the module or any other AI feature — each switch needs a reason and is
 audited.
+
+**Email Provider** only keeps a record of the provider and addresses; nothing entered there
+connects or sends email. **Connect mailbox** on that page opens **Keys**, where WonderArk's own
+mailbox is set. A business connects its own mailbox under **Sending from** on a Discovery campaign.
 
 **AI Routing** decides which AI provider WonderArk's own keys use: a default provider and model,
 a different provider for Discovery or CRM, and a fallback for when the chosen one is off or has

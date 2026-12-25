@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "../db/admin";
 import { createClient } from "../db/server";
 import { requireSuperadmin } from "../rbac/platform-admin";
+import { withAppNames } from "./module-names";
 import type { ModuleKey, PlatformModuleStatus } from "../licensing/types";
 
 /**
@@ -82,7 +83,7 @@ async function listAllCoreModules(): Promise<CoreModuleRow[]> {
   const supabase = await createClient({ schema: "core" });
   const { data, error } = await supabase.from("modules").select("key, name, description").order("key");
   if (error) throw error;
-  return data as CoreModuleRow[];
+  return withAppNames(data as CoreModuleRow[]);
 }
 
 /** For each module key, the cheapest (lowest `display_order`) `active` plan that includes

@@ -129,7 +129,7 @@ export const MODULE_GROUP_LABEL: Record<string, string> = {
   core: "Business & people",
   discovery: "Discovery, Marketing & Funding",
   inventory: "Inventory",
-  fsm: "Field Service",
+  fsm: "Service",
   crm: "CRM",
   gst: "Finance",
 };
@@ -185,7 +185,7 @@ export function canAssignRole(role: { key: string; permissionKeys: string[] }, v
 const MODULE_ACCESS: { key: string; permission: string; label: string }[] = [
   { key: "discovery", permission: "discovery.view", label: "Discovery" },
   { key: "inventory", permission: "inventory.view", label: "Inventory" },
-  { key: "fsm", permission: "service.view", label: "Field Service" },
+  { key: "fsm", permission: "service.view", label: "Service" },
   { key: "crm", permission: "crm.view", label: "CRM" },
   { key: "gst", permission: "finance.view", label: "Finance" },
 ];

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createClient } from "../db/server";
 import { requireSuperadmin } from "../rbac/platform-admin";
+import { withAppNames } from "./module-names";
 import type { ModuleKey } from "../licensing/types";
 
 /**
@@ -90,7 +91,7 @@ async function listAllModules(): Promise<{ key: ModuleKey; name: string }[]> {
   const supabase = await createClient({ schema: "core" });
   const { data, error } = await supabase.from("modules").select("key, name").order("key");
   if (error) throw error;
-  return data as { key: ModuleKey; name: string }[];
+  return withAppNames(data as { key: ModuleKey; name: string }[]);
 }
 
 function toAnnouncement(row: AnnouncementRow, plansById: Map<string, PlanRow>): Announcement {

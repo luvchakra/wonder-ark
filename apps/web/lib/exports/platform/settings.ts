@@ -2,6 +2,7 @@
 import { listAnnouncements, type Announcement } from "@cofounderai/core/admin/platform-announcements";
 import { listFeatureFlags, type FeatureFlag } from "@cofounderai/core/admin/platform-feature-flags";
 import { getNotificationPolicies, type NotificationPolicies } from "@cofounderai/core/admin/platform-notification-policies";
+import { moduleAppName } from "@cofounderai/core/admin/module-names";
 import type { PlatformExportAdapter } from "@cofounderai/core/exports/platform";
 
 const TYPE_LABEL: Record<string, string> = { information: "Information", warning: "Warning", maintenance: "Maintenance", critical: "Critical" };
@@ -46,7 +47,7 @@ export const platformAnnouncementsExport: PlatformExportAdapter<Record<string, n
             { key: "expireAt", header: "Expire at", type: "datetime", getValue: (a: Announcement) => a.expireAt },
             { key: "maintenanceStart", header: "Maintenance start", type: "datetime", getValue: (a: Announcement) => a.maintenanceStart },
             { key: "maintenanceEnd", header: "Maintenance end", type: "datetime", getValue: (a: Announcement) => a.maintenanceEnd },
-            { key: "modules", header: "Affected modules", getValue: (a: Announcement) => a.affectedModules },
+            { key: "modules", header: "Affected modules", getValue: (a: Announcement) => a.affectedModules.map((key) => moduleAppName(key)) },
             { key: "message", header: "Message", getValue: (a: Announcement) => a.message },
             { key: "updatedAt", header: "Last updated", type: "datetime", getValue: (a: Announcement) => a.updatedAt },
           ],

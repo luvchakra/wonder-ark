@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { moduleAppName } from "@cofounderai/core/admin/module-names";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPlatformSubscription } from "@cofounderai/core/admin/platform-billing-ops";
@@ -109,7 +110,7 @@ export default async function PlatformBillingSubscriptionPage({ params }: { para
             <TableBody>
               {sub.licenses.map((l) => (
                 <TableRow key={l.moduleKey} className="border-zinc-800 hover:bg-zinc-900/60">
-                  <TableCell className="font-medium text-zinc-100">{l.moduleKey}</TableCell>
+                  <TableCell className="font-medium text-zinc-100">{moduleAppName(l.moduleKey)}</TableCell>
                   <TableCell>
                     <Badge variant={l.status === "active" ? "success" : l.status === "grace" ? "warning" : "secondary"}>{l.status}</Badge>
                   </TableCell>

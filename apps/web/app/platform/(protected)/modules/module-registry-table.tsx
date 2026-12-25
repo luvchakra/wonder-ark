@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { moduleAppName } from "@cofounderai/core/admin/module-names";
 import { toast } from "sonner";
 import { Button } from "@cofounderai/core/ui/button";
 import { Input } from "@cofounderai/core/ui/input";
@@ -67,7 +68,7 @@ export function ModuleRegistryTable({ modules }: { modules: ModuleRegistryEntry[
         toast.error(result.error);
         return;
       }
-      toast.success(`${moduleKey} ${next ? "shown" : "hidden"}.`);
+      toast.success(`${moduleAppName(moduleKey)} ${next ? "shown" : "hidden"}.`);
     });
   }
 
@@ -84,7 +85,7 @@ export function ModuleRegistryTable({ modules }: { modules: ModuleRegistryEntry[
       setRows((r) =>
         r.map((row) => (row.moduleKey === moduleKey ? { ...row, version: version === "" ? null : version } : row)),
       );
-      toast.success(`${moduleKey} version updated.`);
+      toast.success(`${moduleAppName(moduleKey)} version updated.`);
     });
   }
 

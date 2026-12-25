@@ -58,7 +58,7 @@ export function EmailProviderDialog({ config }: { config: EmailProviderConfig })
         return;
       }
       setFieldErrors({});
-      toast.success("Email provider configuration updated.");
+      toast.success("Email record updated.");
       resetOnOpen(false);
     });
   }
@@ -68,15 +68,14 @@ export function EmailProviderDialog({ config }: { config: EmailProviderConfig })
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" className="text-zinc-300 hover:bg-zinc-800 hover:text-zinc-50">
           <Settings2 className="size-4" aria-hidden="true" />
-          Configure
+          Edit record
         </Button>
       </DialogTrigger>
       <DialogContent className={`${DIALOG_CLASS} max-w-lg`}>
         <DialogHeader>
-          <DialogTitle>Configure email provider</DialogTitle>
+          <DialogTitle>Edit email record</DialogTitle>
           <DialogDescription className="text-zinc-400">
-            Records this configuration only -- real outbound email keeps using its own environment variables until a
-            future story wires this in. Every change is recorded with your reason.
+            This only keeps a record; it doesn&apos;t connect a mailbox. Every change is saved with your reason.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

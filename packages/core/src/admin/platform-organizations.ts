@@ -2,6 +2,7 @@ import { createAdminClient } from "../db/admin";
 import { createClient } from "../db/server";
 import { requireSuperadmin } from "../rbac/platform-admin";
 import { activateLicense } from "../licensing/lifecycle";
+import { moduleAppName } from "./module-names";
 import type { ModuleKey } from "../licensing/types";
 import type { OrgEnvironment } from "../lib/org-address";
 import {
@@ -216,7 +217,7 @@ export async function createEnvironment(organizationId: string, environment: Org
     try {
       await activateLicense(newId as string, l.module_key as ModuleKey);
     } catch {
-      failed.push(l.module_key as string);
+      failed.push(moduleAppName(l.module_key as string));
     }
   }
   return failed.length

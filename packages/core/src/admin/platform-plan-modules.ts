@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createClient } from "../db/server";
 import { requireSuperadmin } from "../rbac/platform-admin";
+import { withAppNames } from "./module-names";
 import type { ModuleKey } from "../licensing/types";
 
 /**
@@ -34,7 +35,7 @@ async function listAllModules(): Promise<ModuleRow[]> {
   const supabase = await createClient({ schema: "core" });
   const { data, error } = await supabase.from("modules").select("key, name, description").order("key");
   if (error) throw error;
-  return data as ModuleRow[];
+  return withAppNames(data as ModuleRow[]);
 }
 
 /** Every module's entitlement state for one plan, joined with the module catalog for

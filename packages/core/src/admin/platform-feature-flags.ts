@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "../db/admin";
 import { createClient } from "../db/server";
 import { requireSuperadmin } from "../rbac/platform-admin";
+import { withAppNames } from "./module-names";
 import type { ModuleKey } from "../licensing/types";
 import { rolloutFromSnapshot, type FeatureRollout, type RolloutStage } from "./platform-feature-rollout-rules";
 
@@ -89,7 +90,7 @@ async function listAllCoreModules(): Promise<CoreModuleRow[]> {
   const supabase = await createClient({ schema: "core" });
   const { data, error } = await supabase.from("modules").select("key, name").order("key");
   if (error) throw error;
-  return data as CoreModuleRow[];
+  return withAppNames(data as CoreModuleRow[]);
 }
 
 function toFeatureFlag(

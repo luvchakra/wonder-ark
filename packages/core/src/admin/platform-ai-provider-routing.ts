@@ -5,6 +5,7 @@ import { AI_PROVIDER_LABELS, type AiProvider } from "../ai-providers/types";
 import { listProviderModels } from "../ai/model-registry";
 import { listAiModules } from "../ai/operation-registry";
 import { describePlatformAiRoute } from "../ai/platform-credential";
+import { withAppNames } from "./module-names";
 import type { ModuleKey } from "../licensing/types";
 
 /**
@@ -54,7 +55,7 @@ async function listAllCoreModules(): Promise<CoreModuleRow[]> {
   const supabase = await createClient({ schema: "core" });
   const { data, error } = await supabase.from("modules").select("key, name").order("key");
   if (error) throw error;
-  return data as CoreModuleRow[];
+  return withAppNames(data as CoreModuleRow[]);
 }
 
 function toAiProviderRouting(row: AiProviderRoutingRow, modulesByKey: Map<ModuleKey, CoreModuleRow>): AiProviderRouting {
