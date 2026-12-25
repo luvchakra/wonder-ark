@@ -7,7 +7,7 @@ const { state, publish, getInvoice, getInvoiceForJob, listInvoiceLines, recomput
 }));
 vi.mock("@cofounderai/core/db/server", () => ({ createClient: async () => state.client }));
 vi.mock("../../db/server", () => ({ createClient: async () => state.client }));
-vi.mock("@cofounderai/core/licensing/queries", () => ({ requireModule: vi.fn() }));
+vi.mock("@cofounderai/core/licensing/queries", () => ({ requireModule: vi.fn(), hasModule: vi.fn() }));
 vi.mock("@cofounderai/core/events/mutations", () => ({ publish }));
 vi.mock("../estimates/mutations", () => ({ recomputeAndPersistTotals: recompute }));
 vi.mock("../estimates/queries", () => ({ getEstimateForOpportunity: vi.fn() }));
@@ -18,10 +18,12 @@ import { getOrCreateInvoiceForJob, voidInvoiceViaCreditNote } from "./mutations"
 let client: FakeSupabase;
 let creditNotes: { id: string }[];
 let voidFails: boolean;
+let invoiceSourceRef: Record<string, unknown>;
 beforeEach(() => {
   vi.clearAllMocks();
   creditNotes = [];
   voidFails = false;
+  invoiceSourceRef = { job_id: "job" };
   client = createFakeSupabase({
     query: (call) => {
       if (call.table === "jobs") return { data: { party_id: "p", opportunity_id: null }, error: null };
@@ -31,6 +33,7 @@ beforeEach(() => {
         return { data: { id: "new-invoice" }, error: null };
       }
       if (usedOp(call, "update")) return { data: null, error: voidFails ? new Error("dropped") : null };
+      if (call.table === "documents" && call.ops.some((op) => op.method === "select" && op.args[0] === "source_ref")) return { data: { source_ref: invoiceSourceRef }, error: null };
       return { data: creditNotes[0] ?? null, error: null };
     },
     rpc: () => ({ data: "CN/26-27/0001", error: null }),
@@ -51,6 +54,16 @@ describe("ARK-29: voiding an issued invoice", () => {
     });
     expect(updates()).toEqual([{ status: "voided" }]);
   });
+
+  it.each([[{ cost_of_goods: 121.5 }, { invoice_id: "inv", cost_of_goods: 121.5 }], [{}, { invoice_id: "inv" }]])(
+    "ARK-32: takes back the cost the invoice recorded (%j)",
+    async (recorded, expected) => {
+      Object.assign(invoiceSourceRef, recorded);
+      await voidInvoiceViaCreditNote("b", "inv");
+      const insert = client.queries("documents").find((q) => usedOp(q, "insert"))!;
+      expect(writtenRow(insert)!.source_ref).toEqual(expected);
+    },
+  );
 
   it("reuses its credit note when a void that stopped part-way is tried again", async () => {
     voidFails = true;

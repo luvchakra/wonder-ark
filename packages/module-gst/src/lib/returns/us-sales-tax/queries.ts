@@ -1,4 +1,5 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
+import { apportionTaxableValues, roundCurrency } from "@cofounderai/core/lib/gst";
 import { NOT_ISSUED_STATUSES } from "../../accounting/document-events";
 import { resolveUsStateCode } from "../../compliance/us-states";
 import { getValidExemptionCertificateForParty } from "../../exemption-certificates/queries";
@@ -61,6 +62,14 @@ function signForDocType(docType: SaleDocType): 1 | -1 {
 }
 
 /**
+ * States that don't tax a delivery charge shown on its own line of the bill. California exempts
+ * one for a common carrier (Reg. 1628). The other states with rates here tax it: GA, NC, NY, OH,
+ * PA, TX and WA always, FL (Rule 12A-1.045) and IL unless the buyer could have avoided it, which
+ * nothing on an invoice records, so it is counted as taxable.
+ */
+const DELIVERY_EXEMPT_STATES = new Set(["CA"]);
+
+/**
  * Every invoice/credit-note/debit-note line for a business within `[periodStart,
  * periodEnd]` whose buyer resolves to `stateCode`, each classified via COMPLY-P1-02.6's
  * exemption certificates first, then COMPLY-P1-02.5's product taxability. Caches both the
@@ -73,15 +82,25 @@ export async function resolveUsSaleLines(businessId: string, stateCode: string, 
 
   const docsResult = await core
     .from("documents")
-    .select("id, doc_type, party_id")
+    .select("id, doc_type, party_id, source_ref, discount_amount, shipping_amount")
     .eq("business_id", businessId)
     .in("doc_type", SALE_DOC_TYPES)
     .not("status", "in", NOT_ISSUED_STATUSES)
     .gte("doc_date", periodStart)
     .lte("doc_date", periodEnd);
   if (docsResult.error) throw docsResult.error;
-  const docs = docsResult.data as { id: string; doc_type: SaleDocType; party_id: string }[];
+  const docs = docsResult.data as {
+    id: string;
+    doc_type: SaleDocType;
+    party_id: string;
+    source_ref: { invoice_id?: string } | null;
+    discount_amount: string | number;
+    shipping_amount: string | number;
+  }[];
   if (docs.length === 0) return [];
+  // Service's credit note for a voided invoice has no lines of its own: it reverses all of the
+  // invoice's, which may have been issued in an earlier period.
+  const voidedInvoiceId = (doc: (typeof docs)[number]) => (doc.doc_type === "credit_note" ? doc.source_ref?.invoice_id : undefined);
 
   const partyIds = [...new Set(docs.map((d) => d.party_id))];
   const [addressesRes, linesRes] = await Promise.all([
@@ -91,7 +110,7 @@ export async function resolveUsSaleLines(businessId: string, stateCode: string, 
       .select("document_id, item_id, quantity, unit_price, taxable")
       .in(
         "document_id",
-        docs.map((d) => d.id),
+        [...new Set(docs.flatMap((d) => [d.id, voidedInvoiceId(d) ?? d.id]))],
       ),
   ]);
   if (addressesRes.error) throw addressesRes.error;
@@ -137,9 +156,33 @@ export async function resolveUsSaleLines(businessId: string, stateCode: string, 
   const resolved: ResolvedUsSaleLine[] = [];
   for (const doc of docsInState) {
     const sign = signForDocType(doc.doc_type);
-    const lines = linesByDocumentId.get(doc.id) ?? [];
-    for (const line of lines) {
-      const taxableAmount = sign * Number(line.quantity) * Number(line.unit_price);
+    const lines = linesByDocumentId.get(doc.id) ?? linesByDocumentId.get(voidedInvoiceId(doc) ?? "") ?? [];
+    const shipping = Number(doc.shipping_amount);
+    const deliveryExempt = DELIVERY_EXEMPT_STATES.has(stateCode);
+    const values = apportionTaxableValues(
+      lines.map((line) => Number(line.quantity) * Number(line.unit_price)),
+      Number(doc.discount_amount),
+      deliveryExempt ? 0 : shipping,
+    );
+    if (deliveryExempt && shipping > 0) {
+      resolved.push({
+        documentId: doc.id,
+        docType: doc.doc_type,
+        partyId: doc.party_id,
+        itemId: null,
+        category: null,
+        taxableAmount: sign * shipping,
+        resolved: true,
+        treatment: "exempt",
+        ratePercent: 0,
+        taxAmount: 0,
+        exemptionReason: "delivery",
+        exemptionCertificateId: null,
+        ruleRefs: [],
+      });
+    }
+    for (const [index, line] of lines.entries()) {
+      const taxableAmount = sign * values[index]!;
       const itemId = line.item_id as string;
 
       if (line.taxable === false) {
@@ -202,7 +245,7 @@ export async function resolveUsSaleLines(businessId: string, stateCode: string, 
       }
 
       const ratePercent = determination.ratePercent ?? 0;
-      const taxAmount = determination.treatment === "exempt" ? 0 : taxableAmount * (ratePercent / 100);
+      const taxAmount = determination.treatment === "exempt" ? 0 : roundCurrency(taxableAmount * (ratePercent / 100));
       resolved.push({
         documentId: doc.id,
         docType: doc.doc_type,
@@ -238,6 +281,7 @@ export async function getUsSalesTaxReturn(businessId: string, stateCode: string,
   return aggregateUsSalesTaxReturn(businessId, stateCode, periodStart, periodEnd, lines, [
     "Local (county/city/special-district) sales tax add-on rates -- this schema has no local-rate concept at all (the same gap COMPLY-P1-02.1 already flagged).",
     "Origin-based sourcing for the handful of US states that tax intrastate sales by the seller's own location rather than the buyer's -- this function always sources by the buyer's own resolved state (destination-based).",
+    "Delivery charges the buyer could have avoided, which Florida and Illinois exempt, and California deliveries in the seller's own vehicle, which can be taxable -- an invoice doesn't record either.",
     "A vendor/dealer discount some states allow for timely filing/remittance.",
     "Use tax owed on the filer's own untaxed purchases (this return models OUTWARD sales tax collected, not use tax self-assessment).",
     "Prior-period amendments/corrections -- no document-amendment/revision history exists to detect a line that actually belongs to an earlier period's own return.",

@@ -48,7 +48,7 @@ export const getPurchaseRegister = cache(
     const supabase = await coreClient();
     const { data: rows, error: billsError } = await supabase
       .from("documents")
-      .select("id, doc_type, number, doc_date, party_id, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount")
+      .select("id, doc_type, number, doc_date, party_id, source_ref, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount")
       .eq("business_id", businessId)
       .in("doc_type", ["supplier_bill", "supplier_credit"])
       .not("status", "in", NOT_ISSUED_STATUSES)
@@ -122,7 +122,7 @@ export const getPurchaseRegister = cache(
       supEntry.tax += bill.cgst_amount + bill.sgst_amount + bill.igst_amount;
       bySupplier.set(supKey, supEntry);
 
-      // A bill entered by hand has no lines, so its value has no HSN code to go under.
+      // A bill entered by hand has no lines, so its value goes under the one code given for it.
       const billLines = linesByBill.get(bill.id) ?? [];
       const hsnParts = billLines.length
         ? billLines.map((line) => ({
@@ -130,7 +130,7 @@ export const getPurchaseRegister = cache(
             taxableValue: bill.sign * Number(line.quantity) * Number(line.unit_price),
             tax: bill.sign * (Number(line.cgst_amount) + Number(line.sgst_amount) + Number(line.igst_amount)),
           }))
-        : [{ hsn: "Unassigned", taxableValue: bill.subtotal, tax: bill.cgst_amount + bill.sgst_amount + bill.igst_amount }];
+        : [{ hsn: (bill.source_ref?.hsn_code as string | undefined) || "Unassigned", taxableValue: bill.subtotal, tax: bill.cgst_amount + bill.sgst_amount + bill.igst_amount }];
       for (const part of hsnParts) {
         const hsnEntry = byHsn.get(part.hsn) ?? { hsn: part.hsn, taxableValue: 0, tax: 0 };
         hsnEntry.taxableValue += part.taxableValue;

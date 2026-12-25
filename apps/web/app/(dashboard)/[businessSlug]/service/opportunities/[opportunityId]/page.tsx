@@ -4,7 +4,7 @@ import { getBusiness } from "@cofounderai/module-fsm/lib/tenancy/queries";
 import { getOpportunity, getOpportunityContext } from "@cofounderai/module-fsm/lib/opportunities/queries";
 import { listTagsFor } from "@cofounderai/module-fsm/lib/tags/queries";
 import { listCustomFieldsWithValues } from "@cofounderai/module-fsm/lib/custom-fields/queries";
-import { getEstimateForOpportunity, listChargeableItemOptions, listEstimateLines } from "@cofounderai/module-fsm/lib/estimates/queries";
+import { getEstimateForOpportunity, getEstimateGstNote, listChargeableItemOptions, listEstimateLines } from "@cofounderai/module-fsm/lib/estimates/queries";
 import { listActiveJobChargeTypeOptions } from "@cofounderai/module-fsm/lib/job-charge-types/queries";
 import { hasPermission } from "@cofounderai/core/rbac/require-permission";
 import { OpportunityDetail } from "@cofounderai/module-fsm/components/opportunities/opportunity-detail";
@@ -49,6 +49,7 @@ export default async function OpportunityDetailPage({
     ]);
 
   const lines = estimate ? await listEstimateLines(businessId, estimate.id) : [];
+  const gstNote = estimate ? await getEstimateGstNote(businessId, estimate, lines) : null;
 
   const canSendEstimate =
     canEditEstimates && estimate !== null && lines.length > 0 && estimate.status !== "approved" && estimate.status !== "declined";
@@ -85,6 +86,7 @@ export default async function OpportunityDetailPage({
           items={items}
           jobChargeTypes={jobChargeTypes}
           canEdit={canEditEstimates}
+          gstNote={gstNote}
           addLineAction={addEstimateChargeLineAction.bind(null, businessId, opportunityId)}
           updateLineAction={updateEstimateChargeLineAction.bind(null, businessId, estimate?.id ?? "", opportunityId)}
           deleteLineAction={deleteEstimateChargeLineAction.bind(null, businessId, estimate?.id ?? "", opportunityId)}

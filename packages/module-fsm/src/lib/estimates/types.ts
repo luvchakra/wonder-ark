@@ -72,4 +72,6 @@ export interface PublicEstimateView {
   partyName: string;
   estimate: Estimate;
   lines: EstimateLine[];
+  /** The charges are taxable but the total has no GST in it (ARK-30). */
+  gstNotIncluded: boolean;
 }

@@ -3,7 +3,7 @@
 Inventory manages your product catalog, warehouses, purchasing, sales orders and stock
 levels — one shared inventory per business, however many Discovery offerings sit on top of it.
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 > **Not everything here is on yet.** WonderArk starts lean and switches features on step by
 > step. Until it does for your business, you won't see **Transfers** or the
@@ -44,7 +44,8 @@ or charged as IGST.
 - **Purchase Orders** — a PO goes Draft → **Approve** → **Mark as sent** → received →
   **Close order**. **View** on a row opens the order, which holds its next step and, for a
   draft, **Edit**. Once approved (or sent), click **Receive** on each line as goods arrive;
-  partial receipts are fine. Each line's **GST %** is filled in from the product and can be
+  partial receipts are fine, and two people receiving the same line at once can't take in more
+  than was ordered. Each line's **GST %** is filled in from the product and can be
   changed; the tax amounts are calculated for you. **Receiving a line is the moment stock
   increases.**
 - **Sales Orders** — **Confirm order** → **Start processing** → **Mark as packed** →

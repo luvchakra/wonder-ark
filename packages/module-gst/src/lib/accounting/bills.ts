@@ -30,6 +30,8 @@ export interface BillInput {
   /** Which account the value lands on — inventory for stock, an expense account
    * otherwise. Resolved to a real account id at the database boundary. */
   valueAccountId: string;
+  /** HSN (goods) or SAC (services) code, for the purchase register's HSN summary. */
+  hsnCode?: string | null;
   notes?: string | null;
   /** Expenses only: settled at the moment they are recorded. */
   paidImmediately?: boolean;
@@ -102,6 +104,10 @@ export function billProblems(input: Partial<BillInput>): string[] {
   const rate = Number(input.gstRatePercent ?? 0);
   if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
     problems.push("The GST rate has to be between 0 and 100.");
+  }
+
+  if (input.hsnCode?.trim() && !/^(\d{2}|\d{4}|\d{6}|\d{8})$/.test(input.hsnCode.trim())) {
+    problems.push("An HSN/SAC code is 2, 4, 6 or 8 digits.");
   }
 
   return problems;

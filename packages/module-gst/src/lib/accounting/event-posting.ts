@@ -67,10 +67,11 @@ export async function postIssuedDocument(
 }
 
 /**
- * What an Inventory document's goods cost. Service's invoices post none: the parts on them
- * don't leave Inventory's stock through the invoice.
+ * What a document's goods cost. Inventory and Service both record it on the invoice, and on
+ * the credit note that reverses it. A Service invoice that records none had no stocked parts,
+ * or was issued before Service kept the cost, and posts none.
  *
- * An invoice raised before costs were recorded on it falls back to its products' current cost
+ * An Inventory invoice raised before costs were recorded on it falls back to its products' current cost
  * prices, and the entry says so.
  */
 async function costOfSale(
@@ -78,10 +79,9 @@ async function costOfSale(
   businessId: string,
   document: PostableDocument,
 ): Promise<{ amount: number; recordedOnDocument: boolean } | null> {
-  if (document.source_module !== "inventory") return null;
   const recorded = costOfGoodsOf(document);
   if (recorded !== null) return { amount: recorded, recordedOnDocument: true };
-  if (document.doc_type !== "invoice") return null;
+  if (document.source_module !== "inventory" || document.doc_type !== "invoice") return null;
 
   const { data, error } = await core
     .from("document_lines")

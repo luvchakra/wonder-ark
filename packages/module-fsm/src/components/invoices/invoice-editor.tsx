@@ -640,7 +640,7 @@ export function InvoiceEditor({
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="pay-amount">Amount</Label>
-                <Input id="pay-amount" name="amount" type="number" step="0.01" defaultValue={balanceAmount} required />
+                <Input id="pay-amount" name="amount" type="number" step="0.01" min="0.01" max={balanceAmount} defaultValue={balanceAmount} required />
               </div>
             </div>
             <div className="flex flex-col gap-1.5">

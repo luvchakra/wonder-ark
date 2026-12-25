@@ -870,7 +870,7 @@ Source: [`docs/plan/11-COMPLIANCE-GLOBAL-TAX-BACKLOG.md`](./plan/11-COMPLIANCE-G
 | `COMPLY-P1-02.4` | Sales Tax Registration Obligations | ✅ Done | `packages/module-gst/src/lib/singapore-gst/registration.ts` +5 |
 | `COMPLY-P1-02.5` | Product/Service Taxability | ✅ Done | `packages/module-gst/src/lib/exemption-certificates/types.ts` +16 |
 | `COMPLY-P1-02.6` | Exemption Certificates | ✅ Done | `packages/module-gst/src/lib/exemption-certificates/mutations.ts` +9 |
-| `COMPLY-P1-02.7` | Sales Tax Returns/Remittance | ✅ Done | `packages/module-gst/src/lib/compliance/us-states.ts` +10 |
+| `COMPLY-P1-02.7` | Sales Tax Returns/Remittance | ✅ Done | `packages/module-gst/src/lib/compliance/us-states.ts` +11 |
 | `COMPLY-P1-02.8` | 1099 Information Returns | ✅ Done | `packages/module-gst/src/lib/canada-gst-hst/registration.ts` +8 |
 
 ### COMPLY-P1-03 — Canada

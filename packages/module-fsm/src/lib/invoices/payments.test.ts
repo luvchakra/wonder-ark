@@ -25,11 +25,15 @@ function setup(balance: { paid_amount: number; balance_amount: number }) {
   createClient.mockResolvedValue(supabase);
   getInvoice.mockResolvedValue({ id: "inv-1", party_id: "cust-1" });
   recordPayment.mockResolvedValue({ id: "pay-1" });
-  getDocumentBalance.mockResolvedValue(balance);
+  // Owed in full when the payment is checked, then what is left once it is applied.
+  getDocumentBalance.mockResolvedValueOnce({ paid_amount: 0, balance_amount: 1180 }).mockResolvedValue(balance);
   return () => supabase.queries("documents").filter((q) => usedOp(q, "update"));
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  getDocumentBalance.mockReset();
+});
 
 // D-7: "Paid" is a consequence of money recorded, so Finance and the invoice can't disagree.
 describe("a Service invoice becomes paid only through a payment", () => {
@@ -57,6 +61,16 @@ describe("a Service invoice becomes paid only through a payment", () => {
     setup({ paid_amount: 0, balance_amount: 1180 });
     getInvoice.mockResolvedValue({ id: "inv-1", party_id: "cust-1", status });
     await expect(mutations.recordManualPayment(BUSINESS, "inv-1", "upi", 1180)).rejects.toThrow();
+    expect(recordPayment).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [500, 500.01, "Only ₹500.00 is still owed"],
+    [0, 10, "Nothing is owed"],
+  ])("refuses more than the ₹%s still owed", async (owed, amount, message) => {
+    setup({ paid_amount: 0, balance_amount: 0 });
+    getDocumentBalance.mockReset().mockResolvedValue({ paid_amount: 1180 - owed, balance_amount: owed });
+    await expect(mutations.recordManualPayment(BUSINESS, "inv-1", "upi", amount)).rejects.toThrow(message);
     expect(recordPayment).not.toHaveBeenCalled();
   });
 
