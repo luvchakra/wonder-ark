@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import { Badge } from "@cofounderai/core/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@cofounderai/core/ui/collapsible";
 import { Fold } from "@cofounderai/core/ui/fold";
 import { Input } from "@cofounderai/core/ui/input";
 import { Label } from "@cofounderai/core/ui/label";
@@ -311,74 +313,100 @@ export function ScheduleForm({ campaign, steps, mailboxLimit, action }: { campai
 /**
  * The text of each step, grouped by step, each labelled with where it came from
  * (AI-generated, edited, or written by the person). The text is shown as text; editing
- * it is folded, one form per message.
+ * it is folded, one form per message. Each step opens and closes, the first one open, so a
+ * later step is a press away, not a long scroll. "Write again" (DISC-CAMP-P0-03.4) writes
+ * that one message afresh; on an edited one it first says that the edit is replaced.
  */
 export function TemplateList({
   steps,
   templates,
   editable,
   saveAction,
+  rewriteAction,
 }: {
   steps: CampaignStep[];
   templates: CampaignTemplate[];
   editable: boolean;
   saveAction: (templateId: string) => FormAction;
+  rewriteAction?: (templateId: string) => FormAction;
 }) {
   const fields = MERGE_FIELDS.map((field) => `{{${field}}}`).join(", ");
   return (
     <div className="flex flex-col gap-4">
-      {steps.map((step) => {
+      {steps.map((step, at) => {
         const own = templates
           .filter((template) => template.step_id === step.id)
           .sort((a, b) => (a.segment === GENERAL_SEGMENT ? -1 : b.segment === GENERAL_SEGMENT ? 1 : a.segment.localeCompare(b.segment)));
         return (
-          <section key={step.id} className="flex flex-col gap-2">
+          <Collapsible key={step.id} defaultOpen={at === 0} className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">
-              Step {step.position}: {stepLabel(step)}
+              <CollapsibleTrigger className="group inline-flex items-center gap-1.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                Step {step.position}: {stepLabel(step)}
+                <span className="font-normal text-muted-foreground">
+                  · {own.length} {own.length === 1 ? "message" : "messages"}
+                </span>
+                <ChevronDown className="size-3.5 opacity-60 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
+              </CollapsibleTrigger>
               {isTaskChannel(step.channel) ? <span className="font-normal text-muted-foreground"> · a draft for you; nothing is sent for this step</span> : null}
             </h3>
-            {own.length === 0 ? <p className="text-sm text-muted-foreground">No text yet.</p> : null}
-            {own.map((template) => (
-              <article key={template.id} className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium">{template.segment === GENERAL_SEGMENT ? "Everyone else" : `Line of work: ${template.segment}`}</p>
-                  <Badge variant="outline" className="font-normal">
-                    {TEMPLATE_ORIGIN_LABEL[template.origin]}
-                  </Badge>
-                </div>
-                {isTaskChannel(step.channel) ? null : (
-                  <p className="text-sm">
-                    <span className="text-muted-foreground">Subject: </span>
-                    {template.subject}
-                  </p>
-                )}
-                <p className="whitespace-pre-wrap text-sm">{template.body}</p>
-                {editable ? (
-                  <Fold label="Edit" variant="ghost">
-                    <AiActionForm
-                      action={saveAction(template.id)}
-                      buttonLabel="Save message"
-                      pendingText="Saving..."
-                      formClassName="flex flex-col gap-2 pt-2"
-                      buttonProps={{ variant: "outline", className: "self-start" }}
-                    >
-                      {isTaskChannel(step.channel) ? null : (
-                        <>
-                          <Label htmlFor={`subject-${template.id}`}>Subject</Label>
-                          <Input id={`subject-${template.id}`} name="subject" defaultValue={template.subject ?? ""} maxLength={200} />
-                        </>
-                      )}
-                      <Label htmlFor={`body-${template.id}`}>{isTaskChannel(step.channel) ? "Draft" : "Message"}</Label>
-                      <Textarea id={`body-${template.id}`} name="body" defaultValue={template.body} rows={9} maxLength={5000} />
-                      <p className="text-xs text-muted-foreground">
-                        Merge fields: {fields}. A prospect with no value for a field you use is skipped for that step, with the reason shown.
-                      </p>
-                    </AiActionForm>
-                  </Fold>
-                ) : null}
-              </article>
-            ))}
-          </section>
+            <CollapsibleContent className="flex flex-col gap-2">
+              {own.length === 0 ? <p className="text-sm text-muted-foreground">No text yet.</p> : null}
+              {own.map((template) => (
+                <article key={template.id} className="flex flex-col gap-2 rounded-lg border bg-card p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium">{template.segment === GENERAL_SEGMENT ? "Everyone else" : `Line of work: ${template.segment}`}</p>
+                    <Badge variant="outline" className="font-normal">
+                      {TEMPLATE_ORIGIN_LABEL[template.origin]}
+                    </Badge>
+                  </div>
+                  {isTaskChannel(step.channel) ? null : (
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Subject: </span>
+                      {template.subject}
+                    </p>
+                  )}
+                  <p className="whitespace-pre-wrap text-sm">{template.body}</p>
+                  {editable ? (
+                    <div className="flex flex-wrap items-start gap-2">
+                      <Fold label="Edit" variant="ghost" className="data-[state=open]:w-full">
+                        <AiActionForm
+                          // A text written again replaces what the open form holds, so an old one is never saved over it.
+                          key={template.ai_run_id}
+                          action={saveAction(template.id)}
+                          buttonLabel="Save message"
+                          pendingText="Saving..."
+                          formClassName="flex flex-col gap-2 pt-2"
+                          buttonProps={{ variant: "outline", className: "self-start" }}
+                        >
+                          {isTaskChannel(step.channel) ? null : (
+                            <>
+                              <Label htmlFor={`subject-${template.id}`}>Subject</Label>
+                              <Input id={`subject-${template.id}`} name="subject" defaultValue={template.subject ?? ""} maxLength={200} />
+                            </>
+                          )}
+                          <Label htmlFor={`body-${template.id}`}>{isTaskChannel(step.channel) ? "Draft" : "Message"}</Label>
+                          <Textarea id={`body-${template.id}`} name="body" defaultValue={template.body} rows={9} maxLength={5000} />
+                          <p className="text-xs text-muted-foreground">
+                            Merge fields: {fields}. A prospect with no value for a field you use is skipped for that step, with the reason shown.
+                          </p>
+                        </AiActionForm>
+                      </Fold>
+                      {rewriteAction && template.origin === "ai_generated" ? (
+                        <AiActionForm action={rewriteAction(template.id)} buttonLabel="Write again" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
+                      ) : rewriteAction && template.origin === "user_modified" ? (
+                        <Fold label="Write again">
+                          <div className="flex flex-col items-start gap-2">
+                            <p className="text-sm text-muted-foreground">This replaces your edited message with a new AI-generated one.</p>
+                            <AiActionForm action={rewriteAction(template.id)} buttonLabel="Replace my edit" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
+                          </div>
+                        </Fold>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+            </CollapsibleContent>
+          </Collapsible>
         );
       })}
     </div>

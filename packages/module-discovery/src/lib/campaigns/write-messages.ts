@@ -13,7 +13,7 @@ import { getBusiness, getProduct, getWorkspace } from "../tenancy/queries";
 import { assertWithinUsageLimit } from "../usage/limits";
 import { authoriseCampaigns, getCampaignDetail, previewAudience } from "./campaigns";
 import { fieldsUsed, templateProblem } from "./render";
-import { GENERAL_SEGMENT, isTaskChannel, type CampaignStep, type StepChannel } from "./types";
+import { GENERAL_SEGMENT, isTaskChannel, type CampaignStep, type CampaignTemplate, type StepChannel } from "./types";
 
 /**
  * DISC-CAMP-P0-03.1 / 06.1: "Write messages". For a draft campaign, writes the text of
@@ -33,7 +33,8 @@ import { GENERAL_SEGMENT, isTaskChannel, type CampaignStep, type StepChannel } f
  *  - an answer is stored only if it has exactly the steps asked for, uses only the
  *    listed merge fields, stays inside the length limits and contains no link, address
  *    or phone number. Anything else is refused whole for that line of work and reported;
- *  - text a person has written or edited is never overwritten.
+ *  - text a person has written or edited is never overwritten, except an edited message
+ *    the person asks to have written again (`rewriteCampaignMessage`).
  */
 
 const OPERATION = "write_campaign_messages";
@@ -94,33 +95,136 @@ export type WriteMessagesOutcome =
     }
   | { status: "refused"; message: string };
 
+type WrittenMessage = { step: number; subject: string; body: string };
+type Prompt = Parameters<typeof writeCampaignMessagesPrompt>[0];
+
+const NOT_EDITABLE = (status: string) => (status === "active" ? "Pause the campaign to write or change its messages." : "A finished campaign can't be changed.");
+
+/** What every message of a campaign is written from, or null when the offering has no profile yet. */
+async function writingFrom(workspaceId: string): Promise<Pick<Prompt, "offeringName" | "businessName" | "productProfile" | "idealCustomer"> | null> {
+  const workspace = await getWorkspace(workspaceId);
+  const product = workspace ? await getProduct(workspace.product_id) : null;
+  const business = product ? await getBusiness(product.business_id) : null;
+  if (!product?.product_profile || !business) return null;
+  const icp = await getIcpProfile(workspaceId);
+  return {
+    offeringName: product.name,
+    businessName: business.name,
+    productProfile: product.product_profile,
+    idealCustomer: icp?.status === "approved" ? { painPoints: icp.pain_points ?? [], buyingSignals: icp.buying_signals ?? [] } : null,
+  };
+}
+const NO_PROFILE = "Generate the offering's profile on Overview first: the messages are written from it.";
+
+const promptStep = (step: CampaignStep): Prompt["steps"][number] => ({
+  position: step.position,
+  purpose: step.purpose,
+  delayDays: step.delay_days,
+  ...(isTaskChannel(step.channel) ? { channel: step.channel } : {}),
+});
+
+/** One request to the model, within the usage limit and recorded whatever comes of it. */
+async function askModel(
+  workspaceId: string,
+  prompt: string,
+  { accountId, provider, modelId, model }: Awaited<ReturnType<typeof resolveAiModel>>,
+  inputHash: string,
+): Promise<{ ok: true; messages: WrittenMessage[]; aiRunId: string | null } | { ok: false; reason: string }> {
+  await assertWithinUsageLimit(workspaceId);
+  const startedAt = Date.now();
+  const run = { workspaceId, operation: OPERATION, model: modelId, promptVersion: WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION, inputHash, accountId, provider };
+  try {
+    const response = await generateObject({ model, schema: MessagesSchema, prompt });
+    const aiRunId = await recordAiRun({
+      ...run,
+      inputTokens: response.usage.inputTokens,
+      outputTokens: response.usage.outputTokens,
+      status: "succeeded",
+      durationMs: Date.now() - startedAt,
+    });
+    return { ok: true, messages: response.object.messages, aiRunId };
+  } catch (error) {
+    const aiError = toAiProviderError(error, provider);
+    await recordAiRun({ ...run, status: "failed", durationMs: Date.now() - startedAt, errorCode: aiError.code });
+    return { ok: false, reason: aiError.message };
+  }
+}
+
+export type RewriteOutcome = { status: "written" } | { status: "refused"; message: string };
+
 /**
- * `again` (DISC-CAMP-P0-03.4) writes every line of work afresh, whatever was answered
- * before. Only AI text nobody has edited is replaced, and only once its new text has
- * passed every check; until then, and if anything fails, the old text stays.
+ * DISC-CAMP-P0-03.4: "Write again" on one drafted message. Only that message changes, and
+ * only once its new text has passed every check; if anything fails, the old text stays.
+ * The model sees the old text and the rest of the sequence, as quoted material, so the new
+ * one differs and still follows on. An edited message can be written again too: the page
+ * says that replaces the edit.
  */
-export async function writeCampaignMessages(campaignId: string, options: { again?: boolean } = {}): Promise<WriteMessagesOutcome> {
+export async function rewriteCampaignMessage(templateId: string): Promise<RewriteOutcome> {
+  const supabase = await createClient();
+  const { data: found, error } = await supabase.from("outreach_templates").select("*").eq("id", templateId).maybeSingle();
+  if (error) throw error;
+  if (!found) throw new Error("Message not found.");
+  const template = found as CampaignTemplate & { updated_at: string };
+  await authoriseCampaigns(template.workspace_id);
+  const detail = await getCampaignDetail(template.campaign_id);
+  const step = detail?.steps.find((entry) => entry.id === template.step_id);
+  if (!detail || !step) throw new Error("Message not found.");
+  if (detail.campaign.status !== "draft" && detail.campaign.status !== "paused") return { status: "refused", message: NOT_EDITABLE(detail.campaign.status) };
+  if (template.origin === "user_provided") return { status: "refused", message: "You wrote this message yourself, so it isn't written again." };
+  const from = await writingFrom(template.workspace_id);
+  if (!from) return { status: "refused", message: NO_PROFILE };
+
+  const generalOnly = template.segment === GENERAL_SEGMENT;
+  const others = detail.templates
+    .filter((entry) => entry.segment === template.segment && entry.id !== template.id)
+    .map((entry) => ({ position: detail.steps.find((other) => other.id === entry.step_id)?.position ?? 0, subject: entry.subject, body: entry.body }))
+    .sort((a, b) => a.position - b.position);
+  const prompt = writeCampaignMessagesPrompt({
+    ...from,
+    lineOfWork: generalOnly ? null : template.segment,
+    steps: [promptStep(step)],
+    again: { current: { subject: template.subject, body: template.body }, others },
+  });
+  const ai = await resolveAiModel(template.workspace_id, OPERATION);
+  const answer = await askModel(template.workspace_id, prompt, ai, hashInput({ prompt, version: WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION, model: ai.modelId }));
+  if (!answer.ok) return { status: "refused", message: answer.reason };
+  const problem = checkAnswer(answer.messages, [step], generalOnly);
+  if (problem) return { status: "refused", message: `The text that came back couldn't be used (${problem}). Your message is unchanged; try again.` };
+
+  const message = answer.messages.find((entry) => entry.step === step.position)!;
+  // Only the text that was read is replaced: an edit saved while the model wrote is kept.
+  const { data: saved, error: saveError } = await supabase
+    .from("outreach_templates")
+    .update({ ...textOf(step, message), origin: "ai_generated", ai_run_id: answer.aiRunId })
+    .eq("id", template.id)
+    .eq("updated_at", template.updated_at)
+    .select("id");
+  if (saveError) throw saveError;
+  return (saved ?? []).length === 1 ? { status: "written" } : { status: "refused", message: "This message was changed while the new one was being written, so it was left as it is." };
+}
+
+/** A written message as it is stored. A step for a person has no subject line. */
+const textOf = (step: CampaignStep, message: WrittenMessage) => ({
+  subject: isTaskChannel(step.channel) ? null : message.subject.replace(/\s+/g, " ").trim(),
+  body: message.body.trim(),
+});
+
+export async function writeCampaignMessages(campaignId: string): Promise<WriteMessagesOutcome> {
   const detail = await getCampaignDetail(campaignId);
   if (!detail) throw new Error("Campaign not found.");
   const { campaign, steps, templates } = detail;
   await authoriseCampaigns(campaign.workspace_id);
   // DISC-CAMP-P0-05.4: also while paused, for a follow-up that was added then.
   if (campaign.status !== "draft" && campaign.status !== "paused") {
-    return { status: "refused", message: campaign.status === "active" ? "Pause the campaign to write or change its messages." : "A finished campaign can't be changed." };
+    return { status: "refused", message: NOT_EDITABLE(campaign.status) };
   }
 
   // DISC-CAMP-P0-06.1: every step has text, a step for a person included.
   const sequence = [...steps].sort((a, b) => a.position - b.position);
   if (sequence.length === 0) return { status: "refused", message: "This campaign has no step to write." };
 
-  const workspace = await getWorkspace(campaign.workspace_id);
-  const product = workspace ? await getProduct(workspace.product_id) : null;
-  const business = product ? await getBusiness(product.business_id) : null;
-  if (!product?.product_profile || !business) {
-    return { status: "refused", message: "Generate the offering's profile on Overview first: the messages are written from it." };
-  }
-  const icp = await getIcpProfile(campaign.workspace_id);
-  const idealCustomer = icp?.status === "approved" ? { painPoints: icp.pain_points ?? [], buyingSignals: icp.buying_signals ?? [] } : null;
+  const from = await writingFrom(campaign.workspace_id);
+  if (!from) return { status: "refused", message: NO_PROFILE };
 
   // A draft is written for the lines of work it would enrol. A paused campaign already
   // has its people: a step added to it is written for the lines of work it has text for.
@@ -137,34 +241,20 @@ export async function writeCampaignMessages(campaignId: string, options: { again
   let modelCalls = 0;
 
   const writeSegment = async (segment: string): Promise<void> => {
-    const missing = sequence.filter(
-      (step) => !templates.some((template) => template.step_id === step.id && template.segment === segment && !(options.again && template.origin === "ai_generated")),
-    );
+    const missing = sequence.filter((step) => !templates.some((template) => template.step_id === step.id && template.segment === segment));
     if (missing.length === 0) {
       kept.push(segment);
       return;
     }
 
-    const prompt = writeCampaignMessagesPrompt({
-      offeringName: product.name,
-      businessName: business.name,
-      productProfile: product.product_profile,
-      idealCustomer,
-      lineOfWork: segment === GENERAL_SEGMENT ? null : segment,
-      steps: sequence.map((step) => ({
-        position: step.position,
-        purpose: step.purpose,
-        delayDays: step.delay_days,
-        ...(isTaskChannel(step.channel) ? { channel: step.channel } : {}),
-      })),
-    });
-    const { accountId, provider, modelId, model } = await resolveAiModel(campaign.workspace_id, OPERATION);
-    const inputHash = hashInput({ prompt, version: WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION, model: modelId });
+    const prompt = writeCampaignMessagesPrompt({ ...from, lineOfWork: segment === GENERAL_SEGMENT ? null : segment, steps: sequence.map(promptStep) });
+    const ai = await resolveAiModel(campaign.workspace_id, OPERATION);
+    const inputHash = hashInput({ prompt, version: WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION, model: ai.modelId });
 
     // Asked before? Then the answer is already stored, in the templates that run produced.
-    let messages: { step: number; subject: string; body: string }[] | null = null;
+    let messages: WrittenMessage[] | null = null;
     let aiRunId: string | null = null;
-    const { data: prior, error: priorError } = options.again ? { data: null, error: null } : await supabase
+    const { data: prior, error: priorError } = await supabase
       .from("ai_runs")
       .select("id")
       .eq("workspace_id", campaign.workspace_id)
@@ -201,43 +291,14 @@ export async function writeCampaignMessages(campaignId: string, options: { again
     }
 
     if (!messages) {
-      await assertWithinUsageLimit(campaign.workspace_id);
-      const startedAt = Date.now();
       modelCalls += 1;
-      try {
-        const response = await generateObject({ model, schema: MessagesSchema, prompt });
-        messages = response.object.messages;
-        aiRunId = await recordAiRun({
-          workspaceId: campaign.workspace_id,
-          operation: OPERATION,
-          model: modelId,
-          promptVersion: WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION,
-          inputHash,
-          inputTokens: response.usage.inputTokens,
-          outputTokens: response.usage.outputTokens,
-          status: "succeeded",
-          accountId,
-          provider,
-          durationMs: Date.now() - startedAt,
-        });
-      } catch (error) {
-        const aiError = toAiProviderError(error, provider);
-        await recordAiRun({
-          workspaceId: campaign.workspace_id,
-          operation: OPERATION,
-          model: modelId,
-          promptVersion: WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION,
-          inputHash,
-          status: "failed",
-          accountId,
-          provider,
-          durationMs: Date.now() - startedAt,
-          errorCode: aiError.code,
-        });
-        // The provider is down or refused: say so, and keep what was already written.
-        failed.push({ segment, reason: aiError.message });
+      const answer = await askModel(campaign.workspace_id, prompt, ai, inputHash);
+      // The provider is down or refused: say so, and keep what was already written.
+      if (!answer.ok) {
+        failed.push({ segment, reason: answer.reason });
         return;
       }
+      ({ messages, aiRunId } = answer);
     }
 
     const problem = checkAnswer(messages, sequence, segment === GENERAL_SEGMENT);
@@ -253,26 +314,11 @@ export async function writeCampaignMessages(campaignId: string, options: { again
         step_id: step.id,
         workspace_id: campaign.workspace_id,
         segment,
-        // A step for a person has no subject line.
-        subject: isTaskChannel(step.channel) ? null : message.subject.replace(/\s+/g, " ").trim(),
-        body: message.body.trim(),
+        ...textOf(step, message),
         origin: "ai_generated",
         ai_run_id: aiRunId,
       };
     });
-    if (options.again) {
-      // The origin is checked again by the update, so an edit saved meanwhile is kept.
-      for (const { subject, body, ai_run_id, step_id } of rows) {
-        const { error: updateError } = await supabase
-          .from("outreach_templates")
-          .update({ subject, body, ai_run_id })
-          .eq("campaign_id", campaign.id)
-          .eq("step_id", step_id)
-          .eq("segment", segment)
-          .eq("origin", "ai_generated");
-        if (updateError) throw updateError;
-      }
-    }
     // A text a person saved meanwhile wins: the unique key refuses the row and it is left.
     const { error: insertError } = await supabase.from("outreach_templates").upsert(rows, { onConflict: "step_id,segment", ignoreDuplicates: true });
     if (insertError) throw insertError;

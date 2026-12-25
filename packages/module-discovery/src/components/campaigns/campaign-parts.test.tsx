@@ -128,24 +128,37 @@ describe("steps and messages", () => {
     );
     const draft = { id: "t3", campaign_id: "c1", step_id: "s3", workspace_id: "w1", segment: "general", subject: null, body: "Ask how they book jobs.", origin: "ai_generated" as const, ai_run_id: null };
     const html = renderToStaticMarkup(<TemplateList steps={[call]} templates={[draft]} editable saveAction={() => noop} />);
-    expect(text(html)).toContain("Step 3: Call · a draft for you; nothing is sent for this step Everyone else AI-generated Ask how they book jobs.");
+    expect(text(html)).toContain("Step 3: Call · 1 message · a draft for you; nothing is sent for this step Everyone else AI-generated Ask how they book jobs.");
     expect(text(html)).not.toContain("Subject");
     expect(html).not.toContain('name="subject"');
-    expect(controls(html)).toBe(1);
+    // The step's heading opens and closes it; the other is Edit.
+    expect(controls(html)).toBe(2);
   });
 
   it("labels every text with where it came from, general first, and renders it as text", () => {
     const html = renderToStaticMarkup(<TemplateList steps={steps} templates={templates} editable={false} saveAction={() => noop} />);
     expect(text(html)).toBe(
-      "Step 1: Introduction email Everyone else AI-generated, edited by you Subject: Hi General text Line of work: plumber AI-generated Subject: For {{company}} Hello &lt;b&gt;there&lt;/b&gt; Step 2: Follow-up email No text yet.",
+      "Step 1: Introduction email · 2 messages Everyone else AI-generated, edited by you Subject: Hi General text Line of work: plumber AI-generated Subject: For {{company}} Hello &lt;b&gt;there&lt;/b&gt; Step 2: Follow-up email · 0 messages",
     );
     expect(html).not.toContain("<b>there</b>");
-    expect(controls(html)).toBe(0);
+    expect(html).not.toContain("Write again");
+    // One heading a step, the first one open.
+    expect(controls(html)).toBe(2);
+    expect(html.match(/aria-expanded="true"/g)).toHaveLength(1);
   });
 
   it("offers one Edit per message while it can still be changed", () => {
     const html = renderToStaticMarkup(<TemplateList steps={steps} templates={templates} editable saveAction={() => noop} />);
-    expect(controls(html)).toBe(2);
+    expect(html.match(/>Edit</g)).toHaveLength(2);
+    expect(controls(html)).toBe(4);
+  });
+
+  it("DISC-CAMP-P0-03.4: gives each AI message its own Write again, folded on an edited one and absent on the user's own", () => {
+    const own = { ...templates[0]!, id: "t9", segment: "roofer", origin: "user_provided" as const };
+    const html = renderToStaticMarkup(<TemplateList steps={steps} templates={[...templates, own]} editable saveAction={() => noop} rewriteAction={() => noop} />);
+    expect(html.match(/>Write again</g)).toHaveLength(2);
+    // Only the unedited one writes at once; the edited one opens to say the edit is replaced.
+    expect(html.match(/type="submit"/g)).toHaveLength(1);
   });
 });
 
