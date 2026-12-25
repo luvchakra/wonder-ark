@@ -74,7 +74,7 @@ async function main() {
       const party = alice(`insert into core.parties (business_id, name) values ('${aliceBusiness}', 'Acme Inc') returning id;`);
       const doc = alice(`
         insert into core.documents (business_id, doc_type, source_module, party_id)
-        values ('${aliceBusiness}', 'sales_order', 'fsm', '${party}') returning id;
+        values ('${aliceBusiness}', 'sales_order', 'inventory', '${party}') returning id;
       `);
       alice(`update core.documents set status = 'confirmed' where id = '${doc}'`);
       assertEqual(

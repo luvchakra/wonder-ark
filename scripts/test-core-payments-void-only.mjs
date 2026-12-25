@@ -16,7 +16,7 @@ const STUB_FILE = join(ROOT, "supabase", "tests", "local-stub.sql");
 
 const ALICE = "11111111-1111-1111-1111-111111111111"; // owner
 const BOB = "22222222-2222-2222-2222-222222222222"; // owner of another business
-const CAROL = "33333333-3333-3333-3333-333333333333"; // sales manager in Alice's business
+const CAROL = "33333333-3333-3333-3333-333333333333"; // billing clerk in Alice's business: records payments, can't void them
 const DAVE = "44444444-4444-4444-4444-444444444444"; // accountant in Alice's business
 
 async function main() {
@@ -46,9 +46,19 @@ async function main() {
         select account_id, 'Bob Co' from core.account_members where user_id = '${BOB}' returning id;`);
       psql(`
         insert into core.business_members (business_id, user_id, role) values
-          ('${business}', '${ALICE}', 'owner'), ('${business}', '${CAROL}', 'sales_manager'),
+          ('${business}', '${ALICE}', 'owner'),
           ('${business}', '${DAVE}', 'accountant'), ('${bobBusiness}', '${BOB}', 'owner')
         on conflict do nothing;
+      `);
+      // No built-in role records payments without also voiding them, so Carol gets a custom one.
+      psql(`
+        with clerk as (
+          insert into core.roles (business_id, key, name, role_type) values ('${business}', 'billing_clerk', 'Billing clerk', 'custom') returning id
+        ), granted as (
+          insert into core.role_permission_grants (role_id, permission_key)
+          select id, k from clerk, unnest(array['business.view', 'inventory.view', 'invoices.create', 'invoices.edit']) k
+        )
+        insert into core.business_members (business_id, user_id, role, role_id) select '${business}', '${CAROL}', 'custom', id from clerk;
       `);
       const customer = alice(`insert into core.parties (business_id, name) values ('${business}', 'Customer') returning id;`);
       const invoice = (total) => {
