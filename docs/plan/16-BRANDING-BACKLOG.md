@@ -572,6 +572,10 @@ Use the same canonical logo asset.
 
 Do not recreate the logo using HTML/CSS.
 
+Superseded by EMAIL-BRAND-02 (owner, 2026-12-25): no email may make a mail app ask to "show
+images", so the header is the name and tagline as text, in the logo's colours, and no email
+loads anything from the web. `no-remote-content.test.ts` checks it.
+
 Footer should use restrained navy/slate styling.
 
 Do not automatically overwrite business/customer branding in business-generated documents.

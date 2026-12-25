@@ -1,6 +1,4 @@
-import { BRAND_EMAIL_HEADER_SIZE, BRAND_ICON } from "../brand/generated/assets";
 import { BRAND_HEX, BRAND_TAGLINE } from "../brand/identity";
-import { SITE_URL } from "../site";
 
 function escapeHtml(text: string): string {
   return text
@@ -68,6 +66,17 @@ const linkBelowHtml = (url: string, color: string) => `
                 <p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:${color};word-break:break-all;">Or open this link:<br><a href="${escapeHtml(url)}" style="color:${color};">${escapeHtml(url)}</a></p>`;
 
 /**
+ * EMAIL-BRAND-02 (owner, 2026-12-25: no email may make a mail app ask to "show images"):
+ * the platform's name set in the logo's two colours, as text. The logo picture had to be
+ * fetched from the web, which mail apps block until the reader agrees, and Supabase's
+ * emails can't carry an attached one.
+ */
+function wordmarkHtml(name: string): string {
+  const [, first = "", last = name] = name.match(/^(.+?)([A-Z][a-z]+)$/) ?? [];
+  return `<p style="margin:0;font-size:24px;line-height:1.2;font-weight:700;color:${BRAND_HEX.navy};">${escapeHtml(first)}<span style="color:${BRAND_HEX.blueAction};">${escapeHtml(last)}</span></p><p style="margin:4px 0 0;font-size:12px;line-height:1.4;color:${BRAND_HEX.slate};">${escapeHtml(BRAND_TAGLINE)}</p>`;
+}
+
+/**
  * A minimal, inline-styled HTML email -- inline styles because most email clients strip
  * <style> blocks, so this is the only reliable way to get consistent formatting. The
  * brand header is the sender's own product/business name (there's no logo-upload feature
@@ -75,6 +84,9 @@ const linkBelowHtml = (url: string, color: string) => `
  * file, never a fabricated social link, and without an `action` the CTA is a mailto: reply to the configured
  * from-address -- the only "call to action" that's genuinely real without inventing a
  * scheduling/booking integration this app doesn't have.
+ *
+ * Every email the app sends is built here, and it loads nothing from the web and hides no
+ * text (EMAIL-BRAND-02, checked by no-remote-content.test.ts).
  */
 export function renderEmailHtml(input: {
   brandName: string;
@@ -83,9 +95,8 @@ export function renderEmailHtml(input: {
   replyToEmail: string;
   /**
    * BRAND-11: the platform's own transactional mail (invitations, access changes,
-   * billing) carries the WonderArk header image -- the horizontal lockup with its
-   * tagline, cut from the brand board, never recreated in HTML (§18). Off by default:
-   * a business's mail to its own customers keeps the business's name, not ours (§19).
+   * billing) carries the WonderArk name and tagline. Off by default: a business's mail to
+   * its own customers keeps the business's name, not ours (§19).
    */
   platform?: boolean;
   /** PRIV-1: outreach email carries a visible one-click unsubscribe link in the footer,
@@ -100,7 +111,7 @@ export function renderEmailHtml(input: {
 }): string {
   const { brandName, body, websiteUrl, replyToEmail, platform = false, unsubscribeUrl = null, heading, action = null } = input;
   const header = platform
-    ? `<img src="${escapeHtml(`${SITE_URL}${BRAND_ICON.emailHeader}`)}" width="${Math.round(BRAND_EMAIL_HEADER_SIZE.width / 2)}" height="${Math.round(BRAND_EMAIL_HEADER_SIZE.height / 2)}" alt="${escapeHtml(`${brandName} — ${BRAND_TAGLINE}`)}" style="display:block;border:0;outline:none;text-decoration:none;" />`
+    ? wordmarkHtml(brandName)
     : `<span style="font-size:18px;font-weight:700;color:#18181b;">${escapeHtml(brandName)}</span>`;
   // Platform mail with nothing to press has no button: "Reply to this email" is for a
   // business writing to someone it wants an answer from.

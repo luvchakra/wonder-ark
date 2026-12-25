@@ -175,7 +175,7 @@ generated manifest (`@cofounderai/core/brand/generated/assets`).
 | `mono` / `gray` | "Logo variations" panel | Print, disabled or low-emphasis surfaces |
 | `favicon-16/32/64.png` | "Favicon" panel's 16, 32 and 64 tiles (48 from its 256 tile) | The browser tab |
 | `apple-icon.png`, `icon-192/512.png` | "Logomark" panel's light app icon | Home screen and install (app/manifest.ts) |
-| `email-header.png` | "Horizontal logo" panel, on its white | Platform transactional email |
+| `email-header.png` | "Horizontal logo" panel, on its white | Platform emails sent before 2026-12-25, which still load it; new ones use text (EMAIL-BRAND-02) |
 | `app/opengraph-image.png` | "Logo on dark" panel | Every link preview |
 
 Decisions worth not re-litigating:

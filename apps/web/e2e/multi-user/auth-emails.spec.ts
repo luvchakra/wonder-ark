@@ -48,7 +48,9 @@ test("the sign-up and password-reset emails are branded and work on another devi
 
   const reader = await (await browser.newContext()).newPage();
   const confirm = await emailed(request, "Confirm your email for WonderArk");
-  expect(confirm).toContain("/brand/email-header.png");
+  // EMAIL-BRAND-02: nothing for a mail app to ask "show images?" about.
+  expect(confirm).toContain("Business in One Place");
+  expect(confirm).not.toMatch(/<img/i);
   const phone = await (await browser.newContext()).newPage();
   await phone.goto(await buttonLink(reader, confirm, "Confirm email"));
   await expect(phone).not.toHaveURL(/\/login|error=/);

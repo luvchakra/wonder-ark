@@ -1256,7 +1256,7 @@ Source: [`docs/plan/16-BRANDING-BACKLOG.md`](./plan/16-BRANDING-BACKLOG.md)
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
 | `BRAND-01` | Audit existing branding | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +6 |
-| `BRAND-02` | Brand tokens | ✅ Done | `packages/core/src/brand/identity.ts` |
+| `BRAND-02` | Brand tokens | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +4 |
 | `BRAND-03` | Canonical assets | ✅ Done | `scripts/build-brand-assets.mjs` +1 |
 | `BRAND-04` | Logo component | ✅ Done | `packages/core/src/components/shell/wonderark-logo.test.tsx` +1 |
 | `BRAND-05` | Application shell | ✅ Done | `apps/web/app/(dashboard)/loading.tsx` +1 |
