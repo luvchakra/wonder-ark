@@ -119,7 +119,7 @@ describe("renderEmailHtml", () => {
     const html = renderEmailHtml({ ...BASE, brandName: "WonderArk", platform: true });
     expect(html).toMatch(/<img src="https?:\/\/[^"]+\/brand\/email-header\.png"/);
     expect(html).toContain('alt="WonderArk — Business in One Place"');
-    expect(html).toContain("background-color:#0067D9");
+    expect(renderEmailHtml({ ...BASE, platform: true, action: { label: "Open", url: "https://ark.example" } })).toContain("background-color:#0067D9");
   });
 
   it("business mail keeps the business's own name and no WonderArk header (§19)", () => {
@@ -163,5 +163,27 @@ describe("unsubscribe link (PRIV-1)", () => {
 
   it("appends the link to the plain-text version", () => {
     expect(renderEmailText("Hi **there**", url)).toBe(`Hi there\n\n--\nUnsubscribe: ${url}`);
+  });
+});
+
+describe("EMAIL-BRAND-01: a heading and one action", () => {
+  const action = { label: "View <invoice>", url: 'https://ark.example/p/i/abc?x=1&y="2' };
+
+  it("shows the action as the button, with its address below, instead of the reply button", () => {
+    const html = renderEmailHtml({ ...BASE, heading: "Your <invoice>", action });
+    expect(html).toContain("Your &lt;invoice&gt;</h1>");
+    expect(html).toContain(">View &lt;invoice&gt;</a>");
+    expect(html.match(/href="https:\/\/ark\.example\/p\/i\/abc\?x=1&amp;y=&quot;2"/g)).toHaveLength(2);
+    expect(html).not.toContain("Reply to this email");
+  });
+
+  it("gives platform mail with nothing to press no button", () => {
+    expect(renderEmailHtml({ ...BASE, platform: true })).not.toContain("Reply to this email");
+  });
+
+  it("writes the action's link into the plain-text copy", () => {
+    expect(renderEmailText("Your **invoice** is ready.", null, { label: "View invoice", url: "https://ark.example/i" })).toBe(
+      "Your invoice is ready.\n\nView invoice: https://ark.example/i",
+    );
   });
 });

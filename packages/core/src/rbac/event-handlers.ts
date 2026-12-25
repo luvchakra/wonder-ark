@@ -69,13 +69,13 @@ export async function sendMemberEmail(event: DomainEvent): Promise<"sent" | "ski
     }
   }
   if (!to) return "skipped";
-  const full = `${body}\n\n${SITE_URL}/dashboard`;
+  const action = { label: `Open ${BRAND_NAME}`, url: `${SITE_URL}/dashboard` };
   // Thrown only when it surely didn't go, so the event's retry can't send it twice.
   const result = await sendPlatformEmail({
     to,
     subject,
-    html: renderEmailHtml({ brandName: BRAND_NAME, body: full, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
-    text: renderEmailText(full),
+    html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+    text: renderEmailText(body, null, action),
   });
   if (result.status === "failed") throw new Error(`Member email failed: ${result.reason}`);
   return "sent";

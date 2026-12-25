@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  </head>
+  <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:8px;overflow:hidden;">
+            <tr>
+              <td style="padding:24px 32px;border-bottom:1px solid #e4e4e7;">
+                <img src="{{ .SiteURL }}/brand/email-header.png" width="260" height="53" alt="WonderArk — Business in One Place" style="display:block;border:0;outline:none;text-decoration:none;" />
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 32px;">
+                <h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;font-weight:700;color:#0B1F3B;">Confirm your email</h1><p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#27272a;">Thanks for signing up for WonderArk. Confirm this email address to finish creating your account.</p><p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#27272a;">The link works once, for one hour. If you didn&#39;t sign up, you can ignore this email.</p>
+
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+                  <tr>
+                    <td style="border-radius:6px;background-color:#0067D9;">
+                      <a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:10px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">Confirm email</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#64748B;word-break:break-all;">Or open this link:<br><a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email" style="color:#64748B;">{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}&amp;type=email</a></p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 32px;border-top:1px solid #e4e4e7;">
+                <p style="margin:0;font-size:12px;color:#64748B;">WonderArk · <a href="{{ .SiteURL }}" style="color:#64748B;text-decoration:none;">{{ .SiteURL }}</a></p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

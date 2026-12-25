@@ -55,14 +55,17 @@ export async function emailSalesInvoice(businessId: string, invoiceId: string): 
   if (!sender) throw new Error(EMAIL_NOT_SET_UP);
 
   const url = `${SITE_URL}/p/invoice/${createInvoiceLinkToken(businessId, invoiceId)}`;
-  const body = `Invoice **${view.number ?? ""}** from ${view.seller.name} is ready.\n\nView, print or save it here (the link works for ${INVOICE_LINK_DAYS} days):\n${url}`;
+  const body = `Invoice **${view.number ?? ""}** from ${view.seller.name} is ready to view, print or save. The link works for ${INVOICE_LINK_DAYS} days.`;
+  const action = { label: "View invoice", url };
   const result = await sendPlatformEmail({
     to,
     subject: `Invoice ${view.number ?? ""} from ${view.seller.name}`,
-    text: renderEmailText(body),
+    text: renderEmailText(body, null, action),
     html: renderEmailHtml({
       brandName: view.seller.name,
+      heading: "Your invoice",
       body,
+      action,
       websiteUrl: view.seller.website,
       replyToEmail: view.seller.email ?? sender.fromEmail,
     }),

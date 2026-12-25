@@ -60,6 +60,16 @@ Settings**), it uses a built-in sender that is limited to 2 emails an hour and t
 says refuses addresses outside the project's team. Enter the same mailbox there. The test
 email above does not cover it; check it with a real sign-up and password reset.
 
+**Their wording and look (EMAIL-BRAND-01)** are set on the Supabase project from the files in
+`supabase/templates/`, which `packages/core/src/email/auth-templates.ts` generates (edit that
+file, then run its test with `-u`). A deployment does not apply them: after a change, send each
+file and its subject with `PATCH /v1/projects/<ref>/config/auth` on the Supabase Management API
+(`mailer_subjects_<name>`, `mailer_templates_<name>_content`), or paste them under
+**Authentication → Emails → Templates**. The links use a token hash, so they work on a
+different device from the one that asked for them. That needs every address people sign up from
+in **Redirect URLs**, as in §2. Because of it, the dashboard's own "Send password recovery"
+button sends a link that doesn't open; use **Forgot password?** on the sign-in page.
+
 None of this is needed by an ordinary business user signing up on an
 existing WonderArk deployment — it's only relevant to whoever operates the
 deployment itself.

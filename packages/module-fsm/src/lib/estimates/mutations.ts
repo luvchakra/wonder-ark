@@ -335,13 +335,17 @@ export async function sendEstimate(businessId: string, opportunityId: string, es
   if (tokenError) throw tokenError;
 
   const publicUrl = `${SITE_URL}/p/e/${rawToken}`;
+  const body = `Your estimate from ${brandName} is ready to review and approve.`;
+  const action = { label: "View estimate", url: publicUrl };
   const result = await sendPlatformEmail({
     to: toEmail,
     subject: `Estimate from ${brandName}`,
-    text: renderEmailText(`Your estimate is ready to review.\n\n${publicUrl}`),
+    text: renderEmailText(body, null, action),
     html: renderEmailHtml({
       brandName,
-      body: `Your estimate is ready to review. **View and approve it at the link below:**\n\n${publicUrl}`,
+      heading: "Your estimate",
+      body,
+      action,
       websiteUrl: business?.website ?? null,
       replyToEmail: fromAddress,
     }),

@@ -283,17 +283,18 @@ async function sendInvitationEmail(businessId: string, email: string, roleId: st
   const body = [
     `You've been invited to join **${business?.name ?? "a business"}** on ${BRAND_NAME} as **${role?.name ?? "a member"}**.`,
     message ? `Message from your team: ${message}` : null,
-    `Accept the invitation: ${link}`,
     `This link works once and expires in ${INVITATION_DAYS} days. If you weren't expecting it, you can ignore this email.`,
   ]
     .filter(Boolean)
     .join("\n\n");
+  const subject = `You're invited to ${business?.name ?? BRAND_NAME}`;
+  const action = { label: "Accept the invitation", url: link };
   try {
     const result = await sendPlatformEmail({
       to: email,
-      subject: `You're invited to ${business?.name ?? BRAND_NAME}`,
-      html: renderEmailHtml({ brandName: BRAND_NAME, body, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
-      text: renderEmailText(body),
+      subject,
+      html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+      text: renderEmailText(body, null, action),
     });
     return result.status === "sent";
   } catch {

@@ -171,11 +171,13 @@ export async function sendInvoice(businessId: string, jobId: string, invoiceId: 
   if (tokenError) throw tokenError;
 
   const publicUrl = `${SITE_URL}/p/i/${rawToken}`;
+  const body = `Your invoice from ${brandName} is ready.`;
+  const action = { label: "View invoice", url: publicUrl };
   const result = await sendPlatformEmail({
     to: toEmail,
     subject: `Invoice from ${brandName}`,
-    text: renderEmailText(`Your invoice is ready.\n\n${publicUrl}`),
-    html: renderEmailHtml({ brandName, body: `Your invoice is ready. **View it at the link below:**\n\n${publicUrl}`, websiteUrl: business?.website ?? null, replyToEmail: fromAddress }),
+    text: renderEmailText(body, null, action),
+    html: renderEmailHtml({ brandName, heading: "Your invoice", body, action, websiteUrl: business?.website ?? null, replyToEmail: fromAddress }),
   });
   if (result.status !== "sent") throw new Error(`Could not send the invoice email: ${result.reason}`);
 
