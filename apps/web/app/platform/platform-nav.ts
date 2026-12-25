@@ -58,7 +58,11 @@ export const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
   {
     // PLATFORM-P1-10.10: every customer organization and its environments.
     label: "Customers",
-    links: [{ href: "/platform/organizations", label: "Organizations" }],
+    links: [
+      { href: "/platform/organizations", label: "Organizations" },
+      // PLATFORM-P1-19.1: what users sent with the Feedback button, and its switch.
+      { href: "/platform/feedback", label: "Feedback" },
+    ],
   },
   {
     label: "Plans",

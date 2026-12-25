@@ -45,6 +45,7 @@ export function AppTopbar({
   activeBusinessId,
   businessHref,
   alerts,
+  feedbackSlot,
   chatSlot,
 }: {
   businesses?: ShellBusiness[];
@@ -54,6 +55,8 @@ export function AppTopbar({
    * them: gathering every licensed module's dashboard summary is the slowest thing the
    * shell does, and nothing else in the bar depends on it. */
   alerts?: ShellAlert[] | Promise<ShellAlert[]>;
+  /** The host app's Feedback button (PLATFORM-P1-19.1), or nothing when it is switched off. */
+  feedbackSlot?: ReactNode;
   chatSlot?: ReactNode;
 }) {
   return (
@@ -70,6 +73,7 @@ export function AppTopbar({
           />
         ) : null}
       </div>
+      {feedbackSlot}
       <Suspense fallback={<AlertBell alerts={[]} activeBusinessId={activeBusinessId} />}>
         <StreamedAlertBell alerts={alerts} activeBusinessId={activeBusinessId} />
       </Suspense>

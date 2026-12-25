@@ -331,6 +331,7 @@ export function AppSidebar({
   onCreateBusiness,
   user,
   hiddenFeatures = [],
+  feedbackSlot,
 }: {
   modules: ShellNavModule[];
   businesses: ShellBusiness[];
@@ -346,6 +347,8 @@ export function AppSidebar({
   onCreateBusiness?: () => void;
   user: ShellUser;
   hiddenFeatures?: readonly string[];
+  /** The labelled Feedback row of the phone menu (PLATFORM-P1-19.1); the top bar carries it from `lg`. */
+  feedbackSlot?: ReactNode;
 }) {
   const { open, setOpen } = useSidebar();
   const router = useRouter();
@@ -624,6 +627,8 @@ export function AppSidebar({
         <Suspense fallback={null}>
           <CreditsMeter credits={creditsUsedPercent} onNavigate={closeDrawer} />
         </Suspense>
+
+        {feedbackSlot ? <div className="px-3 pb-2 lg:hidden">{feedbackSlot}</div> : null}
 
         <SidebarAccountMenu user={user} onNavigate={closeDrawer} />
       </nav>

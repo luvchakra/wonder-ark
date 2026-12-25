@@ -368,7 +368,7 @@ LinkedIn and have no password, **Email me a link** lets you set one.
 you a copy of the personal data WonderArk holds about you as a person, as a
 JSON file: your sign-in details (including which sign-in methods you use),
 profile, account and business memberships, any employee records that name
-you, the Terms and Privacy versions you accepted, and the actions recorded under your name (up
+you, the Terms and Privacy versions you accepted, the feedback you sent, and the actions recorded under your name (up
 to the 5,000 most recent).
 Records you created *for a business* — its customers, invoices, prospects and
 so on — belong to that business and are exported from within each module
@@ -379,6 +379,11 @@ the Privacy Policy ("your rights") say the same.
 The avatar menu also has **Get Help** (these guides — signed-in only) and **Log Out**.
 **Log Out** signs you out of this browser only; your other devices stay signed
 in. Changing or resetting your password signs out all your other devices.
+
+**Feedback.** Press **Feedback** in the bar at the top of any page in the app (on a phone it is
+the speech-bubble icon with a plus, and **Feedback** at the bottom of the menu), write what works, what doesn't or what's missing, and press **Send feedback**. It goes to the
+WonderArk team with your name, email, the business and the page you were on. You can send up to
+ten an hour. If the button isn't there, feedback is turned off at the moment.
 
 **Avatar menu → Appearance** switches between **Light**, **Dark** and
 **System** (follows your device). The choice is saved on the device you set
@@ -435,7 +440,7 @@ a separate staff-only control plane at `/platform` — global branding, plans
 and prices, feature entitlements, usage limits, which modules exist at all
 and feature flags, AI providers, routing, feature policies and usage, the
 email provider, templates and notification policies, integrations,
-compliance packs, platform policies, announcements, organizations, business overrides,
+compliance packs, platform policies, announcements, user feedback, organizations, business overrides,
 legal documents, system health, audit search, and subscription, payment and billing-event
 records. It is protected by
 multi-factor sign-in, and every change there is recorded in the platform
@@ -445,6 +450,11 @@ A superadmin can also switch off a single AI feature for everyone (for
 example, AI outreach drafts) from **AI Feature Policies**, without turning
 off the module or any other AI feature — each switch needs a reason and is
 audited.
+
+**Feedback** lists what users sent with the **Feedback** button, newest first, with who sent it,
+their business and the page. **Turn off feedback** removes the button for everyone the next time
+a page loads and refuses new messages at once; what was already sent stays. **Turn on feedback**
+brings it back. Both need a reason and appear in Audit Search.
 
 **Email Provider** only keeps a record of the provider and addresses; nothing entered there
 connects or sends email. **Connect mailbox** on that page opens **Keys**, where WonderArk's own

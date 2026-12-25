@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { createClient } from "@cofounderai/core/db/server";
 import { getPendingLegalAcceptances } from "@cofounderai/core/privacy/legal-acceptance";
 import { getHostBusiness, getRequestHost } from "@/lib/org-host";
+import { isFeedbackEnabled } from "@cofounderai/core/feedback/submit";
 import { getAnnouncementsByBusiness } from "@cofounderai/core/announcements/active";
 import { isBusinessAdminEmail, isPlatformAdminEmail } from "@cofounderai/core/rbac/platform-admin";
 import { mainUrl } from "@cofounderai/core/lib/org-address";
@@ -204,7 +205,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   // the raw registry straight through with no license check (docs/testing/
   // EXECUTION-2026-09-08.md finding 5). One batched query for every business on the
   // account; DashboardChrome filters by whichever business is currently active.
-  const [licensedByBusiness, accessByBusiness, announcementsByBusiness, environmentByBusiness, hiddenFeaturesByBusiness] = await Promise.all([
+  const [licensedByBusiness, accessByBusiness, announcementsByBusiness, environmentByBusiness, hiddenFeaturesByBusiness, feedbackEnabled] = await Promise.all([
     listLicensedModuleKeysByBusiness(businesses.map((b) => b.id)),
     // RBAC-30/31: the user's role in each business. Navigation shows a module only when it
     // is licensed AND the role may open it; the route guard and RLS enforce the same.
@@ -216,6 +217,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     loadEnvironments(supabase),
     // PLATFORM-P1-16.1: features not turned on for a business yet.
     getHiddenFeaturesByBusiness(businesses.map((b) => b.id)),
+    // PLATFORM-P1-19.1: whether the Feedback button shows.
+    isFeedbackEnabled(),
   ]);
   const licensedModuleKeysByBusiness = Object.fromEntries(
     Object.entries(licensedByBusiness).map(([businessId, keys]) => [businessId, modulesVisibleTo(accessByBusiness.get(businessId), keys)]),
@@ -260,6 +263,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       createBusinessFromWebsiteAction={createBusinessFromWebsiteAction}
       orgAddress={orgAddress}
       announcementsByBusiness={announcementsByBusiness}
+      feedbackEnabled={feedbackEnabled}
     >
       {children}
     </DashboardChrome>
