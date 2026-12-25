@@ -405,6 +405,40 @@ async function main() {
       assertEqual(psqlAsAlice(`select status from core.documents where id = '${po1}'`), "received", "receiving the remainder (20 of 20) completes the PO");
       assertEqual(psqlAsAlice(`select quantity from inventory.stock_levels where item_id = '${poItem}' and warehouse_id = '${whSource}'`), "20.00", "each receipt posted an inbound movement");
 
+      // ARK-31: two people receiving the same line at the same moment. Each round uses its own
+      // line, so the two calls overlap in at least one of them if nothing makes them take turns.
+      for (let round = 0; round < 5; round++) {
+        const raceItem = newStockedItem(`PO Race Widget ${round}`, 0.01);
+        const racePo = psqlAsAlice(`
+          insert into core.documents (business_id, doc_type, source_module, source_ref, party_id, status)
+          values ('${business}', 'purchase_order', 'inventory', jsonb_build_object('warehouse_id', '${whSource}'), '${party}', 'draft') returning id;
+        `);
+        psqlAsAlice(`update core.documents set status = 'sent' where id = '${racePo}'`);
+        const raceLine = psqlAsAlice(`insert into core.document_lines (business_id, document_id, item_id, quantity) values ('${business}', '${racePo}', '${raceItem}', 10) returning id;`);
+        const poRace = await Promise.allSettled([1, 2, 3, 4].map(() => psqlAsAsync(ALICE, `select inventory.receive_purchase_order_item('${raceLine}', 10)`)));
+        assertEqual(succeeded(poRace), "1", `one full receipt of a purchase order line wins (round ${round + 1})`);
+        assertEqual(psqlAsAlice(`select received_quantity from core.document_lines where id = '${raceLine}'`), "10.00", "no more than was ordered is received");
+
+        const raceXfer = psqlAsAlice(`
+          insert into inventory.stock_transfers (business_id, transfer_number, source_warehouse_id, destination_warehouse_id)
+          values ('${business}', 'XFER-RACE-${round}', '${whSource}', '${whDest}') returning id;
+        `);
+        const raceXferLine = psqlAsAlice(`insert into inventory.stock_transfer_items (business_id, stock_transfer_id, item_id, quantity) values ('${business}', '${raceXfer}', '${raceItem}', 10) returning id;`);
+        psqlAsAlice(`update inventory.stock_transfers set status = 'requested' where id = '${raceXfer}';`);
+        psqlAsAlice(`update inventory.stock_transfers set status = 'approved' where id = '${raceXfer}';`);
+        psqlAsAlice(`select inventory.ship_stock_transfer('${raceXfer}')`);
+        const xferRace = await Promise.allSettled([
+          ...[1, 2, 3].map(() => psqlAsAsync(ALICE, `select inventory.receive_stock_transfer_item('${raceXferLine}', 10, 0)`)),
+          psqlAsAsync(ALICE, `select inventory.cancel_stock_transfer('${raceXfer}')`),
+        ]);
+        assertEqual(succeeded(xferRace), "1", `one receipt or the cancellation of a transfer wins (round ${round + 1})`);
+        assertEqual(
+          psqlAsAlice(`select sum(quantity) || '/' || sum(in_transit) from inventory.stock_levels where item_id = '${raceItem}'`),
+          "10.01/0.00",
+          "the units are in one warehouse or the other, never both",
+        );
+      }
+
       // ---------------------------------------------------------------------
       // 6. Sales-invoice generation
       // ---------------------------------------------------------------------

@@ -49,7 +49,7 @@ describe("aggregateUsSalesTaxReturn", () => {
       [],
     );
     expect(result.exemptSales).toBe(90);
-    expect(result.exemptSalesByReason).toEqual({ certificate: 50, productTaxability: 30, lineNotTaxable: 10 });
+    expect(result.exemptSalesByReason).toEqual({ certificate: 50, productTaxability: 30, lineNotTaxable: 10, delivery: 0 });
     expect(result.taxableSales).toBe(0);
     expect(result.grossSales).toBe(90);
   });
@@ -91,6 +91,6 @@ describe("aggregateUsSalesTaxReturn", () => {
   it("an empty line list produces all-zero totals", () => {
     const result = aggregateUsSalesTaxReturn("biz-1", "CA", "2026-01-01", "2026-01-31", [], []);
     expect(result).toMatchObject({ grossSales: 0, exemptSales: 0, taxableSales: 0, unresolvedSales: 0, taxCollected: 0 });
-    expect(result.exemptSalesByReason).toEqual({ certificate: 0, productTaxability: 0, lineNotTaxable: 0 });
+    expect(result.exemptSalesByReason).toEqual({ certificate: 0, productTaxability: 0, lineNotTaxable: 0, delivery: 0 });
   });
 });

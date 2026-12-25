@@ -320,6 +320,9 @@ export async function sendEstimate(businessId: string, opportunityId: string, es
     throw new Error(EMAIL_NOT_SET_UP);
   }
 
+  // A state filled in since the last charge was added puts GST on the total the customer sees.
+  await recomputeAndPersistTotals(businessId, estimateId);
+
   const rawToken = generatePortalToken();
   const expiryDays = settings?.estimate_expiry_days ?? 30;
   const expiresAt = new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000).toISOString();

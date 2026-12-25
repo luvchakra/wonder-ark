@@ -157,7 +157,8 @@ export function financeEventFromDocument(
 /**
  * What the goods on a document cost (ARK-32), or null when the document doesn't say. Inventory
  * records it on the invoice when it is generated, and on the credit note of an approved return
- * for what went back on the shelf.
+ * for what went back on the shelf. Service records it when an invoice is issued, and on the
+ * credit note that voids it.
  */
 export function costOfGoodsOf(document: Pick<PostableDocument, "source_ref">): number | null {
   const recorded = document.source_ref?.cost_of_goods;

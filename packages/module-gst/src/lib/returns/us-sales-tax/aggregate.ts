@@ -20,7 +20,7 @@ export function aggregateUsSalesTaxReturn(
   let taxableSales = 0;
   let unresolvedSales = 0;
   let taxCollected = 0;
-  const exemptSalesByReason = { certificate: 0, productTaxability: 0, lineNotTaxable: 0 };
+  const exemptSalesByReason = { certificate: 0, productTaxability: 0, lineNotTaxable: 0, delivery: 0 };
 
   for (const line of lines) {
     grossSales += line.taxableAmount;
@@ -34,6 +34,7 @@ export function aggregateUsSalesTaxReturn(
       exemptSales += line.taxableAmount;
       if (line.exemptionReason === "certificate") exemptSalesByReason.certificate += line.taxableAmount;
       else if (line.exemptionReason === "line_not_taxable") exemptSalesByReason.lineNotTaxable += line.taxableAmount;
+      else if (line.exemptionReason === "delivery") exemptSalesByReason.delivery += line.taxableAmount;
       else exemptSalesByReason.productTaxability += line.taxableAmount;
     } else {
       taxableSales += line.taxableAmount;

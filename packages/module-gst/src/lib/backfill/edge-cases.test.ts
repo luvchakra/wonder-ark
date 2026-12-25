@@ -242,8 +242,19 @@ describe("ARK-32: the cost of a stock sale", () => {
     expect(cogs()[0]!.memo).toContain("today's cost prices");
   });
 
-  it("posts no cost for a Service invoice or an unknown cost", async () => {
+  it("posts the cost a Service invoice recorded, and takes it back when the invoice is voided", async () => {
     Object.assign(db.tables.documents![2]!, { source_module: "fsm", source_ref: { cost_of_goods: 600 } });
+    await postIssuedDocument(BUSINESS, "inv-3");
+    expect(net("product_cogs")).toBe(600);
+    db.tables.documents!.push({ ...invoice(9, "2026-05-20"), id: "cn-9", doc_type: "credit_note", source_module: "fsm", source_ref: { invoice_id: "inv-3", cost_of_goods: 600 } });
+    await postIssuedDocument(BUSINESS, "cn-9");
+    expect(net("product_cogs")).toBe(0);
+    expect(net("inventory_asset")).toBe(0);
+  });
+
+  it("posts no cost for a Service invoice that recorded none, or an unknown cost", async () => {
+    db.tables.document_lines = [{ business_id: BUSINESS, document_id: "inv-3", quantity: 2, items: { kind: "good", cost_price: 100 } }];
+    Object.assign(db.tables.documents![2]!, { source_module: "fsm", source_ref: {} });
     Object.assign(db.tables.documents![3]!, { source_ref: { cost_of_goods: 0 } });
     await postIssuedDocument(BUSINESS, "inv-3");
     await postIssuedDocument(BUSINESS, "inv-4");

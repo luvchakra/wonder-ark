@@ -27,7 +27,7 @@ export function PublicEstimateView({
   approveAction: () => Promise<{ jobId: string }>;
   declineAction: () => Promise<void>;
 }) {
-  const { estimate, lines, partyName, businessName, businessWebsite } = view;
+  const { estimate, lines, partyName, businessName, businessWebsite, gstNotIncluded } = view;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<"approved" | "declined" | null>(
@@ -96,6 +96,7 @@ export function PublicEstimateView({
         {estimate.sgst_amount > 0 ? <p>SGST: {inr.format(estimate.sgst_amount)}</p> : null}
         {estimate.igst_amount > 0 ? <p>IGST: {inr.format(estimate.igst_amount)}</p> : null}
         <p className="text-base font-semibold">Total: {inr.format(estimate.total_amount)}</p>
+        {gstNotIncluded ? <p className="text-muted-foreground">GST isn&apos;t included. It will be added to your invoice.</p> : null}
       </div>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}

@@ -9,15 +9,17 @@ import type { UsProductTaxCategory } from "../../us-product-taxability/types";
  * certificates to classify each sale line, rather than re-deriving either.
  */
 
-export type UsSalesLineExemptionReason = "certificate" | "product_taxability" | "line_not_taxable" | null;
+export type UsSalesLineExemptionReason = "certificate" | "product_taxability" | "line_not_taxable" | "delivery" | null;
 
 export type ResolvedUsSaleLine = {
   documentId: string;
   docType: "invoice" | "credit_note" | "debit_note";
   partyId: string;
-  itemId: string;
+  /** Null for a delivery charge reported on its own. */
+  itemId: string | null;
   category: UsProductTaxCategory | null;
-  /** The line's own taxable base -- SIGNED (negative for a credit note), so every total
+  /** The line's value after its share of the document's discount, plus its share of shipping
+   * where the state taxes delivery -- SIGNED (negative for a credit note), so every total
    * in `UsSalesTaxReturn` is a plain sum, matching `aggregateGstr1`'s own credit-note-
    * subtracts convention. */
   taxableAmount: number;
@@ -45,7 +47,7 @@ export type UsSalesTaxReturn = {
   periodEnd: string;
   grossSales: number;
   exemptSales: number;
-  exemptSalesByReason: { certificate: number; productTaxability: number; lineNotTaxable: number };
+  exemptSalesByReason: { certificate: number; productTaxability: number; lineNotTaxable: number; delivery: number };
   taxableSales: number;
   /** Sales this platform could not classify as either taxable or exempt at all -- a real,
    * itemized "we don't know" bucket, never silently merged into either side. */

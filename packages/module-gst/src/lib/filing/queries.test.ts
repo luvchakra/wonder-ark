@@ -84,4 +84,13 @@ describe("the purchase register", () => {
     expect(register.bySupplier[0]!.taxableValue).toBe(1100);
     expect(register.byHsn).toEqual([{ hsn: "Unassigned", taxableValue: 1100, tax: expect.closeTo(198) }]);
   });
+
+  it("puts a hand-entered bill under the HSN code given for it", async () => {
+    db.tables.documents = [
+      doc("b1", "supplier_bill", "posted", 1000, { source_ref: { kind: "bill", hsn_code: "8471" } }),
+      doc("b2", "supplier_bill", "posted", 200, { source_ref: { kind: "bill" } }),
+    ];
+    const { byHsn } = await getPurchaseRegister(...period);
+    expect(Object.fromEntries(byHsn.map((h) => [h.hsn, h.taxableValue]))).toEqual({ "8471": 1000, Unassigned: 200 });
+  });
 });
