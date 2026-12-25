@@ -187,6 +187,10 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, returnTo?
       // The request's own origin: on an organization's address, social sign-in returns there
       // (needs the wildcard in Supabase's redirect allow-list) and lands on its home.
       redirectTo: `${origin}/auth/callback?next=${signInReturnPath(returnTo) ?? ((await onOrgAddress()) ? "/" : "/dashboard")}`,
+      // ARK-44: without this, Google and Microsoft reuse the last account without asking, so
+      // after logging out there was no way to sign in as someone else. LinkedIn has no
+      // account chooser to ask for.
+      ...(provider === "linkedin_oidc" ? {} : { queryParams: { prompt: "select_account" } }),
       // Microsoft only returns the address when asked for the `email` scope; without it
       // Supabase can't create the user (Supabase's Azure guide).
       ...(provider === "azure" ? { scopes: "email" } : {}),
