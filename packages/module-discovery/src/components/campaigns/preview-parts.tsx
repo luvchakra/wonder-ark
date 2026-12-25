@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
@@ -71,7 +72,7 @@ export function CampaignPreviewView({
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-medium">
-            {isTask ? "A task for you, not sent by WonderArk" : "The emails"}: step {preview.step}
+            {isTask ? `A task for you, not sent by ${brandName()}` : "The emails"}: step {preview.step}
             {shown ? `, ${(isTask ? stepLabel(shown) : STEP_PURPOSE_LABEL[shown.purpose]).toLowerCase()}` : ""}, prospect {preview.index + 1} in each line of work
           </h2>
           <nav aria-label="Preview" className="flex flex-wrap items-center gap-3 text-sm">

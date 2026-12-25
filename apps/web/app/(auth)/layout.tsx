@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { brand, brandName } from "@cofounderai/core/lib/brand";
+import { brandTitle } from "@cofounderai/core/brand/identity";
+import { loadBrand } from "@cofounderai/core/brand/load";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -6,7 +9,7 @@ import { AuthTabs } from "@/components/auth/auth-tabs";
 import { AuthInfoPanel } from "@/components/auth/auth-info-panel";
 import { backgroundStyleFor } from "@/lib/login-branding";
 import { getPublicLoginBranding } from "@cofounderai/core/admin/platform-branding";
-import { CONTACT_EMAIL } from "@/lib/legal";
+import { contactEmail } from "@/lib/legal";
 
 // Prerendered and revalidated every five minutes rather than rendered per request. This
 // used to be `force-dynamic` because the live `platform.branding` read below needs
@@ -40,18 +43,19 @@ export const revalidate = 300;
  * to a *draft* value without duplicating this logic.
  *
  * The published Platform Name also drives this page's own metadata and the logo's
- * accessible name below -- both previously hardcoded to the static `BRAND_NAME` constant
+ * accessible name below -- both previously hardcoded to the static `brandName()` constant
  * even though `branding.platformName` was already being fetched right here, so a
  * superadmin publishing a new Platform Name had no visible (or accessible) effect
  * anywhere on the one page group that already reads live branding.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const branding = await getPublicLoginBranding();
-  return { title: { absolute: `${branding.platformName} — Business in One Place` } };
+  await loadBrand();
+  return { title: { absolute: brandTitle() } };
 }
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {
-  const branding = await getPublicLoginBranding();
+  const [branding] = await Promise.all([getPublicLoginBranding(), loadBrand()]);
+  const { supportUrl } = brand();
   const backgroundStyle = backgroundStyleFor(branding.loginBackgroundStyle, branding.loginBackgroundValue);
 
   return (
@@ -67,7 +71,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
               likeliest person on the site to need help, and the guides are signed-in only,
               so this is the public way to reach a person. */}
           <a
-            href={`mailto:${CONTACT_EMAIL}`}
+            href={supportUrl ?? `mailto:${contactEmail()}`}
             className="text-sm text-landing-muted transition-colors hover:text-landing-fg"
           >
             Contact support
@@ -79,15 +83,8 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
         <div className="flex w-full max-w-4xl items-center justify-center gap-16">
           <AuthInfoPanel />
           <div className="flex w-full max-w-sm flex-col items-center gap-6">
-            <Link href="/" aria-label={branding.platformName}>
-              {branding.logoUrl ? (
-                // Superadmin-configured, arbitrary external URL -- next/image would need a
-                // build-time domain allowlist for a value that changes at runtime.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={branding.logoUrl} alt={branding.platformName} className="h-16 w-auto" />
-              ) : (
-                <WonderArkLogo variant="primary" size="sm" alt={branding.platformName} priority />
-              )}
+            <Link href="/" aria-label={brandName()}>
+              <WonderArkLogo variant="primary" size="sm" priority />
             </Link>
             {children}
           </div>

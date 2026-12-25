@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { listComplianceCountries, listCompliancePacks } from "@cofounderai/core/admin/platform-compliance";
 import { PlatformImpactBanner } from "../../impact-banner";
 import { CountryRegistryTable } from "./country-registry-table";
@@ -28,7 +29,7 @@ export default async function PlatformCompliancePage() {
         <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Country / Compliance Pack Administration</h1>
         <p className="text-sm text-zinc-400">
-          Which countries and country/regime compliance packs WonderArk administratively offers, platform-wide, and
+          Which countries and country/regime compliance packs {brandName()} administratively offers, platform-wide, and
           which of each pack&apos;s named capabilities are turned on.
         </p>
         </div>

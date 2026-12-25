@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { FadeIn } from "./fade-in";
 
 function StepShell({
@@ -48,7 +48,7 @@ export function HowItWorks() {
       <div className="mx-auto max-w-5xl">
         <FadeIn>
           <h2 className="text-center text-3xl font-semibold tracking-tight text-landing-fg sm:text-4xl">
-            How {BRAND_NAME} Works
+            How {brandName()} Works
           </h2>
         </FadeIn>
 

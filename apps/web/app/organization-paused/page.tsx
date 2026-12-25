@@ -1,3 +1,4 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { SITE_URL } from "@cofounderai/core/site";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 // refuses sign-in (owner decision 2026-10-13: not enforced in RLS). Its owner re-enables it from
 // Manage organizations on the main site.
 export default async function OrganizationPausedPage() {
+  await loadBrand();
   const business = await getHostBusiness().catch(() => null);
   const name = business && !("missing" in business) ? business.name : "This organization";
   return (

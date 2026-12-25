@@ -274,6 +274,7 @@ export const FIXED_FILES = {
   icon192: "icon-192.png",
   icon512: "icon-512.png",
   emailHeader: "email-header.png",
+  shareImage: "share-image.png",
 };
 
 export async function buildBrandAssets() {
@@ -337,10 +338,10 @@ export async function buildBrandAssets() {
   const emailSize = await sharp(email).metadata();
   writeFileSync(join(OUT_DIR, FIXED_FILES.emailHeader), email);
 
-  // Link previews: the board's "Logo on dark" panel. Next serves app/opengraph-image.png as
+  // Link previews: the board's "Logo on dark" panel. apps/web/app/layout.tsx names it as
   // both the Open Graph and the Twitter image.
   writeFileSync(
-    join(APP_DIR, "opengraph-image.png"),
+    join(OUT_DIR, FIXED_FILES.shareImage),
     await sharp(BOARD_FILE).extract(TILES.darkPanel).resize({ width: OG_WIDTH, kernel: "lanczos3" }).png(PNG).toBuffer(),
   );
   // Superseded by the explicit icon metadata in apps/web/app/layout.tsx.
@@ -389,7 +390,7 @@ export const BRAND_EMAIL_HEADER_SIZE = { width: ${email.width}, height: ${email.
 async function main() {
   const { logos, served } = await buildBrandAssets();
   for (const [key, entry] of Object.entries(logos)) console.log(`build:brand — ${key}: ${entry.file} ${entry.width}x${entry.height}`);
-  console.log(`build:brand — ${served.length} files in apps/web/public/brand, plus app/opengraph-image.png`);
+  console.log(`build:brand — ${served.length} files in apps/web/public/brand`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

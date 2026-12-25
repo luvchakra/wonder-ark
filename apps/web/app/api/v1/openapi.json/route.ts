@@ -1,3 +1,4 @@
+import { ensureBrand } from "@cofounderai/core/brand/load";
 import { createClient } from "@cofounderai/core/db/server";
 import { resolveApiKey } from "@cofounderai/core/api-v1/auth.server";
 import { ApiError, errorResponse } from "@cofounderai/core/api-v1/response";
@@ -25,5 +26,6 @@ export async function GET(request: Request) {
   } catch (err) {
     return errorResponse(err instanceof ApiError ? err : new ApiError(500, "internal_error", "Unexpected error."));
   }
+  await ensureBrand();
   return serveOpenApiSpec();
 }

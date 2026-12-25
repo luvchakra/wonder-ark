@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Input } from "@cofounderai/core/ui/input";
 import { Label } from "@cofounderai/core/ui/label";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import { AI_PROVIDER_LABELS, type AiProvider } from "@cofounderai/module-discovery/lib/ai-providers/types";
 import type { ConnectProviderActionState } from "@/app/(dashboard)/dashboard/settings/billing/actions";
@@ -78,7 +78,7 @@ export function AiProviderForm({
 
       {selected === INTERNAL ? (
         <p className="text-xs text-muted-foreground">
-          Runs on {BRAND_NAME}&apos;s included credits -- no API key needed.
+          Runs on {brandName()}&apos;s included credits -- no API key needed.
         </p>
       ) : (
         <div className="flex flex-col gap-2">

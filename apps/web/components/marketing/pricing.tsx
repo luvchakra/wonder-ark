@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { LandingButton } from "./landing-button";
 import { FadeIn } from "./fade-in";
 
-const TIERS = [
+const tiers = () => [
   {
     name: "Free",
-    tagline: `Explore ${BRAND_NAME}`,
+    tagline: `Explore ${brandName()}`,
     features: ["One business, one module of your choice", "Core features of that module", "Limited AI usage", "Community support"],
     cta: "Start Free",
     href: "/signup",
@@ -62,7 +62,7 @@ export function Pricing() {
         </FadeIn>
 
         <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {TIERS.map((tier, i) => (
+          {tiers().map((tier, i) => (
             <FadeIn key={tier.name} delayMs={i * 100}>
               <div
                 className={`flex h-full flex-col rounded-2xl border p-8 ${

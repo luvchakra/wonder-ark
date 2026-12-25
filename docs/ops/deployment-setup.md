@@ -70,6 +70,10 @@ different device from the one that asked for them. That needs every address peop
 in **Redirect URLs**, as in §2. Because of it, the dashboard's own "Send password recovery"
 button sends a link that doesn't open; use **Forgot password?** on the sign-in page.
 
+**After renaming the product on Platform admin → Branding (BRAND-14)**, update these three
+emails too: Supabase sends them, so the app can't. Call `setBrand()` with the published branding,
+send what `authEmailTemplate()` returns as above, and set `smtp_sender_name`.
+
 None of this is needed by an ordinary business user signing up on an
 existing WonderArk deployment — it's only relevant to whoever operates the
 deployment itself.

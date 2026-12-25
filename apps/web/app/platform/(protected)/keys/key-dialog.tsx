@@ -1,5 +1,6 @@
 "use client";
 
+import { withBrandName } from "@cofounderai/core/lib/brand";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@cofounderai/core/ui/button";
@@ -75,7 +76,7 @@ export function KeyDialog({ status }: { status: PlatformKeyStatus }) {
             {saved ? "Replace" : "Set"} {status.label}
           </DialogTitle>
           <DialogDescription className="text-zinc-400">
-            {status.usedBy} Stored encrypted{status.plain ? "" : "; it can't be read back here once saved"}.
+            {withBrandName(status.usedBy)} Stored encrypted{status.plain ? "" : "; it can't be read back here once saved"}.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -92,7 +93,7 @@ export function KeyDialog({ status }: { status: PlatformKeyStatus }) {
               className={FIELD_CLASS}
               aria-invalid={Boolean(error)}
             />
-            <p className="text-xs text-zinc-500">From: {status.source}</p>
+            <p className="text-xs text-zinc-500">From: {withBrandName(status.source)}</p>
             {error ? (
               <p role="alert" className="text-xs text-red-400">
                 {error}

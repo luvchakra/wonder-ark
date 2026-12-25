@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { listAiProviders, type AiProviderConfig } from "@cofounderai/core/admin/platform-ai-providers";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@cofounderai/core/ui/table";
@@ -27,7 +28,7 @@ export default async function PlatformAiProvidersPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">AI Providers</h1>
         <p className="text-sm text-zinc-400">
-          WonderArk&apos;s own platform-wide AI provider configuration and key storage -- separate from any
+          {brandName()}&apos;s own platform-wide AI provider configuration and key storage -- separate from any
           business&apos;s own connected key. Every change is recorded with a reason.
         </p>
       </div>

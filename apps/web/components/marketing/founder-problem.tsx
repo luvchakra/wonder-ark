@@ -1,7 +1,7 @@
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { FadeIn } from "./fade-in";
 
-const PROBLEMS = [
+const problems = () => [
   {
     question: "Who's actually a customer?",
     body: "Your CRM calls them a lead, your invoicing tool calls them a customer, and your field service app has yet another record for the same person -- three profiles, no single source of truth.",
@@ -24,7 +24,7 @@ const PROBLEMS = [
   },
   {
     question: "What happens when we add a sixth tool?",
-    body: `Another login, another export/import routine, another place customer data can drift out of sync -- ${BRAND_NAME} is the alternative to adding a sixth tool.`,
+    body: `Another login, another export/import routine, another place customer data can drift out of sync -- ${brandName()} is the alternative to adding a sixth tool.`,
   },
 ];
 
@@ -40,7 +40,7 @@ export function FounderProblem() {
         </FadeIn>
 
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {PROBLEMS.map((problem, i) => (
+          {problems().map((problem, i) => (
             <FadeIn key={problem.question} delayMs={i * 75}>
               <div className="h-full rounded-xl border border-landing-surface-border bg-landing-surface p-6">
                 <p className="font-medium text-landing-fg">{problem.question}</p>

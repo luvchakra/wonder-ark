@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import { useActionState, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
@@ -45,7 +46,7 @@ export function HelpAssistant({
       <div className="flex items-center gap-2">
         <Sparkles className="size-4 text-primary" aria-hidden="true" />
         <h2 id="help-assistant-heading" className={compact ? "text-sm font-semibold" : "text-base font-semibold"}>
-          Ask about WonderArk
+          Ask about {brandName()}
         </h2>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">

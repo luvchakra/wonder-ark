@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { InstallSteps } from "@cofounderai/module-discovery/components/instagram-helper/install-steps";
@@ -17,7 +18,7 @@ export default async function InstagramHelperPage({ params }: { params: Promise<
       <div>
         <h1 className="text-xl font-semibold">Instagram helper</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          A Chrome extension for your computer. On instagram.com it opens each prospect&apos;s chat and fills in the message WonderArk drafted. You
+          A Chrome extension for your computer. On instagram.com it opens each prospect&apos;s chat and fills in the message {brandName()} drafted. You
           read it and press Send yourself; it never sends for you.
         </p>
       </div>

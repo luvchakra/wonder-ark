@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import type { ReactNode } from "react";
 import {
   getBillingProviderStatus,
@@ -76,7 +77,7 @@ export default async function PlatformBillingProvidersPage() {
       {/* PLATFORM-P1-05.3 */}
       <Panel
         title="Subscription tax"
-        description="WonderArk's own tax on subscriptions -- separate from any business's tax compliance."
+        description={`${brandName()}'s own tax on subscriptions -- separate from any business's tax compliance.`}
         action={<TaxSettingsDialog settings={tax} />}
       >
         <p className="text-sm text-zinc-200">

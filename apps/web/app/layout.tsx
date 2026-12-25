@@ -4,14 +4,18 @@ import { Suspense } from "react";
 import { Inter, Geist_Mono } from "next/font/google";
 import { SITE_URL } from "@cofounderai/core/site";
 import { isTestSite } from "@cofounderai/core/lib/test-site";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brand, brandName, brandScript } from "@cofounderai/core/lib/brand";
+import { brandCss } from "@cofounderai/core/brand/colors";
+import { loadBrand } from "@cofounderai/core/brand/load";
 import {
-  BRAND_DESCRIPTION,
-  BRAND_METADATA_ICONS,
-  BRAND_THEME_COLOR,
-  BRAND_TITLE,
-  BRAND_TITLE_TEMPLATE,
+  brandDescription,
+  brandMetadataIcons,
+  brandThemeColor,
+  brandTitle,
+  brandTitleTemplate,
+  usesBuiltInIdentity,
 } from "@cofounderai/core/brand/identity";
+import { BRAND_ICON } from "@cofounderai/core/brand/generated/assets";
 import { EarlyMenuTapScript } from "@cofounderai/core/shell/early-menu-tap-script";
 import { ThemeProvider } from "@cofounderai/core/theme/theme-provider";
 import { ThemeScript } from "@cofounderai/core/theme/theme-script";
@@ -26,25 +30,36 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-// BRAND-07: "WonderArk — Business in One Place", "{Page} | WonderArk". The Open Graph /
-// Twitter image is app/opengraph-image.png, which Next attaches on its own.
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: { default: BRAND_TITLE, template: BRAND_TITLE_TEMPLATE },
-  description: BRAND_DESCRIPTION,
-  applicationName: BRAND_NAME,
-  icons: BRAND_METADATA_ICONS,
-  openGraph: { type: "website", siteName: BRAND_NAME, title: BRAND_TITLE, description: BRAND_DESCRIPTION },
-  twitter: { card: "summary", title: BRAND_TITLE, description: BRAND_DESCRIPTION },
-  // BRAND-13: Add to Home Screen on iOS/iPadOS -- the home-screen name, a light status bar
-  // over the app, and the legacy capable flag (Next emits only `mobile-web-app-capable`).
-  appleWebApp: { capable: true, title: BRAND_NAME, statusBarStyle: "default" },
-  other: { "apple-mobile-web-app-capable": "yes" },
-};
+// BRAND-07: "WonderArk — Business in One Place", "{Page} | WonderArk". BRAND-14: all of it from
+// the published branding, link-preview picture included.
+export async function generateMetadata(): Promise<Metadata> {
+  await loadBrand();
+  const title = brandTitle();
+  const description = brandDescription();
+  const images = [usesBuiltInIdentity() ? BRAND_ICON.shareImage : "/api/brand/share-image"];
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: title, template: brandTitleTemplate() },
+    description,
+    applicationName: brandName(),
+    icons: brandMetadataIcons(),
+    openGraph: { type: "website", siteName: brandName(), title, description, images },
+    twitter: { card: "summary", title, description, images },
+    // BRAND-13: Add to Home Screen on iOS/iPadOS -- the home-screen name, a light status bar
+    // over the app, and the legacy capable flag (Next emits only `mobile-web-app-capable`).
+    appleWebApp: { capable: true, title: brandName(), statusBarStyle: "default" },
+    other: { "apple-mobile-web-app-capable": "yes" },
+  };
+}
 
-export const viewport: Viewport = { themeColor: BRAND_THEME_COLOR };
+export async function generateViewport(): Promise<Viewport> {
+  await loadBrand();
+  return { themeColor: brandThemeColor() };
+}
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  await loadBrand();
+  const css = brandCss(brand());
   return (
     <html
       lang="en"
@@ -52,6 +67,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
+        {/* BRAND-14: the published brand, for client components, before any of them loads. */}
+        <script dangerouslySetInnerHTML={{ __html: brandScript(brand()) }} />
+        {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
         <ThemeScript />
         <InstallPromptCaptureScript />
         <EarlyMenuTapScript />

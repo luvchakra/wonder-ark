@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import Link from "next/link";
 import { listPlatformPlans } from "@cofounderai/core/admin/platform-plans";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -48,7 +49,7 @@ export default async function PlatformPlansPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Subscription Plans</h1>
           <p className="text-sm text-zinc-400">
-            The platform-wide pricing catalog every WonderArk business subscribes from.
+            The platform-wide pricing catalog every {brandName()} business subscribes from.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

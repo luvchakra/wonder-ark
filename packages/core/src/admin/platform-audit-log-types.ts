@@ -49,7 +49,8 @@ export type AuditResourceType =
   | "platform_key"
   // PLATFORM-P1-19.1 -- the Feedback button switched on or off, written by
   // platform.set_feedback_enabled().
-  | "feedback_settings";
+  | "feedback_settings"
+  | "branding";
 
 export type AuditLogEntry = {
   id: string;
@@ -98,6 +99,7 @@ export const AUDIT_RESOURCE_TYPE_OPTIONS: { key: AuditResourceType; label: strin
   { key: "careers_connection", label: "Careers Connection" },
   { key: "platform_key", label: "Platform Key" },
   { key: "feedback_settings", label: "Feedback" },
+  { key: "branding", label: "Branding" },
   { key: "billing_provider", label: "Billing Provider" },
   { key: "billing_settings", label: "Billing Settings" },
   { key: "feature_flag", label: "Feature Flag" },
@@ -138,6 +140,7 @@ const RESOURCE_SEVERITY: Record<Exclude<AuditResourceType, "announcement">, Audi
   business_status: "high",
   business_notes: "normal",
   feedback_settings: "normal",
+  branding: "high",
   organization_plan: "high",
   organization_profile: "normal",
   careers_connection: "high",

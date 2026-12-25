@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { writeAuditLog } from "@cofounderai/core/audit/mutations";
@@ -54,7 +55,7 @@ export async function connectMetaAccount(
       .insert({ business_id: businessId, provider: input.provider, external_account_id: page.externalAccountId, ...values })
       .select("id")
       .single();
-    if (error?.code === "23505") return { ok: false, error: "This account is already connected to another WonderArk business." };
+    if (error?.code === "23505") return { ok: false, error: `This account is already connected to another ${brandName()} business.` };
     if (error) throw error;
     accountId = created.id;
   }

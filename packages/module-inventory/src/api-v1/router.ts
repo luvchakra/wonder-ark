@@ -40,7 +40,7 @@ const RESOURCES: Record<string, ResourceHandler> = {
 };
 
 export function serveOpenApiSpec(): Response {
-  return jsonResponse(openApiSpec);
+  return jsonResponse(openApiSpec());
 }
 
 /** Resolves the API key, checks the inventory license, and dispatches to the named

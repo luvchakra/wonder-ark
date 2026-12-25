@@ -1,22 +1,27 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { LegalDocument } from "@/components/legal/legal-document";
 import { LEGAL_LAST_UPDATED } from "@/lib/legal";
-import { TERMS_INTRO, TERMS_SECTIONS } from "@/lib/legal-content";
+import { termsIntro, termsSections } from "@/lib/legal-content";
 
-export const metadata: Metadata = {
-  title: "Terms of Service",
-  description: `The terms that govern your use of ${BRAND_NAME}.`,
-  alternates: { canonical: "/terms" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await loadBrand();
+  return {
+    title: "Terms of Service",
+    description: `The terms that govern your use of ${brandName()}.`,
+    alternates: { canonical: "/terms" },
+  };
+}
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  await loadBrand();
   return (
     <LegalDocument
       title="Terms of Service"
       lastUpdated={LEGAL_LAST_UPDATED}
-      intro={TERMS_INTRO}
-      sections={TERMS_SECTIONS}
+      intro={termsIntro()}
+      sections={termsSections()}
     />
   );
 }

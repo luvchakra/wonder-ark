@@ -1,3 +1,4 @@
+import { brandHex } from "@cofounderai/core/brand/hex";
 import { recordUnsubscribe } from "@cofounderai/core/privacy/suppression";
 import { verifyUnsubscribeToken } from "@cofounderai/core/privacy/unsubscribe-token";
 
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
   return page(
     "Unsubscribe",
     `<p style="color:#4b5563">Stop receiving emails from this sender?</p>
-<form method="post" action="/api/unsubscribe?t=${escapeHtml(encodeURIComponent(token!))}"><button type="submit" style="background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer">Unsubscribe</button></form>`,
+<form method="post" action="/api/unsubscribe?t=${escapeHtml(encodeURIComponent(token!))}"><button type="submit" style="background:${brandHex().blueAction};color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer">Unsubscribe</button></form>`,
   );
 }
 

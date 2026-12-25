@@ -1,3 +1,4 @@
+import { brandName } from "../lib/brand";
 import { createHash } from "node:crypto";
 
 /**
@@ -81,7 +82,7 @@ export function describeCrash(input: CrashInput): Crash | null {
   return {
     key: `crash.${input.source}.${hash}`,
     severity: input.source === "server" ? "critical" : "warning",
-    message: `WonderArk crashed ${where} (${errorType}${code ? ` ${code}` : ""})`,
+    message: `${brandName()} crashed ${where} (${errorType}${code ? ` ${code}` : ""})`,
     details: { route, errorType, code, reference, frames: codeFrames(e.stack) },
   };
 }

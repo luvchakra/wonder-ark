@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
@@ -145,7 +146,7 @@ export function DmCard({
             ? "Copied. Paste it in a message there and send, then press Mark as sent."
             : copy === "failed"
               ? "Couldn't copy here: press Edit, select the text and copy it."
-              : `${edited ? "Edited by you" : "AI-generated"}. You send it yourself; WonderArk never sends on this platform.`}
+              : `${edited ? "Edited by you" : "AI-generated"}. You send it yourself; ${brandName()} never sends on this platform.`}
       </p>
     </li>
   );

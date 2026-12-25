@@ -1,7 +1,7 @@
 import { getLifecyclePolicy, trialDaysFor } from "./lifecycle-policy";
 import { createAdminClient } from "../db/admin";
 import { SITE_URL } from "../site";
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { requireBillingManager, type BillingManager } from "./access";
 import { getPlan, isFreePlan, listActivePlanPrices, type CatalogPlan, type PlanPrice } from "./catalog";
 import { auditBilling, logBilling } from "./observability";
@@ -246,7 +246,7 @@ function toResult(
     checkoutOptions: {
       key: config.publicKey,
       subscription_id: providerSubscriptionId,
-      name: BRAND_NAME,
+      name: brandName(),
       description: `${plan.name} plan for ${manager.businessName}`.slice(0, 250),
       prefill: manager.email ? { email: manager.email } : {},
       notes: { business_id: manager.businessId, checkout_session_id: sessionId },

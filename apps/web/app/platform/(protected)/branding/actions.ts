@@ -1,6 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { BRAND_IMAGE_KINDS, uploadBrandImage, type BrandImageKind } from "@cofounderai/core/admin/brand-image";
+import { BRAND_CACHE_TAG } from "@cofounderai/core/brand/load";
 import {
   saveBrandingDraft,
   publishBrandingDraft,
@@ -36,7 +38,11 @@ export async function saveBrandingAction(
 ): Promise<BrandingFormState> {
   const input: PlatformBrandingInput = {
     platformName: String(formData.get("platformName") ?? ""),
+    tagline: String(formData.get("tagline") ?? ""),
+    metaDescription: String(formData.get("metaDescription") ?? ""),
+    companyName: String(formData.get("companyName") ?? ""),
     logoUrl: String(formData.get("logoUrl") ?? ""),
+    logoDarkUrl: String(formData.get("logoDarkUrl") ?? ""),
     faviconUrl: String(formData.get("faviconUrl") ?? ""),
     primaryColor: String(formData.get("primaryColor") ?? ""),
     secondaryColor: String(formData.get("secondaryColor") ?? ""),
@@ -69,8 +75,18 @@ export type PublishResult = { ok: true } | { ok: false; error: string };
 export async function publishBrandingAction(): Promise<PublishResult> {
   const result = await publishBrandingDraft();
   if (!result.ok) return { ok: false, error: result.error };
-  revalidateBrandingPages();
+  // BRAND-14: every page carries the brand, prerendered ones included.
+  updateTag(BRAND_CACHE_TAG);
+  revalidatePath("/", "layout");
   return { ok: true };
+}
+
+/** BRAND-14: stores a picked logo or icon; it is used once the draft holding it is published. */
+export async function uploadBrandImageAction(formData: FormData): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const kind = String(formData.get("kind")) as BrandImageKind;
+  const file = formData.get("file");
+  if (!BRAND_IMAGE_KINDS.includes(kind) || !(file instanceof File)) return { ok: false, error: "Choose a picture first." };
+  return uploadBrandImage(kind, Buffer.from(await file.arrayBuffer()));
 }
 
 /** PLATFORM-P0-03.5: abandons the pending draft without publishing it. */

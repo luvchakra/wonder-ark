@@ -26,7 +26,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 /** The storage buckets the migrations create; any one missing is a broken deployment. */
-export const EXPECTED_BUCKETS = ["attachments", "avatars", "business-logos", "exports", "knowledge-files"] as const;
+export const EXPECTED_BUCKETS = ["attachments", "avatars", "business-logos", "exports", "knowledge-files", "platform-brand"] as const;
 
 /** Billing webhook events retry up to this many times (billing/webhooks.ts MAX_ATTEMPTS). */
 const BILLING_MAX_ATTEMPTS = 8;

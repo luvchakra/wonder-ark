@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { NextResponse } from "next/server";
 import { createClient } from "@cofounderai/core/db/server";
 import { HELPER_ZIP_BASE64, HELPER_ZIP_NAME } from "@cofounderai/module-discovery/lib/instagram-helper/package.generated";
@@ -12,7 +13,7 @@ export async function GET() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in to WonderArk first." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: `Sign in to ${brandName()} first.` }, { status: 401 });
   return new NextResponse(new Uint8Array(Buffer.from(HELPER_ZIP_BASE64, "base64")), {
     headers: {
       "Content-Type": "application/zip",

@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 /**
  * PLATFORM-P1-11.1 -- WonderArk's MCP server (Model Context Protocol, Streamable HTTP,
  * stateless, JSON responses). Read-only by construction: every tool is a GET against the
@@ -56,7 +57,7 @@ type JsonRpcResponse =
 export const ENTITY_KEY = "wonderapps.biz/entity";
 export const AI_KEY = "wonderapps.biz/ai";
 
-const TOOLS = [
+const tools = () => [
   {
     name: "list_records",
     title: "List records",
@@ -93,9 +94,9 @@ const TOOLS = [
   },
   {
     name: "ask_assistant",
-    title: "Ask the WonderArk assistant",
+    title: `Ask the ${brandName()} assistant`,
     description:
-      "AI agent: asks WonderArk's AI assistant a question about this business. It reads the latest records of the chosen kinds (all kinds this key can read when omitted) and answers only from them. Returns { answer, answered, sources, skipped, provenance: \"ai-generated\" }. Changes nothing.",
+      `AI agent: asks ${brandName()}'s AI assistant a question about this business. It reads the latest records of the chosen kinds (all kinds this key can read when omitted) and answers only from them. Returns { answer, answered, sources, skipped, provenance: "ai-generated" }. Changes nothing.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -298,20 +299,20 @@ async function handleOne(deps: McpServerDeps, message: JsonRpcMessage, authoriza
         return ok({
           protocolVersion,
           capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
-          serverInfo: { name: "wonderark", title: "WonderArk", version: deps.version },
+          serverInfo: { name: "wonderark", title: brandName(), version: deps.version },
           instructions:
-            "Read-only access to one WonderArk business, scoped by the API key used to connect. Use list_records and get_record to read records, and ask_assistant to have WonderArk's AI assistant answer a question from them; nothing here changes any data.",
+            `Read-only access to one ${brandName()} business, scoped by the API key used to connect. Use list_records and get_record to read records, and ask_assistant to have ${brandName()}'s AI assistant answer a question from them; nothing here changes any data.`,
         });
       }
       case "ping":
         return ok({});
       case "tools/list":
-        return ok({ tools: TOOLS });
+        return ok({ tools: tools() });
       case "tools/call":
         return ok(await callTool(deps, message.params, authorization));
       case "resources/list":
         return ok({
-          resources: [{ uri: OPENAPI_URI, name: "openapi", title: "WonderArk API v1 (OpenAPI)", mimeType: "application/json" }],
+          resources: [{ uri: OPENAPI_URI, name: "openapi", title: `${brandName()} API v1 (OpenAPI)`, mimeType: "application/json" }],
         });
       case "resources/templates/list":
         return ok({ resourceTemplates: [] });

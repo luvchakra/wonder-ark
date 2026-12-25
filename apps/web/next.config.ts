@@ -38,9 +38,9 @@ const nextConfig: NextConfig = {
   },
 
   // Browsers ask for /favicon.ico on their own. With no such file it was read as a business's
-  // address and rendered the dashboard, failing for everyone signed out.
+  // address and rendered the dashboard, failing for everyone signed out. BRAND-14: the published icon, when there is one.
   async rewrites() {
-    return [{ source: "/favicon.ico", destination: "/brand/favicon-48.png" }];
+    return [{ source: "/favicon.ico", destination: "/api/brand/icon" }];
   },
 
   async redirects() {

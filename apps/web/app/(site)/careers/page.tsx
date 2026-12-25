@@ -1,16 +1,20 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { listCareerJobs } from "@cofounderai/core/careers/wonderjobs";
 import { CareersNotice, CareersShell, FailureNotice, JobFacts, SkillChips } from "./careers-ui";
 import { viewerIsPlatformAdmin } from "./viewer";
 
-export const metadata: Metadata = {
-  title: "Careers",
-  description: `Open positions at ${BRAND_NAME}.`,
-  alternates: { canonical: "/careers" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await loadBrand();
+  return {
+    title: "Careers",
+    description: `Open positions at ${brandName()}.`,
+    alternates: { canonical: "/careers" },
+  };
+}
 
 // Read per request: the job list comes from WonderJobs (no-store, cached in memory for at
 // most 60 s by the client), and admins are told why careers isn't working.
@@ -22,13 +26,14 @@ export const dynamic = "force-dynamic";
  * the page says that instead.
  */
 export default async function CareersPage() {
+  await loadBrand();
   const [result, isAdmin] = await Promise.all([listCareerJobs(), viewerIsPlatformAdmin()]);
 
   return (
     <CareersShell>
       <header className="max-w-2xl">
         <h1 className="text-3xl font-semibold tracking-tight text-landing-fg sm:text-4xl">Careers</h1>
-        <p className="mt-3 text-landing-muted">Open positions at {BRAND_NAME}.</p>
+        <p className="mt-3 text-landing-muted">Open positions at {brandName()}.</p>
       </header>
 
       {!result.ok ? (

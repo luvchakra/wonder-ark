@@ -1,3 +1,4 @@
+import { brandName } from "../lib/brand";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "../db/admin";
 import { createProvider, loadProviderConfig } from "./provider-config";
@@ -164,7 +165,7 @@ export async function processBillingEvent(eventRowId: string): Promise<ProcessOu
     if (!subscription && !payment) {
       // Verified, but about nothing WonderArk created (another app on the same provider
       // account, or a checkout abandoned before a session existed): acknowledged, kept.
-      await finish(row.id, { processing_status: "unhandled", error_code: "unknown_reference", error_message_safe: "No matching WonderArk subscription or payment." });
+      await finish(row.id, { processing_status: "unhandled", error_code: "unknown_reference", error_message_safe: `No matching ${brandName()} subscription or payment.` });
       return "unhandled";
     }
 

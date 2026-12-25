@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import { useActionState, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
@@ -115,7 +116,7 @@ export function RegistrationProfileModal({
               This registration is required to issue e-invoices
             </label>
             <p className="text-xs text-muted-foreground">
-              Self-declared -- WonderArk doesn&apos;t check this against your turnover automatically
+              Self-declared -- {brandName()} doesn&apos;t check this against your turnover automatically
               yet. Used by e-invoicing to decide when a document needs an IRN.
             </p>
           </div>

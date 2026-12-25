@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import Link from "next/link";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import { Button } from "@cofounderai/core/ui/button";
@@ -140,7 +141,7 @@ export function PostList({ posts, pageUrl, counts, editHref }: { posts: LaunchPo
         <h2 id="posts-heading" className="text-base font-medium">
           Share these
         </h2>
-        <p className="text-xs text-muted-foreground">You post them; WonderArk never does. Each link shows how many people joined from it.</p>
+        <p className="text-xs text-muted-foreground">You post them; {brandName()} never does. Each link shows how many people joined from it.</p>
       </div>
       <ul className="flex flex-col gap-3">
         {posts.map((post) => {

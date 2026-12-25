@@ -4,7 +4,7 @@ import { renderEmailHtml, renderEmailText } from "../email/render";
 import { registerEventHandler } from "../events/registry";
 import type { DomainEvent } from "../events/types";
 import { SITE_URL } from "../site";
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { BILLING_NOTIFICATION_TYPES, type BillingNotificationType } from "./notifications";
 import { getLifecyclePolicy } from "./lifecycle-policy";
 import { logBilling } from "./observability";
@@ -89,7 +89,7 @@ export async function sendBillingEmail(event: DomainEvent): Promise<"sent" | "sk
   const result = await sendPlatformEmail({
     to: emails,
     subject,
-    html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+    html: renderEmailHtml({ brandName: brandName(), heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
     text: renderEmailText(body, null, action),
   });
   if (result.status === "failed") {

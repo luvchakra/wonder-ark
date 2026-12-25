@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
-import { CONTACT_EMAIL, WEBSITE_HOST, WEBSITE_URL } from "@/lib/legal";
+import { brand, brandName } from "@cofounderai/core/lib/brand";
+import { WEBSITE_HOST, WEBSITE_URL, contactEmail } from "@/lib/legal";
 
 /** Real, working destinations only. Product/Modules links jump to sections already on
  * the landing page (absolute `/#...`, so they also work from /help, /pricing and the legal
@@ -63,8 +63,8 @@ export function Footer() {
       <div className="mx-auto max-w-6xl">
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-6">
           <div className="col-span-2 sm:col-span-2">
-            <Link href="/" aria-label={BRAND_NAME} className="inline-block">
-              <WonderArkLogo variant="horizontal" size="md" alt={BRAND_NAME} />
+            <Link href="/" aria-label={brandName()} className="inline-block">
+              <WonderArkLogo variant="horizontal" size="md" alt={brandName()} />
             </Link>
             <p className="mt-4 max-w-xs text-sm text-landing-muted">
               One portal, one login, five independently licensed modules for customer
@@ -108,7 +108,7 @@ export function Footer() {
                     {/* The one real destination in this column -- a mailto CTA rather than
                      * the address itself, so nobody has to copy/retype it by hand. */}
                     <a
-                      href={`mailto:${CONTACT_EMAIL}`}
+                      href={`mailto:${contactEmail()}`}
                       className="inline-flex items-center gap-1.5 rounded-full border border-landing-surface-border bg-landing-surface px-3 py-1.5 text-sm font-medium text-landing-fg transition-colors hover:border-landing-accent hover:text-landing-accent"
                     >
                       <Mail className="size-3.5" aria-hidden="true" />
@@ -153,7 +153,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-landing-surface-border pt-8 text-xs text-landing-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {BRAND_NAME}. All rights reserved.</p>
+          <p>{brand().footerText ?? `© ${new Date().getFullYear()} ${brandName()}. All rights reserved.`}</p>
           <p>Built as one modular platform -- not five products stitched together.</p>
         </div>
       </div>

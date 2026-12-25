@@ -1,3 +1,5 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
+import { brandName } from "@cofounderai/core/lib/brand";
 import type { Metadata } from "next";
 import { resolveSignupPage } from "@cofounderai/module-discovery/lib/audience/signup";
 import { SignupForm } from "@cofounderai/module-discovery/components/audience/signup-form";
@@ -21,6 +23,7 @@ export default async function SignupPage({
   params: Promise<{ token: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await loadBrand();
   const { token } = await params;
   const query = await searchParams;
   const page = await resolveSignupPage(token).catch(() => null);
@@ -56,7 +59,7 @@ export default async function SignupPage({
           {page.businessName} collects what you enter here to contact you about {page.offeringName}, and keeps it until you
           unsubscribe or ask them to delete it.
         </p>
-        <p className="text-center text-xs text-muted-foreground">Powered by WonderArk</p>
+        <p className="text-center text-xs text-muted-foreground">Powered by {brandName()}</p>
       </main>
     </div>
   );

@@ -1,15 +1,16 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import { useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@cofounderai/core/ui/table";
 import type { IntegrationCredentialOwnership, IntegrationRegistryEntry, IntegrationStatus } from "@cofounderai/core/admin/platform-integrations";
 import { IntegrationStatusDialog } from "./integration-status-dialog";
 
-const OWNERSHIP_LABELS: Record<IntegrationCredentialOwnership, string> = {
-  platform_owned: "WonderArk-owned",
+const ownershipLabels = (): Record<IntegrationCredentialOwnership, string> => ({
+  platform_owned: `${brandName()}-owned`,
   customer_owned: "Customer-owned",
   both: "Both (platform + customer)",
-};
+});
 
 /**
  * PLATFORM-P0-12.1 ("Integration Registry", §16) -- one row per integration category. See
@@ -50,7 +51,7 @@ export function IntegrationRegistryTable({ integrations }: { integrations: Integ
       <div className="border-b border-zinc-800 px-4 py-3">
         <h2 className="text-sm font-semibold text-zinc-100">Integration registry</h2>
         <p className="text-xs text-zinc-500">
-          Every external integration category WonderArk offers, its credential ownership model, and its
+          Every external integration category {brandName()} offers, its credential ownership model, and its
           platform-wide operational status. Click a category&apos;s status to change it -- Disabled is the
           emergency kill switch and requires a reason and confirmation.
         </p>
@@ -67,7 +68,7 @@ export function IntegrationRegistryTable({ integrations }: { integrations: Integ
               <StatusCell entry={entry} />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-              <span>Credentials: {OWNERSHIP_LABELS[entry.credentialOwnership]}</span>
+              <span>Credentials: {ownershipLabels()[entry.credentialOwnership]}</span>
             </div>
             {entry.notes ? <p className="text-xs text-zinc-500">{entry.notes}</p> : null}
           </li>
@@ -93,7 +94,7 @@ export function IntegrationRegistryTable({ integrations }: { integrations: Integ
               <TableCell>
                 <StatusCell entry={entry} />
               </TableCell>
-              <TableCell className="text-zinc-300">{OWNERSHIP_LABELS[entry.credentialOwnership]}</TableCell>
+              <TableCell className="text-zinc-300">{ownershipLabels()[entry.credentialOwnership]}</TableCell>
               <TableCell className="max-w-xs text-zinc-400">{entry.notes ?? "—"}</TableCell>
             </TableRow>
           ))}

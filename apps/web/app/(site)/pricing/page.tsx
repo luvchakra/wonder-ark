@@ -1,18 +1,22 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, Mail } from "lucide-react";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { listPublicPlans, type PublicPlan } from "@cofounderai/core/admin/platform-plans";
 import { CREDIT_PLANS } from "@cofounderai/core/billing/plans";
 import { FREE_TIER_MONTHLY_RUN_LIMIT } from "@cofounderai/module-discovery/lib/usage/limits";
 import { LandingButton } from "@/components/marketing/landing-button";
-import { CONTACT_EMAIL } from "@/lib/legal";
+import { contactEmail } from "@/lib/legal";
 
-export const metadata: Metadata = {
-  title: "Pricing",
-  description: `${BRAND_NAME} plans and AI usage — start free, license the modules you run.`,
-  alternates: { canonical: "/pricing" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await loadBrand();
+  return {
+    title: "Pricing",
+    description: `${brandName()} plans and AI usage — start free, license the modules you run.`,
+    alternates: { canonical: "/pricing" },
+  };
+}
 
 // The plan catalogue is edited by a superadmin on /platform/plans, so this page is
 // prerendered and refreshed every five minutes (same as the login page's branding) rather
@@ -42,7 +46,7 @@ const inr = (paise: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 
 const talkToUs = (plan: string) =>
-  `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`${BRAND_NAME} ${plan} plan`)}`;
+  `mailto:${contactEmail()}?subject=${encodeURIComponent(`${brandName()} ${plan} plan`)}`;
 
 /**
  * Public pricing. Plans come from the platform's own catalogue (`platform.plans`, only the
@@ -55,6 +59,7 @@ const talkToUs = (plan: string) =>
  * checkout yet, and a button that implies one would be a promise the product can't keep.
  */
 export default async function PricingPage() {
+  await loadBrand();
   const plans = await listPublicPlans();
 
   return (
@@ -167,11 +172,11 @@ export default async function PricingPage() {
           .
         </p>
         <a
-          href={`mailto:${CONTACT_EMAIL}`}
+          href={`mailto:${contactEmail()}`}
           className="inline-flex items-center gap-1.5 rounded-full border border-landing-surface-border px-4 py-2 text-sm font-medium text-landing-fg transition-colors hover:border-landing-accent hover:text-landing-accent"
         >
           <Mail className="size-4" aria-hidden="true" />
-          {CONTACT_EMAIL}
+          {contactEmail()}
         </a>
       </section>
     </main>

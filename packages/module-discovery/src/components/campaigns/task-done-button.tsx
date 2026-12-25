@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import { useActionState, useState } from "react";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import {
@@ -45,7 +46,7 @@ export function TaskDoneButton({ company, action }: { company: string; action: (
           <AlertDialogHeader>
             <AlertDialogTitle>How did it go with {company}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Your answer is recorded and the prospect moves to its next step either way. WonderArk sends nothing for this step.
+              Your answer is recorded and the prospect moves to its next step either way. {brandName()} sends nothing for this step.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brand, brandName } from "@cofounderai/core/lib/brand";
 import { LandingButton } from "./landing-button";
 import { ShowInterestCta } from "./show-interest";
 import { FadeIn } from "./fade-in";
@@ -12,7 +12,7 @@ export function Hero() {
       <div className="relative mx-auto flex max-w-4xl flex-col items-center text-center">
         <FadeIn>
           <p className="text-xs font-semibold tracking-[0.2em] text-landing-accent uppercase">
-            Business in One Place
+            {brand().tagline}
           </p>
           <h1 className="mt-4 text-balance text-4xl font-semibold tracking-tight text-landing-fg sm:text-6xl">
             One login. Every part of your business. Zero duplicate data.
@@ -20,7 +20,7 @@ export function Hero() {
         </FadeIn>
         <FadeIn delayMs={100}>
           <p className="mt-6 max-w-2xl text-balance text-lg text-landing-muted">
-            {BRAND_NAME} replaces the pile of disconnected apps a growing business ends up
+            {brandName()} replaces the pile of disconnected apps a growing business ends up
             with — customer discovery, inventory, field service, a
             shared inbox, and accounting with GST — with one portal where every module
             already knows your customers, your items, and your team.
@@ -51,7 +51,7 @@ export function Hero() {
           <div className="landing-glow landing-glow-pulse rounded-[10%]">
             <Image
               src="/screens/business-overview.png"
-              alt={`${BRAND_NAME}'s Executive Dashboard on a phone: businesses, offerings, prospects and AI credits, and what each module needs today -- open jobs, low-stock alerts, open tickets and e-invoices`}
+              alt={`${brandName()}'s Executive Dashboard on a phone: businesses, offerings, prospects and AI credits, and what each module needs today -- open jobs, low-stock alerts, open tickets and e-invoices`}
               width={752}
               height={1624}
               priority

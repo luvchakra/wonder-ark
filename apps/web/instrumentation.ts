@@ -7,8 +7,10 @@ import { setEventDrainRunner } from "@cofounderai/core/events/drain-soon";
  * (packages/core/src/events/drain-soon.ts). The handlers are loaded only when there is
  * something to process, so they add nothing to a cold start.
  */
-export function register() {
+export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  // BRAND-14: the published name, logo and colours, before the first request is answered.
+  await (await import("@cofounderai/core/brand/load")).loadBrandUncached();
   setEventDrainRunner(async (businessId) => (await import("./lib/drain-events")).drainBusinessEvents(businessId));
 }
 

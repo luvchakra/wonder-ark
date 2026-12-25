@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { ensureBrand } from "../brand/load";
 
 /**
  * Server-side Supabase client for Server Components, Route Handlers, and Server Actions.
@@ -14,6 +15,9 @@ import { cookies } from "next/headers";
  */
 export async function createClient(options?: { schema?: string }): Promise<SupabaseClient> {
   const cookieStore = await cookies();
+  // BRAND-14: nearly every signed-in page and action starts here, so whatever it goes on to
+  // say uses the published name. At most one cached read every few seconds.
+  await ensureBrand();
 
   // Cast: see db/admin.ts's docstring on the same pattern — a non-"public" schema
   // widens the SchemaName generic to `string`, which carries no real type safety here

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Ellipsis, Share, SquarePlus, X } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brand, brandName } from "@cofounderai/core/lib/brand";
 import { BRAND_ICON } from "@cofounderai/core/brand/generated/assets";
 import {
   APP_INSTALLED_EVENT,
@@ -231,19 +231,20 @@ export function InstallBanner() {
     <div
       ref={ref}
       role="region"
-      aria-label={`Install the ${BRAND_NAME} app`}
+      aria-label={`Install the ${brandName()} app`}
       className="w-full shrink-0 border-b border-border bg-card text-card-foreground shadow-xs pt-[env(safe-area-inset-top)] print:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-300"
     >
       <div className="mx-auto flex max-w-6xl items-center gap-3 py-2 pr-1 pl-4 sm:pl-6">
         <Image
-          src={BRAND_ICON.icon192}
+          src={brand().iconUrl ?? BRAND_ICON.icon192}
+          unoptimized={Boolean(brand().iconUrl)}
           alt=""
           width={40}
           height={40}
           className="size-10 shrink-0 rounded-[22%] border border-border"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-sm leading-tight font-semibold">{BRAND_NAME}</p>
+          <p className="text-sm leading-tight font-semibold">{brandName()}</p>
           <p className="text-xs leading-snug text-muted-foreground">
             {ios ? "Add it to your Home Screen. Opens full screen." : "Full screen, one tap from your home screen."}
           </p>

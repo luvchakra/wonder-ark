@@ -1,13 +1,8 @@
 import type { MetadataRoute } from "next";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
+import { loadBrand } from "@cofounderai/core/brand/load";
 import { SITE_URL } from "@cofounderai/core/site";
-import {
-  BRAND_DESCRIPTION,
-  BRAND_HEX,
-  BRAND_MANIFEST_ICONS,
-  BRAND_THEME_COLOR,
-  BRAND_TITLE,
-} from "@cofounderai/core/brand/identity";
+import { brandDescription, brandManifestIcons, brandThemeColor, brandTitle } from "@cofounderai/core/brand/identity";
 
 /** BRAND-06 -- the web app manifest (/manifest.webmanifest): install name, icons
  * (the brand board's light app icon) and the brand navy theme colour.
@@ -18,18 +13,19 @@ import {
  * `navigator.getInstalledRelatedApps()` in a browser tab report that the app is already
  * installed on this device. `prefer_related_applications` stays false: the web app is the
  * app. */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  await loadBrand();
   return {
     id: "/dashboard",
-    name: BRAND_TITLE,
-    short_name: BRAND_NAME,
-    description: BRAND_DESCRIPTION,
+    name: brandTitle(),
+    short_name: brandName(),
+    description: brandDescription(),
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
-    background_color: BRAND_HEX.white,
-    theme_color: BRAND_THEME_COLOR,
-    icons: BRAND_MANIFEST_ICONS.map((icon) => ({ ...icon })),
+    background_color: "#FFFFFF",
+    theme_color: brandThemeColor(),
+    icons: brandManifestIcons(),
     related_applications: [{ platform: "webapp", url: new URL("/manifest.webmanifest", SITE_URL).href }],
     prefer_related_applications: false,
   };

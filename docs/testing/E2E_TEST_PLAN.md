@@ -68,6 +68,7 @@ Anything a lower layer can prove is proved there; E2E repeats only what needs th
 | ADM-BILL-01..03 | `platform/billing.spec.ts` | billing and lifecycle settings; provider keys never shown again; find and cancel a subscription |
 | ADM-AI-01..02 | `platform/ai.spec.ts` | AI routing policy saved, shown and audited; one AI feature switched off and on |
 | ADM-FB | `platform/feedback.spec.ts` | feedback sent from the top bar on a phone-sized screen, read in the portal, then turned off for everyone and back on |
+| ADM-BRAND | `platform/branding.publish.spec.ts` | a new name, logo, icon and colours published in the portal, then seen on the landing page, sign-in, the app, a guide, the manifest and the icon; put back afterwards |
 | ADM-MOD | `platform/module-switches.spec.ts` | a module in maintenance, read-only and available again, seen by a customer |
 | A11Y/RESP | `multi-user/quality.spec.ts` | 12 screens × 1440×900, 1280×800, 390×844: one h1, labelled controls, named buttons/links, img alt, no horizontal scroll, no console errors / page errors / 5xx |
 | INPUT | same | script/SQL/emoji/Unicode/formula/multiline names render as text; CSV export escaping + formula neutralisation; blank names refused (DEF-010) |

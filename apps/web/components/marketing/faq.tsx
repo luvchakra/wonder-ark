@@ -1,12 +1,12 @@
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { FadeIn } from "./fade-in";
 
 // PLATFORM-P1-17.1: the payment and AI-sending answers describe what the app does today.
 // When online payment is switched on, update them here, in pricing.tsx, trust.tsx and /pricing.
-const FAQS: [string, string][] = [
+const faqs = (): [string, string][] => [
   [
-    `What exactly is ${BRAND_NAME}?`,
-    `${BRAND_NAME} is one portal, one login, five independently licensed modules: Discovery (customer acquisition), Inventory (products, purchasing and stock), Service (field service and jobs), CRM (a unified inbox and pipeline) and Finance (accounting, banking and GST). Every module shares the same underlying customer, item and document data.`,
+    `What exactly is ${brandName()}?`,
+    `${brandName()} is one portal, one login, five independently licensed modules: Discovery (customer acquisition), Inventory (products, purchasing and stock), Service (field service and jobs), CRM (a unified inbox and pipeline) and Finance (accounting, banking and GST). Every module shares the same underlying customer, item and document data.`,
   ],
   [
     "Do I have to buy all five modules?",
@@ -26,7 +26,7 @@ const FAQS: [string, string][] = [
   ],
   [
     "Can I use my own AI provider?",
-    `Yes. Connect a supported AI provider with your own API key, or use ${BRAND_NAME}'s included AI credits. Either way ${BRAND_NAME} picks the right model for each task, and repeat requests are cached so you aren't billed twice.`,
+    `Yes. Connect a supported AI provider with your own API key, or use ${brandName()}'s included AI credits. Either way ${brandName()} picks the right model for each task, and repeat requests are cached so you aren't billed twice.`,
   ],
   [
     "Can I invite my team and control what each person sees?",
@@ -62,7 +62,7 @@ export function Faq() {
 
         <FadeIn delayMs={100}>
           <div className="mt-12 flex flex-col divide-y divide-landing-surface-border rounded-2xl border border-landing-surface-border bg-landing-surface">
-            {FAQS.map(([question, answer]) => (
+            {faqs().map(([question, answer]) => (
               <details key={question} className="group px-6 py-5 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-landing-fg">
                   {question}

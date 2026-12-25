@@ -1,3 +1,4 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/marketing/navbar";
 import { Footer } from "@/components/marketing/footer";
@@ -9,7 +10,8 @@ import { Footer } from "@/components/marketing/footer";
  * (core/db/middleware.ts's RESERVED_TOP_SEGMENTS). A signed-in visitor sees them the same
  * way: they are read before signing up and linked from the sign-up form.
  */
-export default function SiteLayout({ children }: { children: ReactNode }) {
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  await loadBrand();
   return (
     <div className="landing-theme flex min-h-screen flex-col bg-landing-bg text-landing-fg">
       <Navbar />

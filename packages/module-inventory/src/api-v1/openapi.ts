@@ -3,12 +3,12 @@
 // api-v1 lib to core"). No secrets here, so this is safe to import from anywhere -- it's
 // served at GET /api/v1/openapi.json to a valid API key or a signed-in user, never to
 // an anonymous caller.
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 
-export const openApiSpec = {
+export const openApiSpec = () => ({
   openapi: "3.0.3",
   info: {
-    title: `${BRAND_NAME} Inventory Public API`,
+    title: `${brandName()} Inventory Public API`,
     version: "1.0.0",
     description:
       "Business-scoped REST API for the inventory module. Authenticate with an API key generated from the Inventory > API Keys settings page, sent as `Authorization: Bearer sk_live_...`. " +
@@ -207,4 +207,4 @@ export const openApiSpec = {
       get: { summary: "Get a sales invoice with its line items", responses: { "200": { description: "OK" } } },
     },
   },
-} as const;
+}) as const;

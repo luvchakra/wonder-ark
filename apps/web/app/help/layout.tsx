@@ -1,3 +1,4 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/marketing/navbar";
@@ -15,7 +16,8 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
  * the app shell: a guide has nothing to do with whichever business happens to be selected,
  * and the navbar takes a reader back into the app in one click.
  */
-export default function HelpLayout({ children }: { children: ReactNode }) {
+export default async function HelpLayout({ children }: { children: ReactNode }) {
+  await loadBrand();
   return (
     <div className="landing-theme flex min-h-screen flex-col bg-landing-bg text-landing-fg">
       <Navbar />

@@ -31,6 +31,6 @@ describe("next.config", () => {
   });
 
   it("serves the brand icon at /favicon.ico rather than reading it as a business address", async () => {
-    expect(await nextConfig.rewrites!()).toContainEqual({ source: "/favicon.ico", destination: "/brand/favicon-48.png" });
+    expect(await nextConfig.rewrites!()).toContainEqual({ source: "/favicon.ico", destination: "/api/brand/icon" });
   });
 });

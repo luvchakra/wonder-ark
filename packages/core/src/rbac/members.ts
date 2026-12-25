@@ -5,7 +5,7 @@ import { createAdminClient } from "../db/admin";
 import { createClient } from "../db/server";
 import { drainSoon } from "../events/drain-soon";
 import { renderEmailHtml, renderEmailText } from "../email/render";
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { SITE_URL } from "../site";
 
 /**
@@ -281,19 +281,19 @@ async function sendInvitationEmail(businessId: string, email: string, roleId: st
   ]);
   const link = `${SITE_URL}/invite/${token}`;
   const body = [
-    `You've been invited to join **${business?.name ?? "a business"}** on ${BRAND_NAME} as **${role?.name ?? "a member"}**.`,
+    `You've been invited to join **${business?.name ?? "a business"}** on ${brandName()} as **${role?.name ?? "a member"}**.`,
     message ? `Message from your team: ${message}` : null,
     `This link works once and expires in ${INVITATION_DAYS} days. If you weren't expecting it, you can ignore this email.`,
   ]
     .filter(Boolean)
     .join("\n\n");
-  const subject = `You're invited to ${business?.name ?? BRAND_NAME}`;
+  const subject = `You're invited to ${business?.name ?? brandName()}`;
   const action = { label: "Accept the invitation", url: link };
   try {
     const result = await sendPlatformEmail({
       to: email,
       subject,
-      html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+      html: renderEmailHtml({ brandName: brandName(), heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
       text: renderEmailText(body, null, action),
     });
     return result.status === "sent";

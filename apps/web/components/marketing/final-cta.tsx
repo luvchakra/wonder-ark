@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { LandingButton } from "./landing-button";
 import { ShowInterestCta } from "./show-interest";
 import { FadeIn } from "./fade-in";
@@ -12,7 +12,7 @@ export function FinalCta() {
             Stop reconciling five tools. Run your business from one.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-balance text-landing-muted">
-            Start with the one module you need most. {BRAND_NAME} is ready the moment
+            Start with the one module you need most. {brandName()} is ready the moment
             you license the next one.
           </p>
           <div className="mt-8">
