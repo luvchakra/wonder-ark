@@ -22,6 +22,13 @@ describe("gstr1DueDate", () => {
   it("rolls across a year boundary", () => {
     expect(gstr1DueDate("2026-12-31", "monthly", GSTR1_RULE)).toBe("2027-01-11");
   });
+
+  it("is due the very next month when that month is shorter (ARK-39)", () => {
+    const ends = ["2027-01-31", "2027-03-31", "2027-05-31", "2027-08-31", "2027-10-31"];
+    expect(ends.map((end) => gstr1DueDate(end, "monthly", GSTR1_RULE))).toEqual(["2027-02-11", "2027-04-11", "2027-06-11", "2027-09-11", "2027-11-11"]);
+    expect(gstr3bDueDate("2027-01-31", "monthly", null, GSTR3B_RULE)).toBe("2027-02-20");
+    expect(gstr3bDueDate("2027-03-31", "quarterly", "Delhi", GSTR3B_RULE)).toBe("2027-04-24");
+  });
 });
 
 describe("classifyQrmpState", () => {
