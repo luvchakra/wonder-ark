@@ -9,7 +9,8 @@ import { as } from "./support";
  * tests attack exactly that, with real user sessions.
  */
 
-const BODY = new Blob(["e2e-qa confidential tenant B file"], { type: "text/plain" });
+// A type the attachments bucket accepts (ARK-09), so a refusal below is about the tenant.
+const BODY = new Blob(["e2e-qa confidential tenant B file"], { type: "text/csv" });
 
 test.describe("SEC-STO cross-tenant file access", () => {
   test.describe.configure({ mode: "serial" });
@@ -74,6 +75,15 @@ test.describe("SEC-STO cross-tenant file access", () => {
     expect((await request.get(swapped)).status()).toBeGreaterThanOrEqual(400);
     await new Promise((r) => setTimeout(r, 3_500)); // the URL's own 2 s lifetime, by design
     expect((await request.get(url)).status(), "expired signed URL is refused").toBeGreaterThanOrEqual(400);
+  });
+
+  test("the attachments bucket refuses a web page and an oversized file, even in the caller's own folder (ARK-09)", async () => {
+    const t = loadTenants();
+    const a = await as("ownerA");
+    const html = new Blob(["<script>1</script>"], { type: "text/html" });
+    expect((await a.storage.from("attachments").upload(`${t.businesses.A.id}/e2e-qa/page.html`, html)).error).not.toBeNull();
+    const big = new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: "application/pdf" });
+    expect((await a.storage.from("attachments").upload(`${t.businesses.A.id}/e2e-qa/big.pdf`, big)).error).not.toBeNull();
   });
 
   test("a path that is not a tenant id is refused, not crashing the policy", async () => {

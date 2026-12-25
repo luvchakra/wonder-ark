@@ -5,7 +5,7 @@ runs your field-service business: turning a lead into a scheduled job, a
 completed visit, and an invoice — with crew dispatch and inventory
 parts-tracking built in.
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ## The Service dashboard
 
@@ -72,7 +72,7 @@ work**, **Materials** (with Inventory), **Messages** and **History**. Its action
 scheduled**, **Start job**, **Put on hold** / **Resume**, **Complete**, **Reopen** (needs the
 reopen permission), **Duplicate**, **Invoice**, **Convert to opportunity** (only before it's
 invoiced) and **Cancel** → **Cancel job**. You can also clock time in and out, log expenses,
-add notes (**Internal only** or **Visible to customer**), attach files, capture a signature
+add notes (**Internal only** or **Visible to customer**), attach files (a photo, video or PDF up to 4 MB), capture a signature
 and message the customer. **Send Customer Center access** emails the customer a link valid
 for 30 days; it needs the Customer Center setting on and an email address for the customer.
 

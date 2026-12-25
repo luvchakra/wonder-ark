@@ -11,7 +11,7 @@ import { createFakeSupabase, opArgs, usedOp, writtenRow, type RecordedQuery } fr
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("../db/server", () => ({ createClient }));
 
-const { addPartyContact, addPartyRole, createParty, createSupplierParty } = await import("./mutations");
+const { addPartyContact, addPartyRole, createParty, createSupplierParty, updateParty } = await import("./mutations");
 
 const BUSINESS = "b0000000-0000-0000-0000-000000000001";
 const PARTY = "p0000000-0000-0000-0000-000000000001";
@@ -71,6 +71,21 @@ describe("createParty", () => {
     mockClient(() => ({ data: null, error: new Error("insert denied") }));
 
     await expect(createParty({ businessId: BUSINESS, name: "Acme" })).rejects.toThrow("insert denied");
+  });
+});
+
+describe("blank names (ARK-10)", () => {
+  it.each(["", "   ", "\t\n"])("refuses %j on create and rename, writing nothing", async (name) => {
+    const supabase = mockClient();
+    await expect(createParty({ businessId: BUSINESS, name })).rejects.toThrow("A name is required.");
+    await expect(updateParty(BUSINESS, PARTY, { name })).rejects.toThrow("A name is required.");
+    expect(supabase.queries("parties")).toEqual([]);
+  });
+
+  it("still updates other fields without a name", async () => {
+    const supabase = mockClient();
+    await updateParty(BUSINESS, PARTY, { name: undefined, email: "a@example.com" });
+    expect(writtenRow(supabase.queries("parties")[0]!)).toEqual({ email: "a@example.com" });
   });
 });
 

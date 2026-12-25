@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { Paperclip, Trash2 } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
+import { acceptFor, checkAttachmentFile, JOB_FILE_RULE, MAX_ATTACHMENT_BYTES } from "@cofounderai/core/attachments/rules";
 import { Button } from "@cofounderai/core/ui/button";
 import { Input } from "@cofounderai/core/ui/input";
 import { Label } from "@cofounderai/core/ui/label";
@@ -267,23 +268,28 @@ export function FieldWorkTab({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,video/*,application/pdf"
+              accept={`image/*,${acceptFor(JOB_FILE_RULE)}`}
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
+                // Cleared at once, so choosing the same file again after a refusal is noticed.
+                e.target.value = "";
+                const check = checkAttachmentFile(file, JOB_FILE_RULE);
+                if (!check.ok) {
+                  setError(check.reason);
+                  return;
+                }
                 const formData = new FormData();
                 formData.set("file", file);
-                run(async () => {
-                  await uploadAttachmentAction(formData);
-                  if (fileInputRef.current) fileInputRef.current.value = "";
-                });
+                run(() => uploadAttachmentAction(formData));
               }}
             />
             <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => fileInputRef.current?.click()}>
               <Paperclip className="size-4" aria-hidden="true" />
               Add photo, video, or PDF
             </Button>
+            <span className="text-xs text-muted-foreground">Up to {MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB</span>
           </div>
         ) : null}
         {attachments.length === 0 ? (

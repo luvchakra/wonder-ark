@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { UploadCloud } from "lucide-react";
+import { acceptFor, checkAttachmentFile, EVIDENCE_FILE_RULE, MAX_ATTACHMENT_BYTES } from "@cofounderai/core/attachments/rules";
 import { Label } from "@cofounderai/core/ui/label";
 import { NativeSelect } from "@cofounderai/core/ui/native-select";
 import { Textarea } from "@cofounderai/core/ui/textarea";
@@ -25,7 +26,12 @@ const EVIDENCE_TYPE_LABEL: Record<EvidenceType, string> = {
  * unnecessary weight here (design rules: "every visual element should have a purpose").
  */
 export function EvidenceUploadForm({ action }: { action: (prevState: RecordEvidenceActionState, formData: FormData) => Promise<RecordEvidenceActionState> }) {
-  const [state, formAction] = useActionState<RecordEvidenceActionState, FormData>(action, null);
+  const [state, formAction] = useActionState<RecordEvidenceActionState, FormData>(async (prevState, formData) => {
+    // Checked before sending: a request over the hosting limit fails with no useful message.
+    const file = formData.get("file");
+    const check = file instanceof File ? checkAttachmentFile(file, EVIDENCE_FILE_RULE) : null;
+    return check && !check.ok ? { error: check.reason } : action(prevState, formData);
+  }, null);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -42,8 +48,13 @@ export function EvidenceUploadForm({ action }: { action: (prevState: RecordEvide
             name="file"
             type="file"
             required
+            accept={acceptFor(EVIDENCE_FILE_RULE)}
+            aria-describedby="evidence-file-help"
             className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs outline-none file:mr-3 file:rounded-sm file:border-0 file:bg-secondary file:px-2 file:py-1 file:text-xs focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
           />
+          <p id="evidence-file-help" className="text-xs text-muted-foreground">
+            PDF, image, Word, Excel or CSV, up to {MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB.
+          </p>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="evidence-type">Evidence type</Label>

@@ -99,6 +99,12 @@ async function main() {
 
       console.log("Verifying the attachments storage bucket exists with private visibility...");
       assertEqual(psql("select public::text from storage.buckets where id = 'attachments'"), "false", "the attachments bucket is private, not public");
+      assertEqual(psql("select file_size_limit from storage.buckets where id = 'attachments'"), "5242880", "the attachments bucket refuses files over 5 MB (ARK-09)");
+      assertEqual(
+        psql("select ('application/pdf' = any(allowed_mime_types))::text || ('text/html' = any(allowed_mime_types))::text from storage.buckets where id = 'attachments'"),
+        "truefalse",
+        "the attachments bucket takes PDFs and refuses web pages (ARK-09)",
+      );
 
       console.log("\nAll core.tags/custom_fields/attachments RLS checks passed.");
     },

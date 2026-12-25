@@ -88,6 +88,15 @@ describe("uploadAttachment", () => {
     });
   });
 
+  it("stores under a safe name with no extra folders, keeping the original name on the record (ARK-09)", async () => {
+    const supabase = mockClient();
+    await uploadAttachment({ ...UPLOAD, fileName: "../साइट 5.30\u202fPM.png", file: file("image/png") });
+    const path = supabase.storageCalls("upload")[0]!.args[0] as string;
+    expect(path.split("/")).toHaveLength(3);
+    expect(path.split("/")[2]).toMatch(/^[\w.\- ]+\.png$/);
+    expect(writtenRow(supabase.queries("attachments")[0]!)).toMatchObject({ file_name: "../साइट 5.30\u202fPM.png" });
+  });
+
   it("ties the metadata row id to the id used in the storage path", async () => {
     const supabase = mockClient();
 
