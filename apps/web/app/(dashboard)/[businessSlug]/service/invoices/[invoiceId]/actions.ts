@@ -50,11 +50,18 @@ export async function reorderInvoiceChargeLinesAction(businessId: string, invoic
   revalidatePath(await detailPath(businessId, invoiceId));
 }
 
-export async function sendInvoiceAction(businessId: string, invoiceId: string): Promise<void> {
-  await requirePermission(businessId, "invoices.edit");
-  const invoice = await getInvoice(businessId, invoiceId);
-  if (!invoice) throw new Error("Invoice not found.");
-  await sendInvoice(businessId, invoice.job_id, invoiceId);
+/** Returns the reason it wasn't sent: a thrown message is hidden from the user in production. */
+export async function sendInvoiceAction(businessId: string, invoiceId: string): Promise<{ error: string } | void> {
+  try {
+    await requirePermission(businessId, "invoices.edit");
+    const invoice = await getInvoice(businessId, invoiceId);
+    if (!invoice) throw new Error("Invoice not found.");
+    await sendInvoice(businessId, invoice.job_id, invoiceId);
+  } catch (error) {
+    // The email can fail after the invoice is issued, so the page is refreshed either way.
+    revalidatePath(await detailPath(businessId, invoiceId));
+    return { error: error instanceof Error ? error.message : "Could not send the invoice." };
+  }
   revalidatePath(await detailPath(businessId, invoiceId));
 }
 

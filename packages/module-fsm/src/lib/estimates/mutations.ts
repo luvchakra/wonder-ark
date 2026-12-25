@@ -1,7 +1,8 @@
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
-import { aggregateGst, computeLineGst, resolveStateCode } from "@cofounderai/core/lib/gst";
+import { loadGstStates } from "@cofounderai/core/documents/gst-states";
+import { aggregateGst, computeLineGst } from "@cofounderai/core/lib/gst";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { SITE_URL } from "@cofounderai/core/site";
 import { publish } from "@cofounderai/core/events/mutations";
@@ -77,15 +78,11 @@ export async function recomputeAndPersistTotals(businessId: string, estimateId: 
     .single();
   if (docError) throw docError;
 
-  const [{ data: settings }, { data: taxIdentity }, { data: lines, error: linesError }] = await Promise.all([
-    core.from("business_settings").select("gstin, state").eq("business_id", businessId).maybeSingle(),
-    core.from("tax_identities").select("gstin, state").eq("party_id", doc.party_id).maybeSingle(),
+  const [{ sellerStateCode, buyerStateCode }, { data: lines, error: linesError }] = await Promise.all([
+    loadGstStates(core, businessId, doc.party_id),
     core.from("document_lines").select("id, quantity, unit_price, tax_rate, taxable").eq("document_id", estimateId),
   ]);
   if (linesError) throw linesError;
-
-  const sellerStateCode = resolveStateCode(settings?.state ?? null, settings?.gstin ?? null);
-  const buyerStateCode = resolveStateCode(taxIdentity?.state ?? null, taxIdentity?.gstin ?? null);
 
   const breakups = lines.map((l) =>
     computeLineGst({
@@ -120,6 +117,17 @@ export async function recomputeAndPersistTotals(businessId: string, estimateId: 
     })
     .eq("id", estimateId);
   if (updateError) throw updateError;
+}
+
+/** ARK-28: an invoice's charges are fixed once it's issued. Its customer has it, Finance has
+ * posted it and a GST return may report it, so a change is a void and a new invoice. An
+ * estimate's charges aren't limited here. */
+async function requireEditableCharges(core: QueryClient, documentId: string): Promise<void> {
+  const { data: doc, error } = await core.from("documents").select("doc_type, status").eq("id", documentId).single();
+  if (error) throw error;
+  if (doc.doc_type === "invoice" && doc.status !== "draft") {
+    throw new Error("This invoice has been issued, so its charges can't be changed. Void it and create a new one instead.");
+  }
 }
 
 /** HSN (goods) and SAC (services) codes are 2, 4, 6 or 8 digits. */
@@ -175,9 +183,10 @@ async function resolveItemId(businessId: string, input: AddChargeLineInput): Pro
 export async function addChargeLine(businessId: string, estimateId: string, input: AddChargeLineInput): Promise<void> {
   await requireModule(businessId, "fsm");
   if (!Number.isFinite(input.quantity) || input.quantity <= 0) throw new Error("Quantity must be positive.");
+  const core = await coreClient();
+  await requireEditableCharges(core, estimateId);
 
   const { itemId, taxRate, unitPrice } = await resolveItemId(businessId, input);
-  const core = await coreClient();
 
   const { data: item } = await core.from("items").select("hsn_code").eq("id", itemId).maybeSingle();
   const { data: maxSort } = await core
@@ -208,6 +217,7 @@ export async function addChargeLine(businessId: string, estimateId: string, inpu
 export async function updateChargeLine(businessId: string, estimateId: string, lineId: string, patch: UpdateChargeLineInput): Promise<void> {
   await requireModule(businessId, "fsm");
   const core = await coreClient();
+  await requireEditableCharges(core, estimateId);
   const update: Record<string, unknown> = {};
   if ("quantity" in patch) update.quantity = patch.quantity;
   if ("unitPrice" in patch) update.unit_price = patch.unitPrice;
@@ -242,6 +252,7 @@ export async function updateChargeLine(businessId: string, estimateId: string, l
 export async function deleteChargeLine(businessId: string, estimateId: string, lineId: string): Promise<void> {
   await requireModule(businessId, "fsm");
   const core = await coreClient();
+  await requireEditableCharges(core, estimateId);
   const { error } = await core.from("document_lines").delete().eq("id", lineId).eq("document_id", estimateId);
   if (error) throw error;
 
@@ -252,6 +263,7 @@ export async function deleteChargeLine(businessId: string, estimateId: string, l
  * full order, front to back. */
 export async function reorderChargeLines(estimateId: string, orderedLineIds: string[]): Promise<void> {
   const core = await coreClient();
+  await requireEditableCharges(core, estimateId);
   await Promise.all(
     orderedLineIds.map((lineId, index) =>
       core.from("document_lines").update({ sort_order: index }).eq("id", lineId).eq("document_id", estimateId),
