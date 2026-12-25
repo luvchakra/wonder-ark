@@ -355,6 +355,12 @@ recorded in the audit log.
 **Avatar menu → Profile** holds your personal details — name, photo, short
 bio, phone, job title, location and time zone — visible only to you.
 
+**Password.** On the Profile page, open **Change password**, enter your current
+password and the new one twice, and press **Save new password**. You stay signed in
+here, and your other devices are signed out. If you don't remember the current one,
+press **Forgot it? Email me a link**. If you sign in with Google, Microsoft or
+LinkedIn and have no password, **Email me a link** lets you set one.
+
 **Your data.** At the bottom of the Profile page, **Download my data** gives
 you a copy of the personal data WonderArk holds about you as a person, as a
 JSON file: your sign-in details (including which sign-in methods you use),
@@ -369,7 +375,7 @@ the Privacy Policy ("your rights") say the same.
 
 The avatar menu also has **Get Help** (these guides — signed-in only) and **Log Out**.
 **Log Out** signs you out of this browser only; your other devices stay signed
-in. Resetting your password signs out all your other devices.
+in. Changing or resetting your password signs out all your other devices.
 
 **Avatar menu → Appearance** switches between **Light**, **Dark** and
 **System** (follows your device). The choice is saved on the device you set

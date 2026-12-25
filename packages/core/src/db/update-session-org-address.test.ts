@@ -140,6 +140,20 @@ describe("the main address", () => {
     }
   });
 
+  // ARK-44: after sign-in the browser can stay on /dashboard while showing another page. Its
+  // buttons were redirected to /go, which refuses a POST, so Log Out did nothing.
+  it.each(["true", undefined])("lets a button press through instead of redirecting it (ORG_ADDRESS_REQUIRED=%s)", async (required) => {
+    if (required) process.env.ORG_ADDRESS_REQUIRED = required;
+    signedIn(true);
+    for (const path of ["/dashboard", "/login", "/login?next=/help"]) {
+      const response = await updateSession(
+        new NextRequest(`https://ark.example.com${path}`, { method: "POST", headers: { host: "ark.example.com", "next-action": "abc" } }),
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    }
+  });
+
   it("keeps the API, auth and the console on the main address", async () => {
     process.env.ORG_ADDRESS_REQUIRED = "true";
     signedIn(true);

@@ -346,7 +346,7 @@ export function AppSidebar({
   creditsUsedPercent?: number | Promise<number | undefined>;
   onCreateBusiness?: () => void;
   user: ShellUser;
-  onSignOut?: () => void;
+  onSignOut?: () => void | Promise<void>;
   hiddenFeatures?: readonly string[];
 }) {
   const { open, setOpen } = useSidebar();

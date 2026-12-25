@@ -1,7 +1,9 @@
 "use server";
 
 import { unstable_rethrow } from "next/navigation";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { isCurrentPassword } from "@cofounderai/core/auth/current-password";
 import { createClient } from "@cofounderai/core/db/server";
 import type { RenameActionState } from "@cofounderai/module-discovery/lib/tenancy/types";
 
@@ -89,4 +91,64 @@ export async function updateAvatarAction(
   revalidatePath("/dashboard/settings/profile");
   revalidatePath("/dashboard");
   return { success: true };
+}
+
+export type PasswordActionState = { error: string } | { success: string } | null;
+
+/** ARK-45: change the password while signed in. Asks for the current one, so an unlocked
+ * computer isn't enough to take the account over. */
+export async function changePasswordAction(
+  _prevState: PasswordActionState,
+  formData: FormData,
+): Promise<PasswordActionState> {
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  if (!currentPassword) return { error: "Enter your current password." };
+  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  if (password !== confirmPassword) return { error: "Passwords do not match." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return { error: "Not authenticated." };
+
+  const check = await isCurrentPassword(user.email, currentPassword);
+  if ("error" in check) return { error: check.error };
+  if (!check.matches) return { error: "That isn't your current password." };
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "insufficient_aal") {
+      return { error: "Your account has a second sign-in step. Open Platform admin, enter your code, then try again." };
+    }
+    return { error: error.message };
+  }
+
+  // As after a reset: whoever else knew the old password is signed out. The password is
+  // already changed, so a failure here is reported beside that, not instead of it.
+  const { error: othersError } = await supabase.auth.signOut({ scope: "others" });
+  return {
+    success: othersError
+      ? "Password changed, but your other devices may still be signed in."
+      : "Password changed. Your other devices are signed out.",
+  };
+}
+
+/** ARK-45: for someone who forgot the current password, or signs in with Google and never had
+ * one. The link goes only to the signed-in person's own address. */
+export async function emailPasswordLinkAction(): Promise<PasswordActionState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return { error: "Not authenticated." };
+
+  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+    redirectTo: `${origin}/auth/callback?next=/reset-password`,
+  });
+  if (error) return { error: error.message };
+  return { success: `We've asked for a link to be sent to ${user.email}. It can take a few minutes.` };
 }

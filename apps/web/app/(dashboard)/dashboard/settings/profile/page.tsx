@@ -4,7 +4,8 @@ import Link from "next/link";
 import { buttonVariants } from "@cofounderai/core/ui/button-variants";
 import { ProfileCard } from "@/components/settings/profile-card";
 import { CONTACT_EMAIL } from "@/lib/legal";
-import { updateAvatarAction, updateProfileAction } from "./actions";
+import { PasswordSection } from "@/components/settings/password-section";
+import { changePasswordAction, emailPasswordLinkAction, updateAvatarAction, updateProfileAction } from "./actions";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -37,6 +38,12 @@ export default async function ProfilePage() {
         timezone={(metadata.timezone ?? "") as string}
         updateProfileAction={updateProfileAction}
         updateAvatarAction={updateAvatarAction}
+      />
+
+      <PasswordSection
+        hasPasswordSignIn={(user.identities ?? []).some((identity) => identity.provider === "email")}
+        changePasswordAction={changePasswordAction}
+        emailPasswordLinkAction={emailPasswordLinkAction}
       />
 
       {/* PRIV-2: the user's own data rights, next to the details they describe. */}

@@ -165,9 +165,7 @@ export function DashboardChrome({
         user={user}
         alerts={alerts}
         chatSlot={<AiChatWidget />}
-        onSignOut={() => {
-          void signOut();
-        }}
+        onSignOut={signOut}
       >
         {activeBusinessId ? <AnnouncementBanner announcements={announcementsByBusiness?.[activeBusinessId] ?? []} /> : null}
         {children}
