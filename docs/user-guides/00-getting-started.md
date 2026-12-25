@@ -28,7 +28,9 @@ you came from an invitation, you're taken back to it instead (§8).
 
 After signing up with email/password, check your inbox and confirm your
 email address before you can log in — the signup page shows a "check your
-email" screen as a reminder.
+email" screen as a reminder. The link works once, for one hour, on any device. If it didn't
+arrive, look in your spam folder, or log in with your email and password: the page says the
+email isn't confirmed yet and offers **Send a new link**.
 
 **Forgot your password?** Use the "Forgot password?" link on the login page.
 If you signed in with Google, Microsoft or LinkedIn and would also like a

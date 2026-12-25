@@ -6,6 +6,7 @@ import { Input } from "@cofounderai/core/ui/input";
 import { PasswordInput } from "@cofounderai/core/ui/password-input";
 import { Label } from "@cofounderai/core/ui/label";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
+import { ResendConfirmation } from "./resend-confirmation";
 import { signInWithOAuthProvider, type AuthActionState } from "@/app/(auth)/actions";
 import { OAUTH_PROVIDERS, OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@cofounderai/core/auth/oauth-providers";
 
@@ -47,7 +48,7 @@ export function AuthForm({
         ) : null}
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" required />
+          <Input id="email" name="email" type="email" autoComplete="email" defaultValue={state?.email} required />
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
@@ -78,6 +79,7 @@ export function AuthForm({
           {isLogin ? "Log In" : "Create Account"}
         </SubmitButton>
       </form>
+      {state?.unconfirmed && state.email ? <ResendConfirmation key={state.email} email={state.email} /> : null}
 
       {enabledProviders.length > 0 ? (
         <>
