@@ -12,7 +12,7 @@ regardless of country; the tax half supports **India GST, US Sales Tax (plus
 (Germany, France, Belgium, Poland, Italy)** today, with more countries
 visible in the picker as "(Planned)" but not yet selectable.
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 > **Not everything here is on yet.** WonderArk starts lean and switches features on step by
 > step. Until it does for your business, you won't see **Recurring Entries**,
@@ -325,7 +325,8 @@ frequency, e-invoice eligibility).
 - **e-Invoicing** and **e-Way Bill** — these pages hold your GSP credentials (below).
   e-Invoices and e-way bills are generated and cancelled from a Service invoice's page.
 - **Evidence** — return acknowledgments, government notices and payment
-  challans kept on file for the business.
+  challans kept on file for the business. Upload a PDF, image, Word, Excel or CSV file
+  up to 4 MB.
 - **Audit Log** — a read-only, chronological record of who changed what and
   when, which you can filter by type, person and date and export. Entries
   can't be edited or deleted, so it stays a record you can rely on.

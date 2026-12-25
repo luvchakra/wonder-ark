@@ -85,7 +85,7 @@ export async function ingestInboundCrmMessage(payload: InboundCrmMessagePayload)
       crm,
       core,
     );
-    const label = payload.senderName || senderHandle;
+    const label = payload.senderName?.trim() || senderHandle;
     const assignToEmployeeId = await matchRoutingRule(
       crm,
       core,
@@ -304,7 +304,7 @@ async function findOrCreateParty(
     {
       businessId,
       kind: "person",
-      name: senderName || senderHandle,
+      name: senderName?.trim() || senderHandle,
       phone: provider === "whatsapp_business" ? senderHandle : null,
     },
     core,
