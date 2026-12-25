@@ -46,8 +46,8 @@ const selfProvision = process.env.E2E_SELF_PROVISION === "1" && adminAvailable;
 /** The signed-in desktop/mobile specs need either the seeded owner or a hand-made account. */
 const signInAvailable = selfProvision || Boolean(process.env.E2E_TEST_EMAIL && process.env.E2E_TEST_PASSWORD);
 /** Projects that can't run in this environment, reported once rather than silently dropped. */
-const ACCOUNT_PROJECTS = ["tenants", "tenants-teardown", "security", "multi-user", "multi-user-mobile", "platform-setup", "platform", "platform-mobile", "platform-switches"];
-const SIGNED_IN_PROJECTS = ["setup", "desktop", "mobile"];
+const ACCOUNT_PROJECTS = ["tenants", "tenants-teardown", "security", "multi-user", "multi-user-mobile", "platform-setup", "platform", "platform-mobile", "platform-switches", "iphone-screens"];
+const SIGNED_IN_PROJECTS = ["setup", "desktop", "mobile", "iphone-setup", "iphone"];
 const blocked = [...(adminAvailable ? [] : ACCOUNT_PROJECTS), ...(signInAvailable ? [] : SIGNED_IN_PROJECTS)];
 if (blocked.length > 0) {
   console.log(
@@ -65,7 +65,9 @@ const chosenSpecs = process.env.E2E_SPECS?.trim() ?? "";
  * Safari's engine). The nightly run sets both (ARK-08); elsewhere it's opt-in, because they
  * need `npx playwright install firefox webkit`. */
 const extraBrowsers = (process.env.E2E_BROWSERS ?? "").split(",").map((b) => b.trim()).filter(Boolean);
-const everyOtherProject = ["security", "multi-user", "unauthenticated", "desktop", "mobile", "platform", "platform-mobile", ...extraBrowsers.map((engine) => `smoke-${engine}`)];
+const everyOtherProject = ["security", "multi-user", "unauthenticated", "desktop", "mobile", "platform", "platform-mobile", ...extraBrowsers.map((engine) => `smoke-${engine}`), ...(extraBrowsers.includes("webkit") ? ["iphone", "iphone-screens"] : [])];
+/** Safari on an iPhone (ARK-40). launchOptions: PLAYWRIGHT_CHROMIUM_PATH is never a WebKit binary. */
+const IPHONE = { ...devices["iPhone 15"], launchOptions: {} };
 
 export default defineConfig({
   testDir: "./e2e",
@@ -184,6 +186,34 @@ export default defineConfig({
       // launchOptions: PLAYWRIGHT_CHROMIUM_PATH is a Chromium binary, never one for these.
       use: { ...(engine === "webkit" ? devices["Desktop Safari"] : devices["Desktop Firefox"]), launchOptions: {} },
     })),
+
+    // ARK-40: the signed-in screens in WebKit at iPhone size, whenever WebKit is asked for.
+    // It signs in through the login form in WebKit itself, so a session Safari would not
+    // keep fails "iphone-setup" instead of being hidden by cookies saved from Chromium.
+    ...(extraBrowsers.includes("webkit")
+      ? [
+          {
+            name: "iphone-setup",
+            testMatch: /auth\.setup\.ts/,
+            dependencies: selfProvision ? ["tenants"] : [],
+            use: IPHONE,
+          },
+          {
+            name: "iphone",
+            testMatch: /(^|\/)(authenticated|iphone)\/.*\.spec\.ts/,
+            dependencies: ["iphone-setup"],
+            use: { ...IPHONE, storageState: "playwright/.auth/iphone-user.json" },
+          },
+          // Overflow, labels and browser errors on the key screens (multi-user/quality.spec.ts).
+          {
+            name: "iphone-screens",
+            testMatch: /(^|\/)multi-user\/quality\.spec\.ts/,
+            grep: /mobile-390/,
+            dependencies: ["tenants"],
+            use: IPHONE,
+          },
+        ]
+      : []),
 
     // Unauthenticated flows -- must run with a clean, signed-out context, so they
     // never load the shared storageState the other projects depend on. Anchored with

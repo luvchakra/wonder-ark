@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAppCrash } from "../support/assertions";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { openSidebar } from "../support/sidebar";
 import { loadTenants, userClient } from "../support/tenants";
 
 /**
@@ -62,9 +63,8 @@ test.describe("Signed-in session", () => {
     await page.goto("/dashboard");
 
     // The account menu lives at the bottom of the nav rail, which is a drawer below `lg`
-    // -- this spec runs at both viewports, so open it only where there's a toggle.
-    const toggle = page.getByRole("button", { name: "Open sidebar" });
-    if (await toggle.isVisible()) await toggle.click();
+    // -- this spec runs at both viewports, and the helper opens it only where it is one.
+    await openSidebar(page);
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("button", { name: /log out/i }).click();
 

@@ -49,6 +49,7 @@ jobs:
       # as not run, and still writes every report.
       E2E_BUDGET_MS: "1500000"
       # ARK-08: the signed-out specs also run in Firefox and WebKit (Safari's engine).
+      # ARK-40: with webkit, the signed-in specs also run there at iPhone size.
       E2E_BROWSERS: firefox,webkit
     steps:
       - uses: actions/checkout@v4
@@ -116,7 +117,7 @@ jobs:
 
       # Never fails the step itself: the summary below decides, so the reports are always
       # written and uploaded first.
-      - name: E2E (security, multi-user, signed-out in three browsers, desktop, mobile, platform admin)
+      - name: E2E (security, multi-user, signed-out in three browsers, desktop, mobile, iPhone, platform admin)
         working-directory: apps/web
         env:
           SPECS: ${{ steps.specs.outputs.list }}

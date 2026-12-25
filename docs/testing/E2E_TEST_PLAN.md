@@ -86,7 +86,9 @@ npx playwright test --project=security --project=multi-user \
 
 - `E2E_KEEP_FIXTURES=1` skips teardown when debugging by hand.
 - `E2E_BROWSERS=firefox,webkit` adds the unauthenticated smoke on those engines (needs
-  `npx playwright install firefox webkit`). The nightly run sets it (ARK-08).
+  `npx playwright install firefox webkit`). The nightly run sets it (ARK-08). With `webkit`,
+  the signed-in specs also run at iPhone size (`iphone`), with every business page checked in
+  `e2e/iphone/screens.spec.ts` and the key screens in `iphone-screens` (ARK-40).
 - `PLAYWRIGHT_CHROMIUM_PATH` points at a pre-installed Chromium when the pinned revision
   can't be downloaded (as in the cloud sandbox this suite was built in).
 

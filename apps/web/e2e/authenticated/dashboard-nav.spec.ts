@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAppCrash } from "../support/assertions";
 import { getTestBusinessSlug } from "../support/business";
+import { openSidebar } from "../support/sidebar";
 
 test.describe("Executive Dashboard", () => {
   test("loads with Overview, Modules and Conversions sections", async ({ page }) => {
@@ -38,8 +39,7 @@ test.describe("Sidebar navigation", () => {
       (window as unknown as { __e2eStillMounted?: boolean }).__e2eStillMounted = true;
     });
 
-    const toggle = page.getByRole("button", { name: "Open sidebar" });
-    if (await toggle.isVisible()) await toggle.click();
+    await openSidebar(page);
     await page.getByRole("link", { name: "Executive Dashboard" }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -54,10 +54,9 @@ test.describe("Sidebar navigation", () => {
   test("shows the nav, and closes again when it's a drawer", async ({ page }) => {
     await page.goto("/dashboard");
     const nav = page.locator('nav[aria-label="Main"]');
-    const toggle = page.getByRole("button", { name: "Open sidebar" });
-    const isDrawer = await toggle.isVisible();
+    const isDrawer = await page.getByRole("button", { name: "Open sidebar" }).isVisible();
 
-    if (isDrawer) await toggle.click();
+    await openSidebar(page);
     await expect(nav).toBeVisible();
     await expect(page.getByRole("link", { name: "Executive Dashboard" })).toBeVisible();
 
