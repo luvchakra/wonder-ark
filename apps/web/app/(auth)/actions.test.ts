@@ -35,7 +35,6 @@ const {
   requestPasswordReset,
   resendConfirmation,
   signInWithOAuthProvider,
-  signOut,
   signup,
   updatePassword,
 } = await import("./actions");
@@ -430,6 +429,15 @@ describe("signInWithOAuthProvider", () => {
     );
   });
 
+  // ARK-44: Google otherwise signs the last account back in without asking.
+  it("always asks Google which account to use", async () => {
+    const auth = mockAuth();
+
+    await captureRedirect(() => signInWithOAuthProvider("google"));
+
+    expect(auth.signInWithOAuth.mock.calls[0]![0].options.queryParams).toEqual({ prompt: "select_account" });
+  });
+
   it("falls back to localhost for the callback when there is no origin header", async () => {
     headers.mockResolvedValue(new Headers());
     const auth = mockAuth();
@@ -438,7 +446,7 @@ describe("signInWithOAuthProvider", () => {
 
     expect(auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: "google",
-      options: { redirectTo: "http://localhost:3000/auth/callback?next=/dashboard" },
+      options: { redirectTo: "http://localhost:3000/auth/callback?next=/dashboard", queryParams: { prompt: "select_account" } },
     });
   });
 
@@ -467,7 +475,7 @@ describe("signInWithOAuthProvider — Microsoft and LinkedIn", () => {
 
     expect(auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: "azure",
-      options: { redirectTo: `${ORIGIN}/auth/callback?next=/dashboard`, scopes: "email" },
+      options: { redirectTo: `${ORIGIN}/auth/callback?next=/dashboard`, scopes: "email", queryParams: { prompt: "select_account" } },
     });
   });
 
@@ -530,21 +538,6 @@ describe("signInWithOAuthProvider — back to a help page", () => {
     await captureRedirect(() => signInWithOAuthProvider("google", "/platform/settings"));
 
     expect(auth.signInWithOAuth.mock.calls[0]![0].options.redirectTo).toBe(`${ORIGIN}/auth/callback?next=/dashboard`);
-  });
-});
-
-describe("signOut", () => {
-  it("signs out this browser only and returns to login", async () => {
-    const auth = mockAuth();
-
-    expect(await captureRedirect(() => signOut())).toBe("/login");
-    expect(auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
-  });
-
-  it("still returns to login if the provider sign-out errors", async () => {
-    mockAuth({ signOut: vi.fn().mockResolvedValue({ error: { message: "network" } }) });
-
-    expect(await captureRedirect(() => signOut())).toBe("/login");
   });
 });
 

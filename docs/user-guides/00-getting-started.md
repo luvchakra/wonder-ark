@@ -25,6 +25,7 @@ see one, use your email and password.
 There is no separate sign-up step for these buttons: signing in with one for
 the first time creates your account and takes you to your dashboard (§2); if
 you came from an invitation, you're taken back to it instead (§8).
+Google and Microsoft ask which account to use every time.
 
 After signing up with email/password, check your inbox and confirm your
 email address before you can log in — the signup page shows a "check your

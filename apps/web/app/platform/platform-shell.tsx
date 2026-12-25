@@ -10,7 +10,6 @@ import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { cn } from "@cofounderai/core/lib/utils";
 import { PLATFORM_NAV_GROUPS } from "./platform-nav";
-import { signOut } from "../(auth)/actions";
 
 /**
  * PLATFORM-P0-19.1 ("Dedicated Admin Layout", docs/plan/09-PLATFORM-ADMIN-PORTAL-
@@ -79,7 +78,7 @@ export function PlatformShell({
           <a href="/go?to=business" className="font-medium text-zinc-200 underline-offset-4 hover:text-white hover:underline">
             Your business
           </a>
-          <form action={signOut}>
+          <form action="/auth/sign-out" method="post">
             <button type="submit" className="font-medium text-zinc-200 underline-offset-4 hover:text-white hover:underline">
               Sign out
             </button>

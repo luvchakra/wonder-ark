@@ -222,6 +222,10 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, returnTo?
       // The request's own origin: on an organization's address, social sign-in returns there
       // (needs the wildcard in Supabase's redirect allow-list) and lands on its home.
       redirectTo: `${origin}/auth/callback?next=${signInReturnPath(returnTo) ?? ((await onOrgAddress()) ? "/" : "/dashboard")}`,
+      // ARK-44: without this, Google and Microsoft reuse the last account without asking, so
+      // after logging out there was no way to sign in as someone else. LinkedIn has no
+      // account chooser to ask for.
+      ...(provider === "linkedin_oidc" ? {} : { queryParams: { prompt: "select_account" } }),
       // Microsoft only returns the address when asked for the `email` scope; without it
       // Supabase can't create the user (Supabase's Azure guide).
       ...(provider === "azure" ? { scopes: "email" } : {}),
@@ -239,13 +243,4 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, returnTo?
     redirect(`/login?error=${encodeURIComponent(reason)}`);
   }
   redirect(data.url);
-}
-
-/** Ends this browser's session only. Supabase's default ends every session the person has, so
- * logging out on a phone quietly signed out the laptop, and work in progress there was lost
- * (E2E-DEF-011). A password reset still ends the others, in updatePassword above. */
-export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: "local" });
-  redirect("/login");
 }

@@ -63,6 +63,7 @@ Anything a lower layer can prove is proved there; E2E repeats only what needs th
 | SEC-LIC-UI, SEC-RBAC-UI | same | not-licensed page for A2's other modules; viewer has no invite/role controls |
 | SEC-PLAT | same | non-admin redirected from all 23 platform pages; aal2 (self-enrolled TOTP) non-admin still sees no platform data |
 | ADM-01, ADM-02 | `platform/pages.spec.ts` | every page in the admin menu opens cleanly on desktop and Pixel 7; a returning admin needs a current two-factor code |
+| ADM-03, ADM-04 | `platform/sign-out.spec.ts` | Sign out lands on the sign-in page from a page left open across a deployment, or after signing out in another tab (ARK-44) |
 | ADM-PLAN | `platform/plans.spec.ts` | create, edit and fill a plan (modules, limit, price); what a customer then sees |
 | ADM-BILL-01..03 | `platform/billing.spec.ts` | billing and lifecycle settings; provider keys never shown again; find and cancel a subscription |
 | ADM-AI-01..02 | `platform/ai.spec.ts` | AI routing policy saved, shown and audited; one AI feature switched off and on |
