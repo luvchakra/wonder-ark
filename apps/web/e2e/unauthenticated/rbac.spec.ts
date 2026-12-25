@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../support/test";
 
 /**
  * RBAC-27 / RBAC-36 -- an invitation link opened signed out reveals nothing about the
@@ -14,9 +15,17 @@ test.describe("Invitation link (signed out)", () => {
     await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
   });
 
-  test("continuing to sign in keeps the token out of the URL", async ({ page }) => {
-    await page.goto("/invite/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/continue?to=login");
+  test("continuing to sign in keeps the token out of the URL", async ({ page, browserName }) => {
+    const path = "/invite/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/continue?to=login";
+    const redirect = await page.request.get(path, { maxRedirects: 0 });
+    const setCookie = redirect.headersArray().find((h) => h.name.toLowerCase() === "set-cookie" && h.value.startsWith("wa_pending_invite="));
+    expect(setCookie?.value).toMatch(/;\s*HttpOnly/i);
+
+    await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
+    // The cookie is Secure, and WebKit, unlike the others, won't store a Secure cookie from
+    // http://localhost, where this suite serves the app. Over https, as deployed, it does.
+    if (browserName === "webkit" && new URL(page.url()).protocol === "http:") return;
     const cookies = await page.context().cookies();
     const invite = cookies.find((c) => c.name === "wa_pending_invite");
     expect(invite?.httpOnly).toBe(true);

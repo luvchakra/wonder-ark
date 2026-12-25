@@ -1,4 +1,5 @@
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, type Page } from "@playwright/test";
+import { test } from "../support/test";
 
 /**
  * BRAND-13 -- the "install the app" banner on the public landing page. Chromium cannot
@@ -17,8 +18,8 @@ function phone(name: string) {
 const pixel7 = phone("Pixel 7");
 const iphone14 = phone("iPhone 14");
 /** Overrides `isMobile` per browser: on for every engine that supports it. */
-const mobileWhereSupported = async ({ browserName }: { browserName: string }, use: (on: boolean) => Promise<void>) => {
-  await use(browserName !== "firefox");
+const mobileWhereSupported = async ({ browserName }: { browserName: string }, provide: (on: boolean) => Promise<void>) => {
+  await provide(browserName !== "firefox");
 };
 
 const banner = (page: Page) => page.getByRole("region", { name: /install the .+ app/i });

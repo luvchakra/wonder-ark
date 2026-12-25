@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../support/test";
 import { expectNoAppCrash } from "../support/assertions";
 
 /** BRAND-06 / BRAND-07 / BRAND-08 / BRAND-12 -- the public face of the identity. */

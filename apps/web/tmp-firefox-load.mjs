@@ -7,11 +7,10 @@ createServer((q, r) => {
   r.writeHead(200, { "content-type": "text/html" }).end("<title>x</title>" + Array.from({ length: 20 }, (_, i) => `<img src=/i${i}>`).join(""));
 }).listen(3999);
 const cases = {
-  app: ["http://localhost:3100/signup", {}],
-  appNoVideo: ["http://localhost:3100/signup", { video: false }],
-  control: ["http://localhost:3999/", {}],
+  plain: ["http://localhost:3100/signup", {}],
+  fixed: ["http://localhost:3100/signup", { fixed: true }],
 };
-async function worker(name, url, video, n) {
+async function worker(name, url, video, n, fixed) {
   let hangs = 0;
   let browser = await firefox.launch();
   for (let i = 0; i < n; i++) {
@@ -24,7 +23,10 @@ async function worker(name, url, video, n) {
     page.on("requestfinished", (r) => open.delete(r.url()));
     page.on("requestfailed", (r) => open.delete(r.url()));
     try {
-      await page.goto(url, { timeout: 12000 });
+      if (fixed) {
+        await page.goto(url, { timeout: 12000, waitUntil: "commit" });
+        await page.waitForFunction(() => document.readyState === "complete", null, { timeout: 12000 });
+      } else await page.goto(url, { timeout: 12000 });
     } catch (e) {
       hangs++;
       const state = await Promise.race([
@@ -44,7 +46,7 @@ async function worker(name, url, video, n) {
 for (const [name, [url, o]] of Object.entries(cases)) {
   const t = Date.now();
   const video = o.video !== false;
-  const h = await Promise.all([1, 2, 3].map(() => worker(name, url, video, 120)));
-  console.log("RESULT", name, "hangs", h.join("+"), "of 360 in", Math.round((Date.now() - t) / 1000), "s");
+  const h = await Promise.all([1, 2, 3].map(() => worker(name, url, video, name === "fixed" ? 200 : 60, o.fixed)));
+  console.log("RESULT", name, "hangs", h.join("+"), "in", Math.round((Date.now() - t) / 1000), "s");
 }
 process.exit(0);
