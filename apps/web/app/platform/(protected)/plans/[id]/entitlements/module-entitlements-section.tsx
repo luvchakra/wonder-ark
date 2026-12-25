@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { moduleAppName } from "@cofounderai/core/admin/module-names";
 import { toast } from "sonner";
 import { Switch } from "@cofounderai/core/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@cofounderai/core/ui/table";
@@ -38,7 +39,7 @@ export function ModuleEntitlementsSection({
         toast.error(result.error);
         return;
       }
-      toast.success(`${moduleKey} ${next ? "enabled" : "disabled"} for this plan.`);
+      toast.success(`${moduleAppName(moduleKey)} ${next ? "enabled" : "disabled"} for this plan.`);
     });
   }
 

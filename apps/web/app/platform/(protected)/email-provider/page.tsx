@@ -10,6 +10,9 @@ import { EmailProviderDialog } from "./email-provider-dialog";
  * second field here). No email routes through this table: every email the platform sends
  * goes through the SMTP mailbox set on Keys (EMAIL-SMTP-01, owner 2026-11-24).
  *
+ * ARK-13: people came here to connect email, so the page says it is only a record and links
+ * to where each mailbox is connected.
+ *
  * A single settings surface, not a list of rows -- singleton `platform.email_provider`, same
  * shape as `/platform/ai-feature-policies`, so no table/mobile-card split applies here
  * (CLAUDE.md development principle #12 targets a page whose *primary* content is a table of
@@ -22,20 +25,22 @@ export default async function PlatformEmailProviderPage() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Email Provider</h1>
-        <p className="text-sm text-zinc-400">
-          A record of the provider and reply-to address. Every change here is recorded with a reason.
-        </p>
+        <p className="text-sm text-zinc-400">This page only keeps a record. Nothing entered here connects or sends email.</p>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-amber-900/60 bg-amber-950/20 p-4 text-sm text-amber-200">
+      <div className="flex flex-col gap-2 rounded-2xl border border-amber-900/60 bg-amber-950/20 p-4 text-sm text-amber-200">
         <p>
-          Every email the platform sends (invitations, billing notices, reminders, invoices and estimates, GST
-          reminders, alerts, and outreach from businesses with no mailbox of their own) goes out through the SMTP
-          mailbox set on{" "}
-          <Link href="/platform/keys" className="underline hover:text-amber-100">
-            Keys
+          <Link href="/platform/keys#email" className="font-medium underline hover:text-amber-100">
+            Connect mailbox
           </Link>{" "}
-          (Email: server, port, username, password and from address).
+          for the emails WonderArk sends itself: invitations, billing notices, reminders, invoices and alerts.
+        </p>
+        <p>
+          A business connects its own mailbox for campaigns.{" "}
+          <Link href="/dashboard" className="underline hover:text-amber-100">
+            Open the business
+          </Link>
+          , then its campaign in Discovery, and use Sending from.
         </p>
       </div>
 

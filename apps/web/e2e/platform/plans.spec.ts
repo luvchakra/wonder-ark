@@ -60,11 +60,11 @@ test("ADM-PLAN an admin creates, edits and fills a plan, and customers see it", 
     await row.getByRole("link", { name: "Entitlements" }).click();
     await expect(page.getByRole("heading", { level: 1, name: `${NAME} — Entitlements` })).toBeVisible();
 
-    // The portal lists the catalogue's own module names: customers' "Finance" is "GST" here.
-    const finance = main.getByRole("switch", { name: "Toggle GST for this plan" });
+    // ARK-36: the portal uses the names customers see.
+    const finance = main.getByRole("switch", { name: "Toggle Finance for this plan" });
     await expect(finance).toBeChecked();
     await finance.click();
-    await expect(page.getByText("gst disabled for this plan.")).toBeVisible();
+    await expect(page.getByText("Finance disabled for this plan.")).toBeVisible();
 
     const users = main.getByRole("row").filter({ has: page.getByRole("cell", { name: "Users", exact: true }) });
     await expect(users).toContainText("Not configured");
