@@ -14,7 +14,7 @@ import {
 } from "@cofounderai/core/ui/table";
 import { MovementModal, type MovementActionState } from "./movement-modal";
 import { num } from "@cofounderai/core/lib/format";
-import type { LookupOption, StockLevel } from "../../lib/stock/types";
+import { usableQuantity, type LookupOption, type StockLevel } from "../../lib/stock/types";
 
 /** Ported from stockpilot-ai-ops's routes/_authenticated/inventory.tsx `Inventory`
  * component -- a read-mostly stock-levels table plus a "Record movement" form (stock on
@@ -68,7 +68,7 @@ export function StockList({
           <ul className="divide-y md:hidden">
             {levels.map((row) => {
               const available = row.quantity - row.reserved - row.damaged - row.expired;
-              const low = row.reorder_point > 0 && row.quantity <= row.reorder_point;
+              const low = row.reorder_point > 0 && usableQuantity(row) <= row.reorder_point;
               return (
                 <li key={row.id} className="flex flex-col gap-2 p-3 text-sm">
                   <div className="flex min-w-0 items-start justify-between gap-2">
@@ -136,7 +136,7 @@ export function StockList({
             <TableBody>
               {levels.map((row) => {
                 const available = row.quantity - row.reserved - row.damaged - row.expired;
-                const low = row.reorder_point > 0 && row.quantity <= row.reorder_point;
+                const low = row.reorder_point > 0 && usableQuantity(row) <= row.reorder_point;
                 return (
                   <TableRow key={row.id}>
                     <TableCell className="font-medium">
