@@ -21,10 +21,6 @@ function staticPages(dir = APP, path = ""): string[] {
   });
 }
 
-/** iOS zooms the page in when a field with text under 16px is tapped, and leaves it zoomed.
- * Known on these pages, reported and not yet fixed; take a page off once it is. */
-const KNOWN_SMALL_FIELDS = new Set(["/discovery/marketing/content/new"]);
-
 const pages = [...new Set(staticPages())].sort();
 const sections = [...new Set(pages.map((path) => path.split("/")[1]))];
 
@@ -58,7 +54,8 @@ for (const section of sections) {
       if (found.signedOut) problems.push(`${path}: signed out`);
       if (found.crashed) problems.push(`${path}: shows the error page`);
       if (found.overflow > 1) problems.push(`${path}: scrolls sideways by ${found.overflow}px`);
-      if (found.small.length > 0 && !KNOWN_SMALL_FIELDS.has(path)) problems.push(`${path}: fields iOS zooms into: ${found.small.join(", ")}`);
+      // iOS zooms the page in when a field with text under 16px is tapped, and leaves it zoomed.
+      if (found.small.length > 0) problems.push(`${path}: fields iOS zooms into: ${found.small.join(", ")}`);
       try {
         errors.assertClean();
       } catch (error) {
@@ -69,6 +66,22 @@ for (const section of sections) {
     expect(problems).toEqual([]);
   });
 }
+
+test("a tap on the menu button before the page's script has loaded still opens the menu", async ({ page }) => {
+  // ARK-41: hold every script back, tap, then let them through.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/dashboard", { waitUntil: "commit" });
+  const nav = page.locator('nav[aria-label="Main"]');
+  await page.getByRole("button", { name: "Open sidebar" }).tap();
+  await expect(nav).toBeHidden();
+  release();
+  await expect(nav).toBeVisible();
+});
 
 test("dates typed into a form in Safari are saved and shown again", async ({ page }) => {
   // Writes a campaign, so only into the suite's own throwaway business.

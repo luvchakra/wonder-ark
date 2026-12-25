@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import type {} from "./early-menu-tap-script";
 
 type SidebarContextValue = {
   open: boolean;
@@ -20,6 +21,10 @@ const SidebarContext = createContext<SidebarContextValue | null>(null);
  */
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  // ARK-41: a tap on the menu button made before this script loaded opens the drawer now.
+  useEffect(() => {
+    if (window.__takeEarlyMenuTap?.()) setOpen(true);
+  }, []);
   return <SidebarContext.Provider value={{ open, setOpen }}>{children}</SidebarContext.Provider>;
 }
 

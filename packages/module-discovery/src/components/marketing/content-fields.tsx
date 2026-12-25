@@ -70,7 +70,7 @@ export function ContentFields({
         <Textarea id="brief" name="brief" rows={3} maxLength={4000} defaultValue={c?.brief ?? ""} />
       </Field>
       <Field label="Body" htmlFor="body">
-        <Textarea id="body" name="body" rows={14} maxLength={100000} defaultValue={c?.body ?? ""} className="font-mono text-sm" />
+        <Textarea id="body" name="body" rows={14} maxLength={100000} defaultValue={c?.body ?? ""} className="font-mono" />
       </Field>
       <Field label="Summary" htmlFor="summary">
         <Textarea id="summary" name="summary" rows={2} maxLength={2000} defaultValue={c?.summary ?? ""} />

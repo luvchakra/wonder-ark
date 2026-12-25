@@ -12,6 +12,7 @@ import {
   BRAND_TITLE,
   BRAND_TITLE_TEMPLATE,
 } from "@cofounderai/core/brand/identity";
+import { EarlyMenuTapScript } from "@cofounderai/core/shell/early-menu-tap-script";
 import { ThemeProvider } from "@cofounderai/core/theme/theme-provider";
 import { ThemeScript } from "@cofounderai/core/theme/theme-script";
 import { TopProgressBar } from "@cofounderai/core/navigation/top-progress-bar";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <ThemeScript />
         <InstallPromptCaptureScript />
+        <EarlyMenuTapScript />
       </head>
       <body className="min-h-full flex flex-col">
         <Suspense fallback={null}>
