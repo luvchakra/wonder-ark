@@ -90,6 +90,27 @@ test("post-recurring-entries posts every month that is due, once", async ({ requ
   });
 });
 
+test("post-recurring-entries posts nothing while Finance isn't active, and catches up after", async ({ request }) => {
+  await withBusiness("Recurring licence", ["gst"], async (businessId) => {
+    const account = (account_number: string, name: string, type: string) => insertRow("gst", "accounts", { business_id: businessId, account_number, name, type });
+    const rent = await account("6100", "e2e-qa Rent", "expense");
+    const bank = await account("1100", "e2e-qa Bank", "asset");
+    const today = new Date().toISOString().slice(0, 10);
+    await insertRow("gst", "recurring_entries", {
+      business_id: businessId, name: "e2e-qa Rent", frequency: "monthly", anchor_date: today, template_lines: [{ accountId: rent.id, debit: 25000, credit: 0 }, { accountId: bank.id, debit: 0, credit: 25000 }],
+    });
+    const postedAfter = async (license: object) => {
+      const { error } = await adminClient("core").from("licenses").update(license).eq("business_id", businessId).eq("module_key", "gst");
+      expect(error).toBeNull();
+      await runJob(request, "post-recurring-entries");
+      return (await rows("gst", "journal_entries", { business_id: businessId }, "posting_date")).map((e) => e.posting_date);
+    };
+    expect(await postedAfter({ status: "grace", grace_ends_at: daysFromNow(5) }), "read-only period").toEqual([]);
+    expect(await postedAfter({ status: "expired", grace_ends_at: null }), "ended").toEqual([]);
+    expect(await postedAfter({ status: "active" }), "switched back on").toEqual([today]);
+  });
+});
+
 test("escalate-conversations raises unanswered messages by how long they have waited", async ({ request }) => {
   await withBusiness("Escalation", ["crm"], async (businessId) => {
     const employee = () => insertRow("core", "employees", { business_id: businessId });

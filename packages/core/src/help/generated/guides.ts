@@ -320,7 +320,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     "order": 5,
     "title": "Finance: Accounting, Banking & Tax",
     "summary": "Finance is your books: a real double-entry ledger that the rest of the platform posts into automatically, plus bank reconciliation, financial statements, and tax registration and filing preparation.",
-    "lastUpdated": "2026-12-24",
+    "lastUpdated": "2026-12-25",
     "sections": [
       {
         "id": "navigation",
@@ -400,7 +400,7 @@ export const HELP_GUIDES: HelpGuide[] = [
       {
         "id": "budget-and-recurring-entries",
         "heading": "Budget and Recurring Entries",
-        "body": "- **Budget** — compares budget against actual with the variance, year to date. To enter the\n  figures, click **Set budget** (Owner, Admin, Accountant and Finance Manager roles — anyone\n  with permission to edit the chart of accounts). Pick the **Fiscal year**, type a monthly\n  amount for each income, cost of sales and expense account you want to track — a grid of\n  accounts and months on a wide screen, one card per account on a phone — and click **Save**.\n  A blank month means no budget for it; clearing a figure removes it. Each save is recorded in\n  the audit log.\n- **Recurring Entries** — a journal template plus a schedule: every month, every three\n  months, every six months or every year. Due entries are posted automatically once a day (a missed day catches up, and nothing posts twice); each is a normal journal entry you can review and reverse.\n\nNeither uses AI. Finance is deterministic arithmetic, and the platform's own\nengineering rules say not to put a language model where arithmetic belongs."
+        "body": "- **Budget** — compares budget against actual with the variance, year to date. To enter the\n  figures, click **Set budget** (Owner, Admin, Accountant and Finance Manager roles — anyone\n  with permission to edit the chart of accounts). Pick the **Fiscal year**, type a monthly\n  amount for each income, cost of sales and expense account you want to track — a grid of\n  accounts and months on a wide screen, one card per account on a phone — and click **Save**.\n  A blank month means no budget for it; clearing a figure removes it. Each save is recorded in\n  the audit log.\n- **Recurring Entries** — a journal template plus a schedule: every month, every three\n  months, every six months or every year. Due entries are posted automatically once a day (a missed day catches up, and nothing posts twice); each is a normal journal entry you can review and reverse. Nothing\n  is posted while Finance is switched off or read-only; switching it back on posts what fell due.\n\nNeither uses AI. Finance is deterministic arithmetic, and the platform's own\nengineering rules say not to put a language model where arithmetic belongs."
       },
       {
         "id": "tax-set-your-country-and-regime",

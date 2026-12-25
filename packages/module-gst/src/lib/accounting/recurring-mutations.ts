@@ -93,6 +93,10 @@ export interface RecurringRunResult {
  * A locked period is skipped, not failed. A recurring entry that reaches a closed month
  * should not stop every later month from posting, and it must never be the reason a
  * filed period changes.
+ *
+ * ARK-37: posts only while the business's Finance licence is active, the same gate as every
+ * other automatic posting -- not in ADR-9's read-only grace period either. `last_run_on` is
+ * left alone, so switching Finance back on posts what fell due in between.
  */
 export async function runRecurringEntry(
   businessId: string,
@@ -123,6 +127,10 @@ export async function runRecurringEntry(
     template_lines: RecurringTemplateLine[];
   };
   if (!row.is_active) return { posted: 0, skipped: 0, problems: [] };
+
+  const { data: licensed, error: licenseError } = await core.rpc("has_module_write", { p_business_id: businessId, p_key: "gst" });
+  if (licenseError) throw licenseError;
+  if (!licensed) return { posted: 0, skipped: 0, problems: [] };
 
   const occurrences = dueOccurrences(row.anchor_date, row.frequency, asOf, {
     lastRunOn: row.last_run_on,

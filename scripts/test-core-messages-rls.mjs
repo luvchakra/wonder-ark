@@ -79,6 +79,21 @@ async function main() {
         "Bob cannot post a message against Alice's thread while claiming it as his own business",
       );
 
+      console.log("Verifying an inbound email is stored once per business, and a record has one thread (ARK-38)...");
+      const inbound = (businessId, threadId) =>
+        `insert into core.messages (business_id, thread_id, direction, body, provider_message_id) values ('${businessId}', '${threadId}', 'inbound', 'Running late', 'id:<abc@example.com>')`;
+      const otherThread = psql(`insert into core.threads (business_id, entity_type, entity_id) values ('${aliceBusiness}', 'job', gen_random_uuid()) returning id`);
+      psql(inbound(aliceBusiness, aliceThread));
+      assertThrows(() => psql(inbound(aliceBusiness, aliceThread)), "the same email is refused the second time");
+      assertThrows(() => psql(inbound(aliceBusiness, otherThread)), "the same email is refused on another job of the same business");
+      const bobThread = psql(`insert into core.threads (business_id, entity_type, entity_id) values ('${bobBusiness}', 'job', gen_random_uuid()) returning id`);
+      psql(inbound(bobBusiness, bobThread));
+      psql(`delete from core.threads where id in ('${bobThread}', '${otherThread}')`);
+      assertThrows(
+        () => psqlAsAlice(`insert into core.threads (business_id, entity_type, entity_id) values ('${aliceBusiness}', 'job', '${aliceJobId}')`),
+        "a second thread for the same record is refused",
+      );
+
       console.log("Verifying tenant isolation on threads/messages...");
       assertEqual(psqlAsBob("select count(*) from core.threads"), "0", "Bob sees none of Alice's threads");
       assertEqual(psqlAsBob("select count(*) from core.messages"), "0", "Bob sees none of Alice's messages");
