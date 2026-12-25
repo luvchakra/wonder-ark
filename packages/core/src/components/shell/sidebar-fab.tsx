@@ -14,6 +14,7 @@ export function SidebarFab() {
   return (
     <button
       type="button"
+      data-menu-button=""
       onClick={() => setOpen(!open)}
       aria-label={open ? "Close menu" : "Open menu"}
       aria-expanded={open}
