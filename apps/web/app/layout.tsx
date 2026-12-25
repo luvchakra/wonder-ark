@@ -64,7 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {/* ARK-01: so nobody takes the test site for the live one. */}
           {isTestSite() ? (
             <p role="note" className="bg-foreground px-4 py-1.5 text-center text-xs font-medium text-background">
-              Test site: made-up data only. Emails and messages are not sent.
+              Test site. Emails and messages are not sent.
             </p>
           ) : null}
           {children}

@@ -127,6 +127,7 @@ See `docs/REPO-LAYOUT.md`. Create directories as stories need them; don't pre-cr
 ## Environment
 
 - `apps/web/.env.local` (gitignored) holds real dev Supabase keys. Never commit it, log it, or put secrets in code, comments or commit messages.
+- **Test site** (ARK-01): its own address and database, made-up data only, nothing sent. `npm run deploy:test -- <branch>`; rules in `docs/ops/test-environment.md`. Not a required step until the owner says so.
 - `apps/web/.env.example` lists variable names with placeholder values only.
 - Stored secrets (AI provider keys, billing, GSP) are encrypted at rest (`packages/core/src/crypto/api-key.ts`) and masked on read. Never log a decrypted secret, send one to the client, or add a secret type that bypasses that path.
 - If a secret appears in chat, a log or a commit, recommend rotating it.
