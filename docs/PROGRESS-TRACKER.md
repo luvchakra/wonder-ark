@@ -494,7 +494,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-17.1` | Website claims match the app | ✅ Done | `apps/web/components/marketing/claims.test.ts` +2 |
 | `PLATFORM-P1-18.1` | The portal is tested as its admin uses it | ✅ Done | `apps/web/e2e/platform.setup.ts` +1 |
 | `PLATFORM-P1-19.1` | Feedback from users | ✅ Done | `apps/web/app/(dashboard)/layout.tsx` +16 |
-| `PLATFORM-P1-20.1` | Free to use until 31 March 2027 | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/plans/page.tsx` +9 |
+| `PLATFORM-P1-20.1` | Free to use until 31 March 2027 | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/plans/page.tsx` +12 |
 
 ## Discovery — offering-centric upgrade
 
