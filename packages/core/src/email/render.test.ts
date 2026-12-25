@@ -115,16 +115,16 @@ describe("renderEmailHtml", () => {
     expect(html).not.toContain("&amp;amp;");
   });
 
-  it("BRAND-11: platform mail carries the canonical WonderArk header image, never a recreated logo", () => {
+  it("BRAND-11: platform mail carries the WonderArk name and tagline as text (EMAIL-BRAND-02)", () => {
     const html = renderEmailHtml({ ...BASE, brandName: "WonderArk", platform: true });
-    expect(html).toMatch(/<img src="https?:\/\/[^"]+\/brand\/email-header\.png"/);
-    expect(html).toContain('alt="WonderArk — Business in One Place"');
+    expect(html).toMatch(/>Wonder<span [^>]+>Ark<\/span><\/p>/);
+    expect(html).toContain("Business in One Place");
     expect(renderEmailHtml({ ...BASE, platform: true, action: { label: "Open", url: "https://ark.example" } })).toContain("background-color:#0067D9");
   });
 
   it("business mail keeps the business's own name and no WonderArk header (§19)", () => {
     const html = renderEmailHtml(BASE);
-    expect(html).not.toContain("email-header.png");
+    expect(html).not.toContain("Business in One Place");
     expect(html).toContain(BASE.brandName.replace(/&/g, "&amp;"));
   });
 });

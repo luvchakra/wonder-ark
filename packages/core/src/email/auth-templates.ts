@@ -1,5 +1,4 @@
 import { BRAND_NAME } from "../lib/brand";
-import { SITE_URL } from "../site";
 import { renderEmailHtml, type EmailAction } from "./render";
 
 /**
@@ -46,6 +45,5 @@ export const AUTH_TEMPLATE_NAMES = Object.keys(TEMPLATES) as AuthTemplateName[];
 export function authEmailTemplate(name: AuthTemplateName): { subject: string; html: string } {
   const { subject, ...content }: AuthTemplate = TEMPLATES[name];
   const html = renderEmailHtml({ brandName: BRAND_NAME, ...content, websiteUrl: "{{ .SiteURL }}", replyToEmail: "", platform: true });
-  // The logo comes from whichever site the Supabase project serves.
-  return { subject, html: `${html.replaceAll(SITE_URL, "{{ .SiteURL }}")}\n` };
+  return { subject, html: `${html}\n` };
 }

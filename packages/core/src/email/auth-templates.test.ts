@@ -16,10 +16,7 @@ describe("authEmailTemplate", () => {
     expect(html).not.toContain(".ConfirmationURL");
   });
 
-  it("takes the logo from the project's own site, and never names a local address", () => {
-    for (const name of AUTH_TEMPLATE_NAMES) {
-      expect(authEmailTemplate(name).html).toContain('src="{{ .SiteURL }}/brand/email-header.png"');
-      expect(authEmailTemplate(name).html).not.toContain("localhost");
-    }
+  it("never names a local address", () => {
+    for (const name of AUTH_TEMPLATE_NAMES) expect(authEmailTemplate(name).html).not.toContain("localhost");
   });
 });
