@@ -91,7 +91,7 @@ test("ADM-PLAN an admin creates, edits and fills a plan, and customers see it", 
 
   await test.step("Compare plans shows the same modules", async () => {
     await page.goto("/platform/plans/compare");
-    await expect(main.getByRole("switch", { name: `GST in ${NAME}` })).not.toBeChecked();
+    await expect(main.getByRole("switch", { name: `Finance in ${NAME}` })).not.toBeChecked();
     await expect(main.getByRole("switch", { name: `CRM in ${NAME}` })).toBeChecked();
   });
 
