@@ -19,19 +19,19 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 648 |
+| ✅ Done | 649 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 1 |
-| **Total** | **732** |
+| **Total** | **733** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
 | [Platform build-out](./plan/04-CLAUDE-CODE-BACKLOG.md) | 74 | 1 | 1 | 76 |
-| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 141 | 7 | 0 | 148 |
+| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 142 | 7 | 0 | 149 |
 | [Discovery — offering-centric upgrade](./plan/10-DISCOVERY-OFFERING-CENTRIC-BACKLOG.md) | 56 | 1 | 1 | 58 |
 | [Discovery — opportunity intelligence](./plan/08-DISCOVERY-OPPORTUNITY-INTELLIGENCE-BACKLOG.md) | 0 | 30 | 0 | 30 |
 | [Compliance / Finance — global tax](./plan/11-COMPLIANCE-GLOBAL-TAX-BACKLOG.md) | 87 | 41 | 0 | 128 |
@@ -494,6 +494,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-17.1` | Website claims match the app | ✅ Done | `apps/web/components/marketing/claims.test.ts` +2 |
 | `PLATFORM-P1-18.1` | The portal is tested as its admin uses it | ✅ Done | `apps/web/e2e/platform.setup.ts` +1 |
 | `PLATFORM-P1-19.1` | Feedback from users | ✅ Done | `apps/web/app/(dashboard)/layout.tsx` +16 |
+| `PLATFORM-P1-20.1` | Free to use until 31 March 2027 | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/plans/page.tsx` +9 |
 
 ## Discovery — offering-centric upgrade
 

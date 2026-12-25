@@ -1,3 +1,4 @@
+import { FREE_UNTIL } from "@cofounderai/core/billing/free-period";
 import { BRAND_NAME } from "@cofounderai/core/lib/brand";
 import { FadeIn } from "./fade-in";
 
@@ -9,7 +10,7 @@ const FAQS: [string, string][] = [
     `${BRAND_NAME} is one portal, one login, five independently licensed modules: Discovery (customer acquisition), Inventory (products, purchasing and stock), Service (field service and jobs), CRM (a unified inbox and pipeline) and Finance (accounting, banking and GST). Every module shares the same underlying customer, item and document data.`,
   ],
   [
-    "Do I have to buy all five modules?",
+    "Do I have to use all five modules?",
     "No. License only the modules your business needs today, and add more later. A module you haven't licensed simply doesn't appear -- other modules keep working normally.",
   ],
   [
@@ -37,8 +38,8 @@ const FAQS: [string, string][] = [
     "Yes. Every list can be exported to CSV or Excel with the filters you've applied, and large exports run in the background with a download link when they're ready. Exports respect each person's permissions.",
   ],
   [
-    "How do I pay?",
-    "You don't need to yet. Online payment isn't open, so you can turn on every module at no charge for now, with no card needed. If you'd like to talk about a paid plan, email us from the Pricing page.",
+    "What does it cost?",
+    `You don't need to. Everything is free to use until ${FREE_UNTIL}, with no card needed. We'll publish payment plans after that. Until then, use it, enjoy it and tell us what you think.`,
   ],
   [
     "Is my business's data isolated from other businesses?",

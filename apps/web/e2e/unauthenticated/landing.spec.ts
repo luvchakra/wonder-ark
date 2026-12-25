@@ -8,10 +8,8 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("link", { name: /log in/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /create your account|sign up|get started/i }).first()).toBeVisible();
 
-    // Pricing tiers -- CLAUDE.md's own product decision names these three exactly.
-    for (const tier of ["Free", "Pro", "Max"]) {
-      await expect(page.getByText(tier, { exact: true }).first()).toBeVisible();
-    }
+    // PLATFORM-P1-20.1: free until the plans are published, so no tiers.
+    await expect(page.getByRole("heading", { name: "Free to use until 31 March 2027" })).toBeVisible();
 
     await expect(page.locator("footer")).toBeVisible();
   });

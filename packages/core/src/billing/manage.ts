@@ -1,3 +1,4 @@
+import { PLANS_NOT_PUBLISHED_ERROR, PLANS_PUBLISHED } from "./free-period";
 import { createAdminClient } from "../db/admin";
 import { SITE_URL } from "../site";
 import { requireBillingManager } from "./access";
@@ -168,6 +169,7 @@ export async function previewPlanChange(businessId: string, planId: string, inte
 
 export async function changePlan(businessId: string, planId: string, interval: BillingInterval): Promise<PlanChangePreview> {
   const manager = await requireBillingManager(businessId);
+  if (!PLANS_PUBLISHED) throw new ManageBillingError(PLANS_NOT_PUBLISHED_ERROR);
   const preview = await previewPlanChange(businessId, planId, interval);
   const sub = (await currentSubscription(businessId))!;
   const p = await providerFor(sub);

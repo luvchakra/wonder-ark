@@ -17,7 +17,13 @@ const page = [Faq, Pricing, Trust]
 describe("home page claims", () => {
   it("doesn't offer payment methods that aren't switched on", () => {
     expect(page).not.toMatch(/\bUPI\b|Razorpay|Stripe|pay securely/i);
-    expect(page).toContain("Online payment isn&#x27;t open");
+  });
+
+  // PLATFORM-P1-20.1
+  it("says it is free until 31 March 2027 and shows no plan or price", () => {
+    expect(page).toContain("Free to use until 31 March 2027");
+    expect(page).toContain("publish payment plans after that");
+    expect(page).not.toMatch(/₹|paid plan|License exactly what you run|See plan prices/);
   });
 
   it("says AI can send by itself when a business turns that on", () => {
@@ -34,6 +40,6 @@ describe("AI credit packs", () => {
   it("shows Buy only when payment is set up", () => {
     expect(render(true)).toContain("Buy");
     expect(render(false)).not.toContain("<button");
-    expect(render(false)).toContain("online payment isn&#x27;t open");
+    expect(render(false)).toContain("aren&#x27;t on sale yet");
   });
 });

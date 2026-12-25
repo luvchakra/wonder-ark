@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { canManageBilling, getBusinessSubscription, listPlanOptions } from "@cofounderai/core/billing/overview";
 import { ManageBillingError, previewPlanChange } from "@cofounderai/core/billing/manage";
+import { PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { Button } from "@cofounderai/core/ui/button";
 import { formatDay, formatMoney, ModuleList } from "../billing-ui";
@@ -25,6 +26,7 @@ export default async function ChangePlanPage({
   const { plan: planId, interval: rawInterval } = await searchParams;
   const interval = rawInterval === "year" ? "year" : "month";
   const businessId = await resolveBusinessIdBySlug(businessSlug);
+  if (!PLANS_PUBLISHED) redirect(`/${businessSlug}/billing/plans`);
   if (!businessId) notFound();
   if (!(await canManageBilling(businessId)) || !planId) redirect(`/${businessSlug}/billing`);
 

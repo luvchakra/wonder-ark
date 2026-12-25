@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@cofounderai/core/db/server";
 import { getCurrentAccount } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { createPendingCreditPurchase } from "@cofounderai/core/billing/mutations";
+import { PLANS_NOT_PUBLISHED_ERROR, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { getCreditPlan } from "@cofounderai/core/billing/plans";
 import { RazorpayNotConfiguredError } from "@cofounderai/core/billing/razorpay";
 
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
   if (!planKey || !getCreditPlan(planKey)) {
     return NextResponse.json({ error: "Unknown credit plan" }, { status: 400 });
   }
+
+  if (!PLANS_PUBLISHED) return NextResponse.json({ error: PLANS_NOT_PUBLISHED_ERROR }, { status: 503 });
 
   try {
     const pending = await createPendingCreditPurchase(account.id, planKey);
