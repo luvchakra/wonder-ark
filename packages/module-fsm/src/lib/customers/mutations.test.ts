@@ -44,6 +44,12 @@ describe("updateFsmCustomer", () => {
     expect(addAddress).not.toHaveBeenCalled();
   });
 
+  it("refuses a blank name and saves nothing (ARK-10)", async () => {
+    await expect(updateFsmCustomer("b", "p", { name: "  ", state: "Goa" })).rejects.toThrow("name is required");
+    expect(updateParty).not.toHaveBeenCalled();
+    expect(upsertTaxIdentity).not.toHaveBeenCalled();
+  });
+
   it("refuses a bad GSTIN, a state that contradicts it, another business's customer and no permission", async () => {
     await expect(updateFsmCustomer("b", "p", { gstin: "27AAPFU0939F1ZX" })).rejects.toThrow("GSTIN");
     await expect(updateFsmCustomer("b", "p", { gstin: "27AAPFU0939F1ZV", state: "Goa" })).rejects.toThrow("state");

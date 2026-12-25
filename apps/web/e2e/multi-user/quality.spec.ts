@@ -165,11 +165,8 @@ test.describe("INPUT hostile values are stored and shown as plain text", () => {
     expect(formulaCells, "cells a spreadsheet would execute as formulas").toEqual([]);
   });
 
-  // E2E-DEF-010 (open, P3): core.parties has no CHECK on a blank name, so any member with
-  // write access can create a nameless customer through the API. Kept as a known-failing
-  // check (fixme reports it as skipped, never as passed) until a constraint is agreed --
-  // see E2E_DEFECTS.md for why it wasn't added blind.
-  test.fixme("blank and whitespace-only names are refused by the database itself", async () => {
+  // E2E-DEF-010 regression (ARK-10).
+  test("blank and whitespace-only names are refused by the database itself", async () => {
     const t = loadTenants();
     const { userClient } = await import("../support/tenants");
     const { client } = await userClient(t.users.ownerA.email, t.password);

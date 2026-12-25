@@ -1,6 +1,7 @@
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { uploadAttachment } from "@cofounderai/core/attachments/mutations";
+import { checkAttachmentFile, EVIDENCE_FILE_RULE } from "@cofounderai/core/attachments/rules";
 import { createClient } from "../../db/server";
 import { getGstRetentionUntil } from "../retention/queries";
 import { getComplianceEvidenceById } from "./queries";
@@ -61,6 +62,9 @@ export async function recordComplianceEvidence(businessId: string, input: Record
 
   const validationError = validateRelatedEntityPair(input.relatedEntityType, input.relatedEntityId);
   if (validationError) throw new Error(validationError);
+  // ARK-09: checked here whatever the form did.
+  const check = checkAttachmentFile({ name: input.fileName, type: input.file.type, size: input.file.size }, EVIDENCE_FILE_RULE);
+  if (!check.ok) throw new Error(check.reason);
 
   const attachmentEntityType = input.relatedEntityType ? `gst_${input.relatedEntityType}` : "gst_business";
   const attachmentEntityId = input.relatedEntityId ?? businessId;
@@ -69,7 +73,7 @@ export async function recordComplianceEvidence(businessId: string, input: Record
     businessId,
     entityType: attachmentEntityType,
     entityId: attachmentEntityId,
-    file: input.file,
+    file: new Blob([input.file], { type: check.contentType }),
     fileName: input.fileName,
   });
 
