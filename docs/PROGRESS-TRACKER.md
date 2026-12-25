@@ -19,19 +19,19 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 646 |
+| ✅ Done | 647 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 1 |
-| **Total** | **730** |
+| **Total** | **731** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
 | [Platform build-out](./plan/04-CLAUDE-CODE-BACKLOG.md) | 74 | 1 | 1 | 76 |
-| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 139 | 7 | 0 | 146 |
+| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 140 | 7 | 0 | 147 |
 | [Discovery — offering-centric upgrade](./plan/10-DISCOVERY-OFFERING-CENTRIC-BACKLOG.md) | 56 | 1 | 1 | 58 |
 | [Discovery — opportunity intelligence](./plan/08-DISCOVERY-OPPORTUNITY-INTELLIGENCE-BACKLOG.md) | 0 | 30 | 0 | 30 |
 | [Compliance / Finance — global tax](./plan/11-COMPLIANCE-GLOBAL-TAX-BACKLOG.md) | 87 | 41 | 0 | 128 |
@@ -488,6 +488,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-14.1` | Platform Keys | ✅ Done | `apps/web/.env.example` +18 |
 | `PLATFORM-P1-14.2` | Import from deployment | ✅ Done | `apps/web/app/platform/(protected)/keys/actions.ts` +4 |
 | `PLATFORM-P1-14.3` | Minimum Deployment Variables | ✅ Done | `packages/core/src/billing/razorpay.test.ts` +1 |
+| `PLATFORM-P1-14.4` | Send Test Email | ✅ Done | `apps/web/app/platform/(protected)/keys/actions.ts` +4 |
 | `PLATFORM-P1-15.1` | Live Database Matches the Code | ✅ Done | `apps/web/e2e/multi-user/background-work.spec.ts` +8 |
 | `PLATFORM-P1-16.1` | Launch Lean | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/crm/dashboard/page.tsx` +30 |
 | `PLATFORM-P1-17.1` | Website claims match the app | ✅ Done | `apps/web/components/marketing/claims.test.ts` +2 |
