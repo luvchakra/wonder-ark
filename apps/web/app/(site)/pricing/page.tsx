@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, Mail } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
+import { FREE_UNTIL, FREE_USE_DETAIL, FREE_USE_TITLE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { listPublicPlans, type PublicPlan } from "@cofounderai/core/admin/platform-plans";
 import { CREDIT_PLANS } from "@cofounderai/core/billing/plans";
 import { FREE_TIER_MONTHLY_RUN_LIMIT } from "@cofounderai/module-discovery/lib/usage/limits";
@@ -13,7 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   await loadBrand();
   return {
     title: "Pricing",
-    description: `${brandName()} plans and AI usage — start free, license the modules you run.`,
+    description: PLANS_PUBLISHED
+      ? `${brandName()} plans and AI usage — start free, license the modules you run.`
+      : `${brandName()} is free to use until ${FREE_UNTIL}. Payment plans will be published after that.`,
     alternates: { canonical: "/pricing" },
   };
 }
@@ -55,25 +58,36 @@ const talkToUs = (plan: string) =>
  * product actually enforces: the monthly allowance in module-discovery's usage limits and
  * the credit packs in core/billing/plans.ts.
  *
+ * PLATFORM-P1-20.1: until the plans are published, it says the product is free and until when,
+ * and shows no plan or credit-pack price.
+ *
  * Paid plans say "Talk to us" rather than "Buy": there is no self-serve subscription
  * checkout yet, and a button that implies one would be a promise the product can't keep.
  */
 export default async function PricingPage() {
   await loadBrand();
-  const plans = await listPublicPlans();
+  const plans = PLANS_PUBLISHED ? await listPublicPlans() : [];
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-4 py-12 sm:px-8 sm:py-16">
       <header className="mx-auto max-w-2xl text-center">
         <h1 className="text-3xl font-semibold tracking-tight text-landing-fg sm:text-4xl">Pricing</h1>
         <p className="mt-4 text-landing-muted">
-          Start free, then license the modules your business runs. Prices are in Indian Rupees and exclude
-          GST, which is added where applicable. Online payment isn&apos;t open yet, so every module is free to turn
-          on for now.
+          {PLANS_PUBLISHED
+            ? "Start free, then license the modules your business runs. Prices are in Indian Rupees and exclude GST, which is added where applicable."
+            : "There's nothing to pay right now."}
         </p>
       </header>
 
-      {plans.length > 0 ? (
+      {!PLANS_PUBLISHED ? (
+        <section className="mx-auto w-full max-w-2xl rounded-2xl border border-landing-accent/40 bg-landing-accent/[0.06] p-8 text-center">
+          <h2 className="text-balance text-2xl font-semibold tracking-tight text-landing-fg">{FREE_USE_TITLE}</h2>
+          <p className="mt-3 text-landing-muted">{FREE_USE_DETAIL}</p>
+          <LandingButton href="/signup" className="mt-6">
+            Start free
+          </LandingButton>
+        </section>
+      ) : plans.length > 0 ? (
         <section aria-label="Plans" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {plans.map((plan, index) => {
             const free = plan.price === 0;
@@ -125,7 +139,7 @@ export default async function PricingPage() {
 
       <section aria-labelledby="every-plan" className="rounded-2xl border border-landing-surface-border bg-landing-surface p-8">
         <h2 id="every-plan" className="text-lg font-semibold text-landing-fg">
-          Every plan includes
+          {PLANS_PUBLISHED ? "Every plan includes" : "What you get"}
         </h2>
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {EVERY_PLAN.map((item) => (
@@ -148,6 +162,7 @@ export default async function PricingPage() {
             in which case your provider bills you for its usage.
           </p>
         </div>
+        {PLANS_PUBLISHED ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {CREDIT_PLANS.map((pack) => (
             <div key={pack.key} className="rounded-xl border border-landing-surface-border bg-landing-surface p-5">
@@ -157,15 +172,16 @@ export default async function PricingPage() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-landing-muted">
-          Credit packs add runs beyond the monthly allowance. They can&apos;t be bought yet, because online payment isn&apos;t open.
-        </p>
+        ) : null}
       </section>
 
       <section className="flex flex-col items-center gap-4 rounded-2xl border border-landing-surface-border bg-landing-surface p-8 text-center">
-        <h2 className="text-lg font-semibold text-landing-fg">Questions about plans?</h2>
+        <h2 className="text-lg font-semibold text-landing-fg">{PLANS_PUBLISHED ? "Questions about plans?" : "Questions or feedback?"}</h2>
         <p className="max-w-xl text-sm text-landing-muted">
-          Tell us which modules you need and how big your team is, and we&apos;ll help you pick. See also our{" "}
+          {PLANS_PUBLISHED
+            ? "Tell us which modules you need and how big your team is, and we'll help you pick."
+            : "Tell us what works, what doesn't and what's missing."}{" "}
+          See also our{" "}
           <Link href="/terms#fees" className="text-landing-accent underline-offset-4 hover:underline">
             billing terms
           </Link>

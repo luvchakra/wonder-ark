@@ -106,6 +106,12 @@ describe("BILL-08 startCheckout guards", () => {
     await expect(startCheckout(input)).rejects.toBeInstanceOf(CheckoutError);
   });
 
+  it("PLATFORM-P1-20.1: refuses a paid plan before the plans are published, without reaching a payment provider", async () => {
+    const fake = wire(null, pro);
+    await expect(startCheckout(input)).rejects.toThrow(/free to use until 31 March 2027/);
+    expect(JSON.stringify(fake.calls).includes("checkout_sessions")).toBe(false);
+  });
+
   it("refuses an archived plan", async () => {
     wire(null, { ...pro, status: "archived" });
     await expect(startCheckout(input)).rejects.toMatchObject({ code: "invalid_plan" });

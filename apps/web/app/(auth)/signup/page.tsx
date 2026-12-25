@@ -1,6 +1,7 @@
 import { brandName } from "@cofounderai/core/lib/brand";
 import { loadBrand } from "@cofounderai/core/brand/load";
 import { getPublicLoginBranding } from "@cofounderai/core/admin/platform-branding";
+import { FREE_USE_TITLE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { getEnabledOAuthProviders } from "@cofounderai/core/auth/oauth-providers";
 import { AuthForm } from "@/components/auth/auth-form";
 import { signup } from "@/app/(auth)/actions";
@@ -17,6 +18,7 @@ export default async function SignupPage() {
       <p className="mt-2 text-sm text-landing-muted">
         Create your {brandName()} account and start building your customer pipeline.
       </p>
+      {PLANS_PUBLISHED ? null : <p className="mt-2 text-sm font-medium text-landing-fg">{FREE_USE_TITLE}. No card needed.</p>}
       <div className="mt-8">
         <AuthForm mode="signup" action={signup} providers={providers} />
       </div>

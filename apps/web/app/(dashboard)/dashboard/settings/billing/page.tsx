@@ -2,8 +2,10 @@ import { redirect } from "next/navigation";
 import { getCurrentAccount } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { getAiProviderConnection } from "@cofounderai/module-discovery/lib/ai-providers/queries";
 import { FREE_TIER_MONTHLY_COST_LIMIT_USD, FREE_TIER_MONTHLY_RUN_LIMIT } from "@cofounderai/module-discovery/lib/usage/limits";
+import { PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { getCreditBalance, listCreditPurchases } from "@cofounderai/core/billing/queries";
 import { CREDIT_PLANS } from "@cofounderai/core/billing/plans";
+import { FreeUseNotice } from "@/components/billing/free-use-notice";
 import { AiSection } from "@/components/settings/ai-section";
 import { SubscriptionPlans } from "@/components/settings/subscription-plans";
 import { getRazorpayCredentials } from "@cofounderai/core/billing/razorpay";
@@ -37,6 +39,7 @@ export default async function BillingSettingsPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Billing</h1>
       </div>
+      <FreeUseNotice />
 
       <AiSection
         connection={connection}
@@ -59,11 +62,11 @@ export default async function BillingSettingsPage() {
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Remaining balance</p>
           <p className="mt-1 text-2xl font-semibold">{creditBalance.remaining_runs.toLocaleString("en-IN")} runs</p>
         </div>
-        <BuyCredits plans={CREDIT_PLANS} accountName={account.name} available={razorpay !== null} />
+        <BuyCredits plans={CREDIT_PLANS} accountName={account.name} available={PLANS_PUBLISHED && razorpay !== null} />
         <CreditPurchaseHistory purchases={creditPurchases} />
       </section>
 
-      <SubscriptionPlans accountId={account.id} />
+      {PLANS_PUBLISHED ? <SubscriptionPlans accountId={account.id} /> : null}
     </main>
   );
 }

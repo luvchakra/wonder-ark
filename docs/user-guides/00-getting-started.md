@@ -6,7 +6,7 @@ differ, licensing the modules you need, plans and billing, and adding your
 team. The last section (§14) is for whoever runs the platform itself rather than for
 everyday users.
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 ## 1. Creating an account
 
@@ -171,15 +171,14 @@ platform-wide, its pages say it is temporarily unavailable or down for maintenan
 - Only people who can manage billing for the business (the Owner, plus anyone
   whose role grants `billing.subscription.change`) can activate, cancel or
   reactivate a module.
-- Once online checkout is available, you can only switch a module on if your
-  current plan includes it. Otherwise the page tells you to choose a plan
-  that does, on the Billing page.
+- Every module is free to turn on until 31 March 2027. Once payment plans are
+  published, you can only switch a module on if your plan includes it.
 - A module that comes with your plan can't be cancelled from the Licenses
   screen — change or cancel the plan on the Billing page instead, so the two
   never disagree.
 - What a person sees also depends on their role (§8). In the sidebar, a module their role
   doesn't allow looks the same as an unlicensed one (locked). A module the business hasn't
-  licensed opens a page saying "… isn't part of your plan yet" with **View plans**; opening
+  licensed opens a page saying "… isn't turned on yet" with **Turn on modules**; opening
   a page their role doesn't allow by its address says they don't have permission.
 
 **Disabling a business.** In **Admin** (the business list), **Disable** hides
@@ -188,9 +187,10 @@ a business from the switcher and navigation without deleting anything;
 
 ## 7. Plans, billing and AI credits
 
-**Online payment isn't open yet.** Until it is, an owner or admin can turn on any module at
-no charge (§6), and paid plans and AI credit packs can't be bought. The rest of this section
-describes how billing works once it opens.
+**Everything is free to use until 31 March 2027.** No card is needed, and an owner or admin can
+turn on any module (§6). We'll publish payment plans after that. Until then, use it, enjoy it and
+tell us what you think. Plans, prices and AI credit packs aren't shown or sold yet, so what this
+section says about choosing, paying for and changing a plan applies once they are published.
 
 Each business has its own plan, which decides the modules it can use. Open
 **\<business\> → Billing** (the **Billing** button on the **Business** page,
@@ -259,7 +259,7 @@ from WonderArk. WonderArk tests the key before
 - **Monthly allowance.** On the included credits, each offering (workspace) gets 200 AI runs
   or $20 of AI cost a month, whichever is reached first; then AI features pause for it until
   next month — unless you have bought credits.
-- **AI credits.** Once online payment opens, buy a credit pack — **Starter**, **Growth** or **Scale**;
+- **AI credits.** Once payment plans are published, buy a credit pack — **Starter**, **Growth** or **Scale**;
   each card shows its price and how many AI runs it adds. Credits are spent
   automatically, one run at a time, only once a workspace has used up its
   free monthly allowance. They are shared across every business and offering
@@ -314,7 +314,7 @@ Roles are enforced by the platform itself, not just hidden in the menus:
   opportunity, or a technician reserving parts for a job — without being
   given the rest of the other module.
 - If someone opens a page their role doesn't allow, they're told they don't have
-  permission — different from the "isn't part of your plan yet" page for a module the
+  permission — different from the "isn't turned on yet" page for a module the
   business hasn't licensed.
 
 ## 9. API keys

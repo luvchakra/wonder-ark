@@ -4,9 +4,11 @@ import { AlertTriangle, CalendarClock } from "lucide-react";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { canManageBilling, getBusinessSubscription, listBusinessPayments } from "@cofounderai/core/billing/overview";
 import { resolvePlanEntitlements } from "@cofounderai/core/billing/catalog";
+import { PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { Button } from "@cofounderai/core/ui/button";
 import { getBusiness } from "@cofounderai/module-discovery/lib/tenancy/queries";
+import { FreeUseNotice } from "@/components/billing/free-use-notice";
 import { BillingTabs, formatDay, formatMoney, intervalLabel, ModuleList, PaymentStatusBadge, SubscriptionStatusBadge } from "./billing-ui";
 import { ManageBillingButton, ResumeButton } from "./manage-buttons";
 
@@ -38,6 +40,7 @@ export default async function BillingPage({ params }: { params: Promise<{ busine
         breadcrumbs={[{ label: business.name, href: `/${businessSlug}/business` }, { label: "Billing" }]}
       />
       <BillingTabs businessSlug={businessSlug} active="" />
+      <FreeUseNotice />
 
       {subscription?.status === "past_due" || subscription?.status === "unpaid" ? (
         <div role="alert" className="flex gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
@@ -100,9 +103,11 @@ export default async function BillingPage({ params }: { params: Promise<{ busine
 
             {manager ? (
               <div className="flex flex-wrap gap-2">
-                <Button asChild>
-                  <Link href={`/${businessSlug}/billing/plans`}>{paid ? "Change plan" : "Upgrade plan"}</Link>
-                </Button>
+                {PLANS_PUBLISHED ? (
+                  <Button asChild>
+                    <Link href={`/${businessSlug}/billing/plans`}>{paid ? "Change plan" : "Upgrade plan"}</Link>
+                  </Button>
+                ) : null}
                 {paid ? <ManageBillingButton businessSlug={businessSlug} label="Manage billing" variant="outline" /> : null}
                 {paid && !subscription.cancelAtPeriodEnd ? (
                   <Button asChild variant="ghost" className="text-destructive hover:text-destructive">
@@ -110,9 +115,9 @@ export default async function BillingPage({ params }: { params: Promise<{ busine
                   </Button>
                 ) : null}
               </div>
-            ) : (
+            ) : PLANS_PUBLISHED ? (
               <p className="text-sm text-muted-foreground">Ask an owner or admin of this account to change the plan.</p>
-            )}
+            ) : null}
           </>
         ) : (
           <div className="flex flex-col gap-3">
@@ -120,12 +125,14 @@ export default async function BillingPage({ params }: { params: Promise<{ busine
             <h2 className="text-xl font-semibold">{lapsed ? `${subscription!.planName} — ended` : "No plan selected"}</h2>
             <p className="text-sm text-muted-foreground">
               {lapsed
-                ? "Your subscription has ended. Modules it included stay readable for 30 days after it ended; choose a plan to restore full access. Your data is never deleted."
-                : "Choose a plan to license the modules your business needs."}
+                ? `Your subscription has ended. Modules it included stay readable for 30 days after it ended; ${PLANS_PUBLISHED ? "choose a plan" : "turn them on again"} to restore full access. Your data is never deleted.`
+                : PLANS_PUBLISHED
+                  ? "Choose a plan to license the modules your business needs."
+                  : "You don't need a plan. Turn on any module your business needs."}
             </p>
             {manager ? (
               <Button asChild className="self-start">
-                <Link href={`/${businessSlug}/billing/plans`}>Choose a plan</Link>
+                <Link href={PLANS_PUBLISHED ? `/${businessSlug}/billing/plans` : "/dashboard/settings/licenses"}>{PLANS_PUBLISHED ? "Choose a plan" : "Turn on modules"}</Link>
               </Button>
             ) : null}
           </div>

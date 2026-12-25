@@ -2219,3 +2219,20 @@ that turns it off for everyone (`platform.feedback_settings`, audited). On by de
 
 A message carries the sender, the business and the page's path, never a query string. Ten an hour
 per person. It is part of the sender's own data download. Nothing is emailed to admins.
+
+## PLATFORM-P1-20.1 — Free to use until 31 March 2027 (owner, 2026-12-25)
+
+"Mention clearly that the application is free for use till 31st March 2027, and after that any
+payment details will be published." The public pages, sign-up, the Executive Dashboard and the
+billing pages say so. No plan, plan price or credit-pack price is shown. Paid checkout, plan
+changes and credit purchases are refused on the server, and every module can be turned on whatever
+the plan, even if payment keys and prices are saved in the portal.
+
+The switch is `PLANS_PUBLISHED` in `packages/core/src/billing/free-period.ts`. It doesn't follow
+the calendar: no price appears and no charge becomes possible by itself on 1 April 2027.
+
+**When the plans are published,** set it to true and, in the same change, update the cost answer in
+`apps/web/components/marketing/faq.tsx`, the tiers in `pricing.tsx`, "Plans, fees and payment" in
+`apps/web/lib/legal-content.ts`, the Billing & AI answers in `packages/core/src/help/faq.ts`, §6 and
+§7 of the Getting started guide, and the tests naming this story. If the date passes before the plans
+are ready, change `FREE_UNTIL` and the same wording.

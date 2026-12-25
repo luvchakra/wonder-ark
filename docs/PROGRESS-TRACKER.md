@@ -19,19 +19,19 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 649 |
+| ✅ Done | 650 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 1 |
-| **Total** | **733** |
+| **Total** | **734** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
 | [Platform build-out](./plan/04-CLAUDE-CODE-BACKLOG.md) | 74 | 1 | 1 | 76 |
-| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 141 | 7 | 0 | 148 |
+| [Platform Administration Portal](./plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md) | 142 | 7 | 0 | 149 |
 | [Discovery — offering-centric upgrade](./plan/10-DISCOVERY-OFFERING-CENTRIC-BACKLOG.md) | 56 | 1 | 1 | 58 |
 | [Discovery — opportunity intelligence](./plan/08-DISCOVERY-OPPORTUNITY-INTELLIGENCE-BACKLOG.md) | 0 | 30 | 0 | 30 |
 | [Compliance / Finance — global tax](./plan/11-COMPLIANCE-GLOBAL-TAX-BACKLOG.md) | 87 | 41 | 0 | 128 |
@@ -494,6 +494,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-17.1` | Website claims match the app | ✅ Done | `apps/web/components/marketing/claims.test.ts` +2 |
 | `PLATFORM-P1-18.1` | The portal is tested as its admin uses it | ✅ Done | `apps/web/e2e/platform.setup.ts` +1 |
 | `PLATFORM-P1-19.1` | Feedback from users | ✅ Done | `apps/web/app/(dashboard)/layout.tsx` +16 |
+| `PLATFORM-P1-20.1` | Free to use until 31 March 2027 | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/plans/page.tsx` +12 |
 
 ## Discovery — offering-centric upgrade
 
@@ -1257,7 +1258,7 @@ Source: [`docs/plan/16-BRANDING-BACKLOG.md`](./plan/16-BRANDING-BACKLOG.md)
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
 | `BRAND-01` | Audit existing branding | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +6 |
-| `BRAND-02` | Brand tokens | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +4 |
+| `BRAND-02` | Brand tokens | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +5 |
 | `BRAND-03` | Canonical assets | ✅ Done | `scripts/build-brand-assets.mjs` +1 |
 | `BRAND-04` | Logo component | ✅ Done | `packages/core/src/components/shell/wonderark-logo.test.tsx` +1 |
 | `BRAND-05` | Application shell | ✅ Done | `apps/web/app/(dashboard)/loading.tsx` +1 |
@@ -1269,7 +1270,7 @@ Source: [`docs/plan/16-BRANDING-BACKLOG.md`](./plan/16-BRANDING-BACKLOG.md)
 | `BRAND-11` | Email/documents | ✅ Done | `packages/core/src/email/render.test.ts` +1 |
 | `BRAND-12` | Visual QA | ✅ Done | `apps/web/e2e/authenticated/branding.spec.ts` +1 |
 | `BRAND-13` | Install banner | ✅ Done | `apps/web/app/layout.tsx` +8 |
-| `BRAND-14` | Name, logo and colours managed from the admin portal | ✅ Done | `apps/web/app/layout.tsx` +19 |
+| `BRAND-14` | Name, logo and colours managed from the admin portal | ✅ Done | `apps/web/app/api/brand/icon/route.ts` +36 |
 
 ## Discovery — prospect data and consumer discovery
 

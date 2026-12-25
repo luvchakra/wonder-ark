@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
+import { FREE_USE_DETAIL, FREE_USE_TITLE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { LandingButton } from "./landing-button";
 import { FadeIn } from "./fade-in";
 
@@ -42,6 +43,23 @@ const tiers = () => [
 ];
 
 export function Pricing() {
+  // PLATFORM-P1-20.1: no plans or prices until they are published.
+  if (!PLANS_PUBLISHED) {
+    return (
+      <section id="pricing" className="px-6 py-20 md:py-28">
+        <FadeIn>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-balance text-3xl font-semibold tracking-tight text-landing-fg sm:text-4xl">{FREE_USE_TITLE}</h2>
+            <p className="mt-4 text-landing-muted">{FREE_USE_DETAIL}</p>
+            <LandingButton href="/signup" className="mt-8">
+              Start Free
+            </LandingButton>
+          </div>
+        </FadeIn>
+      </section>
+    );
+  }
+
   return (
     <section id="pricing" className="px-6 py-20 md:py-28">
       <div className="mx-auto max-w-6xl">
@@ -51,8 +69,7 @@ export function Pricing() {
               Pricing
             </h2>
             <p className="mt-4 text-landing-muted">
-              Pay for the modules you run, not a bundle you don&apos;t need. Online payment
-              isn&apos;t open yet, so every module is free to turn on for now.{" "}
+              Pay for the modules you run, not a bundle you don&apos;t need. {" "}
               <Link href="/pricing" className="font-medium text-landing-accent underline-offset-4 hover:underline">
                 See plan prices and AI usage
               </Link>

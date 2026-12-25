@@ -12,4 +12,4 @@ import { brand } from "@cofounderai/core/lib/brand";
 export const contactEmail = () => brand().supportEmail;
 export const WEBSITE_HOST = "ark.WonderApps.biz";
 export const WEBSITE_URL = "https://ark.wonderapps.biz";
-export const LEGAL_LAST_UPDATED = "23 December 2026";
+export const LEGAL_LAST_UPDATED = "26 December 2026";

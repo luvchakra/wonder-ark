@@ -9,6 +9,7 @@ import {
 import { getWorkspaceUsage } from "@cofounderai/module-discovery/lib/usage/queries";
 import { creditsUsedPercent } from "@cofounderai/module-discovery/lib/usage/format";
 import { FREE_TIER_MONTHLY_RUN_LIMIT } from "@cofounderai/module-discovery/lib/usage/limits";
+import { PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { getCreditBalance } from "@cofounderai/core/billing/queries";
 import { Button } from "@cofounderai/core/ui/button";
 
@@ -82,9 +83,11 @@ export default async function AccountUsagePage() {
         </div>
         <div className="flex items-center justify-between gap-3">
           <p className="text-2xl font-semibold">{creditBalance.remaining_runs.toLocaleString("en-IN")} runs</p>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/dashboard/settings/billing">Buy more credits</Link>
-          </Button>
+          {PLANS_PUBLISHED ? (
+            <Button asChild size="sm" variant="outline">
+              <Link href="/dashboard/settings/billing">Buy more credits</Link>
+            </Button>
+          ) : null}
         </div>
       </section>
 

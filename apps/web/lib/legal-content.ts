@@ -1,5 +1,6 @@
 import { brand, brandName } from "@cofounderai/core/lib/brand";
 import { WEBSITE_URL, contactEmail } from "./legal";
+import { FREE_UNTIL } from "@cofounderai/core/billing/free-period";
 
 /**
  * The words on /terms and /privacy. Each document is a list of sections, rendered in
@@ -44,7 +45,8 @@ Some features may be labelled beta or preview. They are provided for evaluation,
   {
     id: "fees",
     title: "Plans, fees and payment",
-    body: `- Current plans and prices are shown on our [pricing page](/pricing). Prices are in Indian Rupees (INR) and exclude applicable taxes such as GST, which are added where required.
+    body: `- The Service is free to use until ${FREE_UNTIL}. We will publish payment plans after that. The points below apply to paid plans once they are published.
+- Plans and prices, once published, are shown on our [pricing page](/pricing). Prices are in Indian Rupees (INR) and exclude applicable taxes such as GST, which are added where required.
 - Paid plans are billed in advance for each billing period and renew automatically until cancelled. Fees are not refundable for a partly used period, except where the law requires otherwise.
 - AI credit packs are prepaid. Purchased runs stay on your account until used and are not refundable or transferable.
 - If a payment fails or is overdue, we may suspend paid features after giving you notice. Your data is kept while an account is suspended (see "Cancellation and your data").

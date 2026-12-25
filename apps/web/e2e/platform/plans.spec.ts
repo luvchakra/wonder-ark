@@ -95,16 +95,13 @@ test("ADM-PLAN an admin creates, edits and fills a plan, and customers see it", 
     await expect(main.getByRole("switch", { name: `CRM in ${NAME}` })).toBeChecked();
   });
 
-  await test.step("a business owner sees the plan with its modules", async () => {
+  await test.step("a business owner is offered no plan before they are published (PLATFORM-P1-20.1)", async () => {
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const owner = await context.newPage();
     await loginAs(owner, "ownerA");
     await owner.goto(`/${loadTenants().businesses.A.slug}/billing/plans`);
-    const card = owner.getByRole("region", { name: NAME });
-    await expect(card).toContainText("CRMincluded");
-    await expect(card).toContainText("Financenot included");
-    // Its only checkout price was deactivated above, so nobody can buy it.
-    await expect(card).toContainText("Not available monthly");
+    await expect(owner.getByRole("note", { name: "Free use" })).toBeVisible();
+    await expect(owner.getByText(NAME)).toHaveCount(0);
     await context.close();
   });
 
