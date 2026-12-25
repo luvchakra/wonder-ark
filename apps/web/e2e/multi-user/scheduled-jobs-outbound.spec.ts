@@ -134,6 +134,10 @@ test("send-compliance-reminders emails each GST return a week and a day before i
     // A return already filed needs no reminder.
     await insertRow("gst", "return_periods", { business_id: businessId, return_type: "gstr3b", period_start: "2026-12-01", period_end: "2026-12-31", status: "filed", snapshot: {} });
     expect(await on("2027-01-19")).toEqual([]);
+    // A run that was missed: one email, with the days that are really left.
+    expect(await on("2027-02-06")).toEqual(["GSTR1 filing due in 5 days (2027-02-11)"]);
+    expect(await on("2027-02-19")).toEqual(["GSTR3B filing due in 1 day (2027-02-20)"]);
+    expect(await on("2027-02-20"), "both reminders are covered").toEqual([]);
     // The yearly return: none for the year before the business was registered.
     expect(await on("2026-12-24")).toEqual([]);
     expect(await on("2027-12-24")).toEqual(["GSTR9 filing due in 7 days (2027-12-31)"]);

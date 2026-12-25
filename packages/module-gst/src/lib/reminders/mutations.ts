@@ -6,7 +6,7 @@ import { parseGstRegistrationProfile } from "../tax-registrations/gst-registrati
 import type { Period } from "../calendar/periods";
 import { gstr1DueDate, gstr3bDueDate, gstr9DueDate, type Gstr1DueDateRuleValue, type Gstr3bDueDateRuleValue, type Gstr9DueDateRuleValue } from "../calendar/due-dates";
 import type { ReturnType as GstReturnType } from "../returns/lifecycle/types";
-import { pendingReminderLeadDays, periodsToRemind } from "./schedule";
+import { daysUntil, pendingReminderLeadDays, periodsToRemind } from "./schedule";
 import { platformKey } from "@cofounderai/core/admin/platform-key-store";
 
 /**
@@ -133,25 +133,22 @@ async function processObligation(
   const { data: profiles } = userIds.length ? await core.from("user_profiles").select("email").in("id", userIds) : { data: [] as { email: string | null }[] };
   const emails = (profiles ?? []).map((p) => p.email).filter((e): e is string => Boolean(e));
 
-  let sentCount = 0;
-  let skippedCount = 0;
+  // ARK-39: one email however many thresholds it covers, saying how many days are really
+  // left. A run that missed a week reaches both at once, a day before the due date.
+  const daysLeft = daysUntil(obligation.dueDate, today);
+  const ok = emails.length > 0 ? await sendReminderEmail(emails, business?.name ?? "Your business", business?.website ?? null, obligation, daysLeft) : false;
+  if (!ok) return { sent: 0, skipped: 1 };
 
   for (const leadDays of pending) {
-    const ok = emails.length > 0 ? await sendReminderEmail(emails, business?.name ?? "Your business", business?.website ?? null, obligation, leadDays) : false;
-    if (!ok) {
-      skippedCount++;
-      continue;
-    }
     const { error: insertError } = await gst
       .from("filing_reminders_sent")
       .insert({ business_id: businessId, return_type: obligation.returnType, period_end: obligation.period.periodEnd, lead_days: leadDays });
     // A unique-violation race (two overlapping cron runs) means someone else already
     // recorded this exact reminder -- not a real failure, nothing more to do.
     if (insertError && insertError.code !== "23505") throw insertError;
-    sentCount++;
   }
 
-  return { sent: sentCount, skipped: skippedCount };
+  return { sent: 1, skipped: 0 };
 }
 
 async function sendReminderEmail(
@@ -159,7 +156,7 @@ async function sendReminderEmail(
   brandName: string,
   website: string | null,
   obligation: { returnType: GstReturnType; period: Period; dueDate: string },
-  leadDays: number,
+  daysLeft: number,
 ): Promise<boolean> {
   // EMAIL-SMTP-01: the platform's SMTP mailbox (Platform admin → Keys).
   const fromAddress = (await platformSender())?.fromEmail;
@@ -167,7 +164,7 @@ async function sendReminderEmail(
   if (!fromAddress) return false;
 
   const returnLabel = obligation.returnType.toUpperCase();
-  const daysLabel = leadDays === 0 ? "today" : `in ${leadDays} day${leadDays === 1 ? "" : "s"}`;
+  const daysLabel = daysLeft === 0 ? "today" : `in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`;
   const body = `Your **${returnLabel}** return for the period ${obligation.period.periodStart} to ${obligation.period.periodEnd} is due **${daysLabel}** (${obligation.dueDate}).`;
   const result = await sendPlatformEmail({
     to: toEmails,

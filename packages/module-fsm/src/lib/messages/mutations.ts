@@ -1,7 +1,8 @@
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
-import { getOrCreateThread, postMessage } from "@cofounderai/core/messages/mutations";
+import { inboundEmailKey } from "@cofounderai/core/messages/inbound-key";
+import { getOrCreateThread, postInboundMessageOnce, postMessage } from "@cofounderai/core/messages/mutations";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import type { Message } from "@cofounderai/core/messages/types";
@@ -127,13 +128,16 @@ export async function sendJobMessage(businessId: string, jobId: string, body: st
  * active job open at once (Kickserv-equivalent systems solve this with a unique
  * reply-to address or Message-ID threading, neither of which exists in this platform's
  * email-sending code yet). Runs with the admin client throughout (no signed-in user on
- * a webhook request). */
-export async function ingestInboundJobReply(fromEmail: string, subject: string | null, text: string): Promise<{ matched: boolean; message?: Message }> {
+ * a webhook request).
+ *
+ * ARK-38: a reply delivered twice is stored once, and the job's participants are told
+ * about it once. */
+export async function ingestInboundJobReply(fromEmail: string, subject: string | null, text: string, messageId?: string | null): Promise<{ matched: boolean; message?: Message }> {
   const trimmedFrom = fromEmail.trim().toLowerCase();
   if (!trimmedFrom) return { matched: false };
 
   const core = createCoreAdminClient({ schema: "core" });
-  const { data: party, error: partyError } = await core.from("parties").select("id, business_id").ilike("email", trimmedFrom).limit(1).maybeSingle();
+  const { data: party, error: partyError } = await core.from("parties").select("id, business_id").ilike("email", trimmedFrom).order("created_at").order("id").limit(1).maybeSingle();
   if (partyError) throw partyError;
   if (!party) return { matched: false };
 
@@ -151,16 +155,16 @@ export async function ingestInboundJobReply(fromEmail: string, subject: string |
   if (!job) return { matched: false };
 
   const thread = await getOrCreateThread(party.business_id, "job", job.id, undefined, core);
-  const message = await postMessage({
+  const { message, duplicate } = await postInboundMessageOnce({
     businessId: party.business_id,
     threadId: thread.id,
-    direction: "inbound",
     body: text,
     fromAddress: trimmedFrom,
     subject,
+    providerMessageId: inboundEmailKey({ from: trimmedFrom, subject, text, messageId }, new Date()),
   }, core);
 
-  await sendParticipantNotification(party.business_id, job.id, message);
+  if (!duplicate) await sendParticipantNotification(party.business_id, job.id, message);
 
   return { matched: true, message };
 }

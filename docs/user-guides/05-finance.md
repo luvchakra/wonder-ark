@@ -261,7 +261,8 @@ needs `gst.dimensions.manage`.
   A blank month means no budget for it; clearing a figure removes it. Each save is recorded in
   the audit log.
 - **Recurring Entries** — a journal template plus a schedule: every month, every three
-  months, every six months or every year. Due entries are posted automatically once a day (a missed day catches up, and nothing posts twice); each is a normal journal entry you can review and reverse.
+  months, every six months or every year. Due entries are posted automatically once a day (a missed day catches up, and nothing posts twice); each is a normal journal entry you can review and reverse. Nothing
+  is posted while Finance is switched off or read-only; switching it back on posts what fell due.
 
 Neither uses AI. Finance is deterministic arithmetic, and the platform's own
 engineering rules say not to put a language model where arithmetic belongs.

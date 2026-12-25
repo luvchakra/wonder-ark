@@ -12,13 +12,9 @@ function coreClient() {
  * passes its own `core` admin client, here and to `postMessage()`. */
 export async function getOrCreateThread(businessId: string, entityType: string, entityId: string, subject?: string, client?: SupabaseClient): Promise<Thread> {
   const supabase = client ?? (await coreClient());
-  const { data: existing, error: findError } = await supabase
-    .from("threads")
-    .select("*")
-    .eq("business_id", businessId)
-    .eq("entity_type", entityType)
-    .eq("entity_id", entityId)
-    .maybeSingle();
+  const find = () =>
+    supabase.from("threads").select("*").eq("business_id", businessId).eq("entity_type", entityType).eq("entity_id", entityId).maybeSingle();
+  const { data: existing, error: findError } = await find();
   if (findError) throw findError;
   if (existing) return existing;
 
@@ -27,7 +23,14 @@ export async function getOrCreateThread(businessId: string, entityType: string, 
     .insert({ business_id: businessId, entity_type: entityType, entity_id: entityId, subject: subject?.trim() || null })
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    // Someone else created it since the look above; the database keeps one per record.
+    if (error.code !== "23505") throw error;
+    const { data: theirs, error: theirsError } = await find();
+    if (theirsError) throw theirsError;
+    if (!theirs) throw error;
+    return theirs;
+  }
   return data;
 }
 
@@ -46,6 +49,7 @@ export async function postMessage(input: {
   subject?: string | null;
   status?: MessageStatus;
   createdBy?: string | null;
+  providerMessageId?: string;
 }, client?: SupabaseClient): Promise<Message> {
   const trimmedBody = input.body.trim();
   if (!trimmedBody) throw new Error("A message body is required.");
@@ -65,6 +69,7 @@ export async function postMessage(input: {
       status: input.status ?? (input.direction === "inbound" ? "received" : "sent"),
       sent_at: input.direction === "outbound" ? new Date().toISOString() : null,
       created_by: input.createdBy ?? null,
+      ...(input.providerMessageId ? { provider_message_id: input.providerMessageId } : {}),
     })
     .select()
     .single();
@@ -73,6 +78,30 @@ export async function postMessage(input: {
   await supabase.from("threads").update({ updated_at: new Date().toISOString() }).eq("id", input.threadId);
 
   return data;
+}
+
+/** ARK-38: records an inbound message that may be delivered more than once. A repeat meets
+ * the unique key on (business, provider_message_id), and the message already stored is
+ * returned, marked `duplicate` so the caller doesn't act on it again. */
+export async function postInboundMessageOnce(
+  input: Omit<Parameters<typeof postMessage>[0], "direction"> & { providerMessageId: string },
+  client: SupabaseClient,
+): Promise<{ message: Message; duplicate: boolean }> {
+  try {
+    return { message: await postMessage({ ...input, direction: "inbound" }, client), duplicate: false };
+  } catch (error) {
+    if ((error as { code?: string }).code !== "23505") throw error;
+    const { data: existing, error: existingError } = await client
+      .from("messages")
+      .select("*")
+      .eq("business_id", input.businessId)
+      .eq("direction", "inbound")
+      .eq("provider_message_id", input.providerMessageId)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (!existing) throw error;
+    return { message: existing, duplicate: true };
+  }
 }
 
 export async function createMessageTemplate(businessId: string, name: string, body: string, subject?: string): Promise<void> {

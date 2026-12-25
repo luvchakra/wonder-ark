@@ -26,8 +26,8 @@ export type Gstr9DueDateRuleValue = { dueMonth: number; dueDay: number };
  * arithmetic, UTC-safe, same convention as `periods.ts`. */
 function dayOfFollowingMonth(periodEnd: string, day: number): string {
   const date = new Date(`${periodEnd}T00:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() + 1);
-  date.setUTCDate(day);
+  // Month and day together: moving 31 January on by a month alone lands in March (ARK-39).
+  date.setUTCMonth(date.getUTCMonth() + 1, day);
   return date.toISOString().slice(0, 10);
 }
 

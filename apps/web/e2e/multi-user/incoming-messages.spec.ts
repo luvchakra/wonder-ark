@@ -108,8 +108,14 @@ test("an emailed reply reaches the prospect it came from, or else the customer's
     const customerEmail = `customer-${businessId}@e2e.wonderark.test`;
     const party = await insertRow("core", "parties", { business_id: businessId, name: "e2e-qa Customer", email: customerEmail });
     await insertRow("fsm", "jobs", { business_id: businessId, party_id: party.id, description: "e2e-qa Job", created_by: loadTenants().users.ownerB.id });
-    expect(await (await send({ from: customerEmail, text: "e2e-qa Running late." })).json()).toMatchObject({ matched: true });
+    const jobReply = { from: customerEmail, text: "e2e-qa Running late.", messageId: `<${randomUUID()}@e2e.wonderark.test>` };
+    // Delivered twice at the same moment, and once more later: stored once, on one thread.
+    const answers = await Promise.all([send(jobReply), send(jobReply)]);
+    answers.push(await send(jobReply));
+    const ids = await Promise.all(answers.map(async (a) => ((await a.json()) as { messageId: string }).messageId));
+    expect(new Set(ids).size).toBe(1);
     expect(await rows("core", "messages", { business_id: businessId }, "direction, body, from_address")).toEqual([{ direction: "inbound", body: "e2e-qa Running late.", from_address: customerEmail }]);
+    expect(await rows("core", "threads", { business_id: businessId }, "entity_type")).toHaveLength(1);
 
     expect(await (await send({ from: `nobody-${businessId}@e2e.wonderark.test`, text: "e2e-qa Hi" })).json()).toMatchObject({ matched: false });
   });

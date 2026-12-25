@@ -26,6 +26,8 @@ export interface Message {
   sent_at: string | null;
   created_by: string | null;
   created_at: string;
+  /** Inbound emails only: what recognises the same email delivered again (`inbound-key.ts`). */
+  provider_message_id: string | null;
 }
 
 export interface MessageTemplate {
