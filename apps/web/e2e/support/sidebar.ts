@@ -7,8 +7,8 @@ import { expect, type Page } from "@playwright/test";
  * on screen asks for it here rather than assuming either shape. The toggle is rendered
  * at every viewport but `lg:hidden`, so its visibility is what tells the two apart.
  *
- * The button is on screen before the page's script has loaded, and a tap in that gap does
- * nothing (every browser; WebKit hits it most, ARK-40), so tap again until the drawer opens.
+ * The button is on screen before the page's script has loaded; a tap in that gap opens the
+ * drawer once it has (ARK-41, tested in iphone/screens.spec.ts), so allow for the wait.
  * Once open the button reads "Close sidebar", so a repeat never shuts it.
  */
 export async function openSidebar(page: Page): Promise<void> {

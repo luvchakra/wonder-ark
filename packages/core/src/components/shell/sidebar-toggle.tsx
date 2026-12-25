@@ -11,6 +11,7 @@ export function SidebarToggle() {
   return (
     <button
       type="button"
+      data-menu-button=""
       onClick={() => setOpen(!open)}
       aria-label={open ? "Close sidebar" : "Open sidebar"}
       aria-expanded={open}
