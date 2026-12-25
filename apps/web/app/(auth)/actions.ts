@@ -205,12 +205,3 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, returnTo?
   }
   redirect(data.url);
 }
-
-/** Ends this browser's session only. Supabase's default ends every session the person has, so
- * logging out on a phone quietly signed out the laptop, and work in progress there was lost
- * (E2E-DEF-011). A password reset still ends the others, in updatePassword above. */
-export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: "local" });
-  redirect("/login");
-}

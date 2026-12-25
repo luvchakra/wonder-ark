@@ -34,7 +34,6 @@ const {
   login,
   requestPasswordReset,
   signInWithOAuthProvider,
-  signOut,
   signup,
   updatePassword,
 } = await import("./actions");
@@ -527,21 +526,6 @@ describe("signInWithOAuthProvider — back to a help page", () => {
     await captureRedirect(() => signInWithOAuthProvider("google", "/platform/settings"));
 
     expect(auth.signInWithOAuth.mock.calls[0]![0].options.redirectTo).toBe(`${ORIGIN}/auth/callback?next=/dashboard`);
-  });
-});
-
-describe("signOut", () => {
-  it("signs out this browser only and returns to login", async () => {
-    const auth = mockAuth();
-
-    expect(await captureRedirect(() => signOut())).toBe("/login");
-    expect(auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
-  });
-
-  it("still returns to login if the provider sign-out errors", async () => {
-    mockAuth({ signOut: vi.fn().mockResolvedValue({ error: { message: "network" } }) });
-
-    expect(await captureRedirect(() => signOut())).toBe("/login");
   });
 });
 

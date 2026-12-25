@@ -22,7 +22,6 @@ import { CREATE_BUSINESS_EVENT } from "./create-business-event";
 import type { CreateBusinessFromWebsiteState } from "@/app/(dashboard)/dashboard/actions";
 import { AiChatWidget } from "@cofounderai/module-discovery/components/chat/ai-chat-widget";
 import { getActiveIdsFromPath } from "@cofounderai/module-discovery/lib/tenancy/active-path";
-import { signOut } from "@/app/(auth)/actions";
 
 /**
  * Client-side wrapper around the shared DashboardShell: derives the active business from
@@ -165,7 +164,6 @@ export function DashboardChrome({
         user={user}
         alerts={alerts}
         chatSlot={<AiChatWidget />}
-        onSignOut={signOut}
       >
         {activeBusinessId ? <AnnouncementBanner announcements={announcementsByBusiness?.[activeBusinessId] ?? []} /> : null}
         {children}
