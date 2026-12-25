@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   // F-11: discovery's own contact match found nothing -- try FSM's job-thread match
   // before giving up. Same "one shared inbox, try each module's own tenant in turn"
   // reasoning as discovery's own lookup, just for a different entity shape.
-  const fsmResult = await ingestInboundJobReply(body.from, subject, body.text);
+  const fsmResult = await ingestInboundJobReply(body.from, subject, body.text, messageId);
   if (fsmResult.matched) {
     return NextResponse.json({ matched: true, messageId: fsmResult.message!.id });
   }

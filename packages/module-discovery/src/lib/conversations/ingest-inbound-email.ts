@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { inboundEmailKey } from "@cofounderai/core/messages/inbound-key";
 import { createAdminClient } from "../../db/admin";
 import { classifyReply } from "../ai/classify-reply";
 import { STOP_REASON, recipientOfMessage, stopEnrollmentsForProspect, suppressAddress } from "../campaigns/stops";
@@ -72,15 +72,6 @@ async function findSender(admin: SupabaseClient, fromEmail: string, workspaceId?
   return candidates.find((candidate) => candidate.prospectId === latest.prospect_id && candidate.workspaceId === latest.workspace_id) ?? null;
 }
 
-/** The key that makes a redelivered reply recognisable: its Message-ID, or else a hash
- * of who sent it, what it says and the day. */
-function inboundKey(payload: InboundEmailPayload, fromEmail: string, now: Date): string {
-  const id = payload.messageId?.trim();
-  if (id) return `id:${id.slice(0, 400)}`;
-  const day = now.toISOString().slice(0, 10);
-  return `content:${createHash("sha256").update(`${fromEmail}\u0000${payload.subject ?? ""}\u0000${payload.text}\u0000${day}`).digest("hex")}`;
-}
-
 /**
  * Matches an inbound email reply to a contact by "from" address, then appends it to that
  * contact's open (or newly opened) email conversation. There's no automated send
@@ -140,7 +131,7 @@ export async function ingestInboundEmail(payload: InboundEmailPayload): Promise<
     conversation = data;
   }
 
-  const key = inboundKey(payload, fromEmail, new Date());
+  const key = inboundEmailKey({ ...payload, from: fromEmail }, new Date());
   const content = payload.subject
     ? `Subject: ${payload.subject}\n\n${payload.text}`
     : payload.text;

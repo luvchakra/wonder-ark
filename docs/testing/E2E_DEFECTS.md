@@ -17,7 +17,7 @@ bounded, the entry says why.
 | E2E-DEF-007 | P3 | Service | Jobs table view had no mobile card layout (CLAUDE.md rule 12) | **Fixed** |
 | E2E-DEF-008 | P2 | Business / env | Business logo upload unusable on dev: migration never applied; file input unlabelled | **Fixed** (migration applied to dev; label added) |
 | E2E-DEF-009 | P2 | Shell | Sidebar hydration failure on Service/CRM/admin/billing pages; Service & CRM sections never opened from the URL | **Fixed** |
-| E2E-DEF-010 | P3 | Core data | Database accepts blank party (customer/supplier) names | **Open** |
+| E2E-DEF-010 | P3 | Core data | Database accepts blank party (customer/supplier) names | Fixed |
 | E2E-DEF-011 | P2 | Session / server actions | A revoked session makes server actions fail with a raw `42501` → "Something went wrong" instead of "please sign in again"; the test-suite trigger (shared identity signed out globally) is fixed | **Test cause fixed; product follow-up open** |
 | E2E-DEF-012 | P2 | CRM | Two simultaneous first visits to Opportunities crashed one of them (duplicate default stages) | **Fixed** |
 | E2E-DEF-013 | **P0** | Core / env | Audit-log forgery (any user could write into any business's audit log as anyone) was still live on the dev database: its fix was merged to `main` but the migration was never applied | **Fixed** (migration applied to dev; regression in SEC-RPC) |
@@ -132,15 +132,17 @@ bounded, the entry says why.
 - **Regression:** `app-sidebar.test.ts`; A11Y/RESP sweep now fails on any page error (0
   after the fix, 5 pages before).
 
-### E2E-DEF-010 -- blank party names accepted (P3, open)
+### E2E-DEF-010 -- blank party names accepted (P3, fixed)
 - **Steps:** as any member with write access, `insert into core.parties (business_id, name)
   values (<own>, '   ')` via PostgREST. **Actual:** accepted.
 - **Why not fixed here:** a `CHECK (length(trim(name)) > 0)` would apply cleanly on dev (only
   this suite's rows were blank), but `core.parties` is written by many modules including
   webhook ingestion; a blind constraint could turn a valid-but-nameless inbound contact into
   a failed delivery. **Recommendation:** audit the insert paths, then add the constraint.
-- **Test:** `quality.spec.ts` "blank and whitespace-only names…" is `test.fixme` (reported as
-  skipped).
+- **Fixed (ARK-10, 2026-12-25):** every insert path was checked (WhatsApp and Instagram senders
+  with a blank name now fall back to their number or handle), then `parties_name_not_blank`
+  was added.
+- **Test:** `quality.spec.ts` "blank and whitespace-only names…", `test-core-parties-rls.mjs`.
 
 ### E2E-DEF-011 -- revoked session surfaces as a raw error page (P2; test cause fixed, product follow-up open)
 - **Seen:** in full runs #1-#3, `discovery-flows.spec.ts` "round: amounts need a currency;

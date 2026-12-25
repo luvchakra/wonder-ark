@@ -25,6 +25,7 @@ export async function updateFsmCustomer(
   await requireModule(businessId, "fsm");
   await requirePermission(businessId, "customers.edit");
 
+  if (patch.name !== undefined && !patch.name.trim()) throw new Error("A name is required.");
   const gstin = patch.gstin?.trim().toUpperCase() || null;
   const state = patch.state?.trim() || null;
   if (gstin && !isValidGstin(gstin)) throw new Error("That GSTIN doesn't look valid. Check the 15 characters and try again.");

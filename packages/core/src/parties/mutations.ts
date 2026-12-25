@@ -2,6 +2,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "../db/server";
 import type { Party, PartyContact, PartyKind, PartyRole } from "./types";
 
+/** ARK-10: trimmed, never blank. The database refuses a blank name too; this gives the
+ * reason in words. */
+function requiredName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("A name is required.");
+  return trimmed;
+}
+
 function coreClient() {
   return createClient({ schema: "core" });
 }
@@ -30,7 +38,7 @@ export async function createParty(
     .insert({
       business_id: input.businessId,
       kind: input.kind ?? "company",
-      name: input.name,
+      name: requiredName(input.name),
       email: input.email ?? null,
       phone: input.phone ?? null,
     })
@@ -97,7 +105,7 @@ export async function updateParty(
 ): Promise<void> {
   const supabase = await coreClient();
   const update: Record<string, unknown> = {};
-  if ("name" in patch) update.name = patch.name;
+  if (patch.name !== undefined) update.name = requiredName(patch.name);
   if ("email" in patch) update.email = patch.email;
   if ("phone" in patch) update.phone = patch.phone;
   const { error } = await supabase.from("parties").update(update).eq("id", partyId).eq("business_id", businessId);
