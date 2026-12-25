@@ -5,6 +5,13 @@ function coreClient() {
   return createClient({ schema: "core" });
 }
 
+/** Storage refuses object names with characters outside a small set (a Hindi file name, or
+ * the narrow space in a Mac screenshot's), and a slash would add a folder. The name people
+ * see is kept as it was in `file_name`. */
+function storageSafeName(fileName: string): string {
+  return fileName.replace(/[^\w.\- ]+/g, "_").slice(-150);
+}
+
 /** Uploads to the `attachments` Storage bucket at
  * `<businessId>/<a fresh id>/<fileName>` (the bucket's own RLS policies key off that
  * first path segment being one of the caller's businesses -- D-8), then records the
@@ -19,7 +26,7 @@ export async function uploadAttachment(input: {
 }): Promise<Attachment> {
   const supabase = await coreClient();
   const attachmentId = crypto.randomUUID();
-  const storagePath = `${input.businessId}/${attachmentId}/${input.fileName}`;
+  const storagePath = `${input.businessId}/${attachmentId}/${storageSafeName(input.fileName)}`;
 
   const { error: uploadError } = await supabase.storage.from("attachments").upload(storagePath, input.file, {
     contentType: input.file.type || undefined,

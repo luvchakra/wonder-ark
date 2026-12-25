@@ -1396,6 +1396,7 @@
 "constraint outreach_templates_subject_check on discovery.outreach_templates":"ff65baaff5",
 "constraint parties_business_id_fkey on core.parties":"c7664fa0cc",
 "constraint parties_kind_check on core.parties":"34775d2348",
+"constraint parties_name_not_blank on core.parties":"5f9e301df6",
 "constraint parties_pkey on core.parties":"5a8251e62b",
 "constraint party_contacts_business_id_fkey on core.party_contacts":"c7664fa0cc",
 "constraint party_contacts_party_id_fkey on core.party_contacts":"4affb44774",

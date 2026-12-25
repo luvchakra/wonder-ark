@@ -68,7 +68,7 @@ Anything a lower layer can prove is proved there; E2E repeats only what needs th
 | ADM-AI-01..02 | `platform/ai.spec.ts` | AI routing policy saved, shown and audited; one AI feature switched off and on |
 | ADM-MOD | `platform/module-switches.spec.ts` | a module in maintenance, read-only and available again, seen by a customer |
 | A11Y/RESP | `multi-user/quality.spec.ts` | 12 screens × 1440×900, 1280×800, 390×844: one h1, labelled controls, named buttons/links, img alt, no horizontal scroll, no console errors / page errors / 5xx |
-| INPUT | same | script/SQL/emoji/Unicode/formula/multiline names render as text; CSV export escaping + formula neutralisation; blank names (fixme, DEF-010) |
+| INPUT | same | script/SQL/emoji/Unicode/formula/multiline names render as text; CSV export escaping + formula neutralisation; blank names refused (DEF-010) |
 | LOGO | same | upload; wrong type and >2MB refused by the server |
 | (existing) | `authenticated/*`, `unauthenticated/*` | module smoke on desktop + Pixel 7, Discovery/Marketing/Funding mutation flows, exports, RBAC, billing, branding, help |
 

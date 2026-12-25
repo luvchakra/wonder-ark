@@ -87,6 +87,20 @@ async function main() {
         "adding a role a party already holds violates unique(party_id, role)",
       );
 
+      console.log("Verifying a blank name is refused (ARK-10)...");
+      for (const blank of ["", "   ", "\t\n"]) {
+        assertThrows(
+          () => psqlAsAlice(`insert into core.parties (business_id, name) values ('${aliceBusiness}', '${blank}')`),
+          `a new party named ${JSON.stringify(blank)} is refused`,
+        );
+        assertThrows(
+          () => psqlAsAlice(`update core.parties set name = '${blank}' where id = '${aliceParty}'`),
+          `renaming a party to ${JSON.stringify(blank)} is refused`,
+        );
+      }
+      psqlAsAlice(`update core.parties set name = 'अ' where id = '${aliceParty}'`);
+      assertEqual(psql(`select name from core.parties where id = '${aliceParty}'`), "अ", "a one-letter name in any script is fine");
+
       console.log("\nAll core.parties RLS checks passed.");
     },
   });
