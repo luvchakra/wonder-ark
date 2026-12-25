@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
+import { FileInput } from "@cofounderai/core/ui/file-input";
 import { Button } from "@cofounderai/core/ui/button";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import { toast } from "@cofounderai/core/ui/sonner";
@@ -90,8 +91,7 @@ export function ProductImportWizard({
                 different format (other column names, or a PDF catalog) is still analyzed on a
                 best-effort basis -- review the preview carefully before importing.
               </p>
-              <input
-                type="file"
+              <FileInput
                 name="file"
                 required
                 accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.pdf,application/pdf"

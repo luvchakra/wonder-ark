@@ -43,6 +43,10 @@ test("CRM-META-APP-01 an Instagram message arrives through the business's own Me
     expect(stored.data![0]).toMatchObject({ content_excerpt: TEXT, requires_response: true });
 
     await loginAs(page, "ownerA");
+    // CRM's first page says a customer is waiting and leads to the message.
+    await page.goto(`/${businessA.slug}/crm`);
+    await page.getByRole("link", { name: /customer conversations? needs? a reply/ }).click();
+    await page.waitForURL(/\/crm\/conversations\?needsResponse=1$/);
     await page.goto(`/${businessA.slug}/crm/conversations?conversationId=${stored.data![0]!.conversation_id}`);
     await expect(page.getByText(TEXT)).toBeVisible();
     await expect(page.getByPlaceholder("Type an Instagram reply...")).toBeVisible();

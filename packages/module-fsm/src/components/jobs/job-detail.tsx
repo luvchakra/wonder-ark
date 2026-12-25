@@ -460,7 +460,7 @@ export function JobDetail({
                     }
                   }}
                 >
-                  <Input value={newTag} onChange={(e) => setNewTag(e.target.value)} placeholder="Add a tag" className="h-7 w-32 text-xs" />
+                  <Input value={newTag} onChange={(e) => setNewTag(e.target.value)} placeholder="Add a tag" aria-label="Add a tag" className="h-9 w-32 md:h-7 md:text-xs" />
                   <SubmitButton size="sm" variant="ghost" disabled={!newTag.trim()}>
                     Add
                   </SubmitButton>

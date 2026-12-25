@@ -1,7 +1,8 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
+import { oversizedFileReason } from "@cofounderai/core/attachments/rules";
 import { Button } from "@cofounderai/core/ui/button";
 import { cn } from "@cofounderai/core/lib/utils";
 
@@ -57,14 +58,15 @@ export function ActionForm({
   encType?: "multipart/form-data";
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, null);
+  const [oversized, setOversized] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (resetOnSuccess && state && "success" in state) formRef.current?.reset();
   }, [state, resetOnSuccess]);
 
-  const error = state && "error" in state ? state.error : null;
-  const success = state && "success" in state ? (state.message ?? successMessage ?? null) : null;
+  const error = oversized ?? (state && "error" in state ? state.error : null);
+  const success = !oversized && state && "success" in state ? (state.message ?? successMessage ?? null) : null;
 
   return (
     <form
@@ -75,8 +77,11 @@ export function ActionForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
-        if (confirm && !window.confirm(confirm)) return;
         const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        const reason = oversizedFileReason(data);
+        setOversized(reason);
+        if (reason) return;
+        if (confirm && !window.confirm(confirm)) return;
         startTransition(() => formAction(data));
       }}
     >

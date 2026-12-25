@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { AlertTriangle, CheckCircle2, Upload } from "lucide-react";
+import { FileInput } from "@cofounderai/core/ui/file-input";
 import { Label } from "@cofounderai/core/ui/label";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import { Textarea } from "@cofounderai/core/ui/textarea";
@@ -43,10 +44,9 @@ export function BankImportForm({
       <form action={formAction} className="mt-4 flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="statement_file">Statement file</Label>
-          <input
+          <FileInput
             id="statement_file"
             name="statement_file"
-            type="file"
             accept=".csv,text/csv,text/plain"
             className="block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium"
           />
@@ -59,7 +59,7 @@ export function BankImportForm({
             name="statement_csv"
             rows={4}
             placeholder="Date,Narration,Withdrawal Amt,Deposit Amt,Closing Balance"
-            className="font-mono text-xs"
+            className="font-mono md:text-xs"
           />
         </div>
 

@@ -221,8 +221,8 @@ The offering's hub page:
   become prospects only when you add them; click **Resume AI Discovery** after each review.
   With **Approve automatically** it approves the ICP and adds up to 10 accounts as prospects
   without asking. Nothing is sent to anyone either way.
-- **Offering setup & sources** — website and description, knowledge sources (up to 20 MB
-  each, including DOCX), and **Let AI Auto-Populate Info** (**Regenerate** once a profile
+- **Offering setup & sources** — website and description, knowledge sources (up to 4 MB in one
+  upload, including DOCX), and **Let AI Auto-Populate Info** (**Regenerate** once a profile
   exists). Expanded until a profile exists.
 
 **Let AI Auto-Populate Info does several steps for you,** following your

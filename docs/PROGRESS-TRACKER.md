@@ -1002,7 +1002,7 @@ Source: [`docs/plan/12-DISCOVERY-MARKETING-FUNDING-BACKLOG.md`](./plan/12-DISCOV
 | `MKT-04` | Strategy | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/marketing/actions.ts` +10 |
 | `MKT-05` | Campaigns | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/marketing/actions.ts` +11 |
 | `MKT-06` | Campaign metrics | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/marketing/actions.ts` +8 |
-| `MKT-07` | Attribution | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/marketing/actions.ts` +5 |
+| `MKT-07` | Attribution | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/marketing/actions.ts` +6 |
 | `MKT-08` | Content Studio | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/marketing/actions.ts` +10 |
 | `MKT-09` | Content AI | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/marketing/actions.ts` +8 |
 | `MKT-10` | Content Calendar | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/marketing/actions.ts` +6 |
@@ -1028,7 +1028,7 @@ Source: [`docs/plan/12-DISCOVERY-MARKETING-FUNDING-BACKLOG.md`](./plan/12-DISCOV
 | `FND-09` | Investor Pipeline | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/funding/actions.ts` +10 |
 | `FND-10` | Investor Interactions | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/funding/actions.ts` +4 |
 | `FND-11` | Investor Outreach | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/funding/actions.ts` +14 |
-| `FND-12` | Data Room | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/funding/actions.ts` +11 |
+| `FND-12` | Data Room | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/funding/actions.ts` +12 |
 | `FND-13` | Due Diligence | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/funding/actions.ts` +11 |
 | `FND-14` | Funding Analytics | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/funding/analytics/page.tsx` +6 |
 | `FND-15` | Finance read integration | ✅ Done | `apps/web/e2e/authenticated/discovery-flows.spec.ts` +3 |

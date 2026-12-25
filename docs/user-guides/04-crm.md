@@ -4,7 +4,7 @@ CRM runs your pipeline from first message to won customer: conversations from Wh
 Instagram and Facebook, leads, opportunities, a lost-business recovery queue, reviews, and a
 customer profile that pulls in data from every other licensed module.
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 > **Not everything here is on yet.** WonderArk starts lean and switches features on step by
 > step. Until it does for your business, you won't see **Analytics**,
@@ -24,7 +24,8 @@ Exceptions
 > pending, closed) and an assignee you change in the row. **Customer 360** and **Convert
 > to prospect** are on the row too, under its **More** button when a ticket has both.
 > Incoming messages don't create
-> tickets; they arrive in **Conversations**, where you read the thread and reply.
+> tickets; they arrive in **Conversations**, where you read the thread and reply. The link under
+> the Inbox heading opens them, and says how many conversations need a reply.
 
 ## Daily workflows
 

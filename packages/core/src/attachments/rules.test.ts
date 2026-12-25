@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAttachmentFile, EVIDENCE_FILE_RULE, JOB_FILE_RULE, MAX_ATTACHMENT_BYTES } from "./rules";
+import { checkAttachmentFile, EVIDENCE_FILE_RULE, JOB_FILE_RULE, MAX_ATTACHMENT_BYTES, oversizedFileReason } from "./rules";
 
 const file = (name: string, type: string, size = 100) => ({ name, type, size });
 
@@ -49,5 +49,21 @@ describe("checkAttachmentFile (ARK-09)", () => {
       ok: false,
       reason: "Files must be 4 MB or smaller.",
     });
+  });
+});
+
+describe("oversizedFileReason", () => {
+  const form = (...sizes: number[]) => {
+    const data = new FormData();
+    data.set("name", "Logo");
+    sizes.forEach((size, i) => data.set(`file${i}`, new File([new Uint8Array(size)], "a.png")));
+    return data;
+  };
+  it("stops a form whose files the server would refuse to receive", () => {
+    expect(oversizedFileReason(form(MAX_ATTACHMENT_BYTES + 1))).toBe("Files must be 4 MB or smaller.");
+    expect(oversizedFileReason(form(MAX_ATTACHMENT_BYTES, 1))).toBe("Files must be 4 MB or smaller.");
+  });
+  it("lets through no file, an empty file field and a file at the limit", () => {
+    for (const data of [form(), form(0), form(MAX_ATTACHMENT_BYTES)]) expect(oversizedFileReason(data)).toBeNull();
   });
 });
