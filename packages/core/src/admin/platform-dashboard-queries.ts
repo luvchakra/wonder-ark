@@ -1,5 +1,12 @@
 import { createAdminClient } from "../db/admin";
+import { isCheckoutReady, loadProviderConfigs } from "../billing/provider-config";
+import type { BillingProviderKey } from "../billing/subscription-types";
 import { requireSuperadmin } from "../rbac/platform-admin";
+import { listComplianceCountries, listCompliancePacks } from "./platform-compliance";
+import { isFeatureFlagActive, listFeatureFlags } from "./platform-feature-flags";
+import type { PlatformKeyName } from "./platform-key-registry";
+import { getPlatformKeysOverview } from "./platform-keys";
+import { listPlatformPlans } from "./platform-plans";
 
 /**
  * PLATFORM-P0-02: data for the `/platform` control-plane dashboard
@@ -78,46 +85,150 @@ export async function getPlatformOverview(): Promise<PlatformOverview> {
   };
 }
 
+export type ConfigHealthStatus = "configured" | "not_configured" | "unavailable";
+
 export type ConfigHealthItem = {
   key: string;
   label: string;
-  configured: boolean;
+  /** `unavailable`: the state could not be read, so it is unknown -- never shown as "not configured". */
+  status: ConfigHealthStatus;
   detail: string;
 };
 
-/** PLATFORM-P0-02.2. None of these seven categories have a platform-wide config surface
- * yet -- each belongs to its own later story (named in `detail` below) -- so every item
- * honestly reports `configured: false` today rather than a fabricated status. The one
- * item with a real, if narrower, signal (per-business BYOK AI keys) says so explicitly
- * instead of being folded into "configured", since it isn't the platform-wide internal
- * provider registry PLATFORM-P0-09 will add. */
+type ConfigCheck = { key: string; label: string; read: () => Promise<{ configured: boolean; detail: string }> };
+
+const BILLING_PROVIDER_NAMES: Record<BillingProviderKey, string> = { razorpay: "Razorpay", stripe: "Stripe" };
+
+/** "2 of 5 enabled", or what to say when there are none at all. */
+function tally(on: number, total: number, word: string, none: string): { configured: boolean; detail: string } {
+  return { configured: on > 0, detail: total === 0 ? none : `${on} of ${total} ${word}` };
+}
+
+/**
+ * PLATFORM-P0-02.2: whether each platform-wide setting is in place, read from the same
+ * source the feature itself uses. Only counts, provider names and yes/no states leave this
+ * function -- never a key, a hint of one, a mailbox address or an error's own text.
+ *
+ * Each check stands alone: one that cannot be read reports `unavailable`, and the others
+ * still answer. "Configured" means the settings are saved. Nothing is sent or charged to
+ * prove they work, and the details say so where that matters.
+ */
 export async function getConfigurationHealth(): Promise<ConfigHealthItem[]> {
   await requireSuperadmin();
-  const supabase = createAdminClient({ schema: "core" });
-  const { count, error } = await supabase
-    .from("ai_provider_credentials")
-    .select("business_id", { count: "exact", head: true })
-    .eq("status", "connected");
-  if (error) throw error;
-  const byokCount = count ?? 0;
+  // Shared by three checks. Unlike `platformKey()`, it throws when the saved keys can't be read.
+  const keys = getPlatformKeysOverview();
+  const isSet = async (...names: PlatformKeyName[]) => {
+    const overview = await keys;
+    return names.every((name) => overview.keys.some((key) => key.name === name && key.state !== "unset"));
+  };
 
-  return [
+  const checks: ConfigCheck[] = [
     {
       key: "ai_providers",
-      label: "AI providers configured",
-      configured: false,
-      detail:
-        byokCount > 0
-          ? `No platform-wide provider registry yet (PLATFORM-P0-09) -- ${byokCount} business(es) currently bring their own key`
-          : "No platform-wide provider registry yet (PLATFORM-P0-09)",
+      label: "AI providers",
+      read: async () => {
+        const { ai } = await keys;
+        return {
+          configured: ai.onPlatform || ai.inDeployment,
+          detail: ai.onPlatform
+            ? "An enabled provider has a key"
+            : ai.inDeployment
+              ? "Using the key set in the deployment"
+              : "No enabled provider has a key",
+        };
+      },
     },
-    { key: "payment_provider", label: "Payment provider configured", configured: false, detail: "Ships with PLATFORM-P0-12" },
-    { key: "email", label: "Email configured", configured: false, detail: "Ships with PLATFORM-P0-11" },
-    { key: "whatsapp", label: "WhatsApp providers configured", configured: false, detail: "Ships with PLATFORM-P0-12" },
-    { key: "country_packs", label: "Country packs enabled", configured: false, detail: "Ships with PLATFORM-P0-13" },
-    { key: "subscription_plans", label: "Subscription plans active", configured: false, detail: "Ships with PLATFORM-P0-04" },
-    { key: "feature_flags", label: "Feature flags active", configured: false, detail: "Ships with PLATFORM-P0-08" },
+    {
+      key: "payment_provider",
+      label: "Payment provider",
+      read: async () => {
+        // The rule checkout itself uses: switched on, with the keys it needs.
+        const ready = (await loadProviderConfigs()).filter(isCheckoutReady);
+        return {
+          configured: ready.length > 0,
+          detail:
+            ready.length > 0
+              ? ready.map((p) => `${BILLING_PROVIDER_NAMES[p.provider]} (${p.environment === "live" ? "live" : "test mode"})`).join(", ")
+              : "No provider is switched on with its keys saved",
+        };
+      },
+    },
+    {
+      key: "email",
+      label: "Email",
+      read: async () => {
+        // SMTP_PORT and SMTP_FROM_NAME have defaults (email/platform-mailer.ts).
+        const configured = await isSet("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM_EMAIL");
+        return {
+          configured,
+          detail: configured ? "Mailbox details are saved. Sending isn't tested here" : "The SMTP mailbox isn't fully set on Keys",
+        };
+      },
+    },
+    {
+      key: "whatsapp",
+      label: "WhatsApp",
+      read: async () => {
+        // Each business connects its own number; the platform's shared Meta app is optional.
+        const [shared, connections] = await Promise.all([
+          isSet("CRM_WHATSAPP_APP_SECRET", "CRM_WHATSAPP_WEBHOOK_VERIFY_TOKEN"),
+          createAdminClient({ schema: "crm" })
+            .from("channel_connection")
+            .select("status")
+            .eq("channel", "whatsapp"),
+        ]);
+        if (connections.error) throw connections.error;
+        const statuses = (connections.data as { status: string }[]).map((row) => row.status);
+        const working = statuses.filter((status) => status === "connected").length;
+        // Same rule as System Health: neither working nor deliberately disconnected.
+        const attention = statuses.filter((status) => status !== "connected" && status !== "disconnected").length;
+        const parts = [
+          working + attention === 0 ? "No business has connected WhatsApp" : `${working} connected`,
+          ...(attention > 0 ? [`${attention} ${attention === 1 ? "needs" : "need"} attention`] : []),
+          ...(shared ? ["shared Meta app is set"] : []),
+        ];
+        return { configured: shared || working > 0, detail: parts.join(", ") };
+      },
+    },
+    {
+      key: "country_packs",
+      label: "Country packs",
+      read: async () => {
+        const [countries, packs] = await Promise.all([listComplianceCountries(), listCompliancePacks()]);
+        const enabledCountries = new Set(countries.filter((c) => c.enabled).map((c) => c.countryCode));
+        const on = packs.filter((p) => p.enabled && enabledCountries.has(p.countryCode)).length;
+        return tally(on, packs.length, "enabled", "No country packs yet");
+      },
+    },
+    {
+      key: "subscription_plans",
+      label: "Subscription plans",
+      read: async () => {
+        const plans = await listPlatformPlans();
+        return tally(plans.filter((p) => p.status === "active").length, plans.length, "active", "No plans yet");
+      },
+    },
+    {
+      key: "feature_flags",
+      label: "Feature flags",
+      read: async () => {
+        const flags = await listFeatureFlags();
+        return tally(flags.filter((f) => isFeatureFlagActive(f)).length, flags.length, "on now", "No feature flags yet");
+      },
+    },
   ];
+
+  return Promise.all(
+    checks.map(async ({ key, label, read }): Promise<ConfigHealthItem> => {
+      try {
+        const { configured, detail } = await read();
+        return { key, label, status: configured ? "configured" : "not_configured", detail };
+      } catch (cause) {
+        console.error(`[platform-dashboard] Could not check ${key}.`, cause instanceof Error ? cause.message : "unknown error");
+        return { key, label, status: "unavailable", detail: "Couldn't be checked just now" };
+      }
+    }),
+  );
 }
 
 export type GlobalChange = {

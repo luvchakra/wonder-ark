@@ -201,7 +201,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
 | `PLATFORM-P0-02.1` | Platform Overview | ✅ Done | `apps/web/app/platform/(protected)/page.tsx` +3 |
-| `PLATFORM-P0-02.2` | Platform Configuration Health | ✅ Done | `apps/web/app/platform/(protected)/page.tsx` +3 |
+| `PLATFORM-P0-02.2` | Platform Configuration Health | ✅ Done | `apps/web/app/platform/(protected)/page.tsx` +4 |
 | `PLATFORM-P0-02.3` | Recent Global Changes | ✅ Done | `apps/web/app/platform/(protected)/page.tsx` +1 |
 
 ### Branding & Look and Feel
