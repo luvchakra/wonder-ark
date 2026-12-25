@@ -2,11 +2,8 @@ import { createAdminClient } from "../db/admin";
 import { isCheckoutReady, loadProviderConfigs } from "../billing/provider-config";
 import type { BillingProviderKey } from "../billing/subscription-types";
 import { requireSuperadmin } from "../rbac/platform-admin";
-import { listComplianceCountries, listCompliancePacks } from "./platform-compliance";
-import { isFeatureFlagActive, listFeatureFlags } from "./platform-feature-flags";
-import type { PlatformKeyName } from "./platform-key-registry";
-import { getPlatformKeysOverview } from "./platform-keys";
-import { listPlatformPlans } from "./platform-plans";
+import { isFeatureFlagActive } from "./platform-feature-flags";
+import { PLATFORM_AI_KEY_ENV, type PlatformKeyName } from "./platform-key-registry";
 
 /**
  * PLATFORM-P0-02: data for the `/platform` control-plane dashboard
@@ -112,14 +109,25 @@ function tally(on: number, total: number, word: string, none: string): { configu
  * Each check stands alone: one that cannot be read reports `unavailable`, and the others
  * still answer. "Configured" means the settings are saved. Nothing is sent or charged to
  * prove they work, and the details say so where that matters.
+ *
+ * Read with the service role, like the rest of this page: an admin let in by
+ * PLATFORM_ADMIN_EMAILS alone has no `platform.admins` row, so the database would hand
+ * their own client empty lists, which would read as "none yet".
  */
-export async function getConfigurationHealth(): Promise<ConfigHealthItem[]> {
+export async function getConfigurationHealth(env: Record<string, string | undefined> = process.env): Promise<ConfigHealthItem[]> {
   await requireSuperadmin();
-  // Shared by three checks. Unlike `platformKey()`, it throws when the saved keys can't be read.
-  const keys = getPlatformKeysOverview();
+  const platform = createAdminClient({ schema: "platform" });
+  const rows = async <T>(table: string, columns: string): Promise<T[]> => {
+    const { data, error } = await platform.from(table).select(columns);
+    if (error) throw error;
+    return (data ?? []) as T[];
+  };
+  // Names only, never the stored value. Shared by the email and WhatsApp checks.
+  let savedKeys: Promise<{ name: string }[]> | null = null;
   const isSet = async (...names: PlatformKeyName[]) => {
-    const overview = await keys;
-    return names.every((name) => overview.keys.some((key) => key.name === name && key.state !== "unset"));
+    savedKeys ??= rows<{ name: string }>("platform_keys", "name");
+    const saved = new Set((await savedKeys).map((row) => row.name));
+    return names.every((name) => saved.has(name) || Boolean(env[name]?.trim()));
   };
 
   const checks: ConfigCheck[] = [
@@ -127,12 +135,18 @@ export async function getConfigurationHealth(): Promise<ConfigHealthItem[]> {
       key: "ai_providers",
       label: "AI providers",
       read: async () => {
-        const { ai } = await keys;
+        const [providers, providerKeys] = await Promise.all([
+          rows<{ provider: string; enabled: boolean }>("ai_providers", "provider, enabled"),
+          rows<{ provider: string }>("ai_provider_keys", "provider"),
+        ]);
+        const keyed = new Set(providerKeys.map((row) => row.provider));
+        const onPlatform = providers.some((row) => row.enabled && keyed.has(row.provider));
+        const inDeployment = Boolean(env[PLATFORM_AI_KEY_ENV]?.trim());
         return {
-          configured: ai.onPlatform || ai.inDeployment,
-          detail: ai.onPlatform
+          configured: onPlatform || inDeployment,
+          detail: onPlatform
             ? "An enabled provider has a key"
-            : ai.inDeployment
+            : inDeployment
               ? "Using the key set in the deployment"
               : "No enabled provider has a key",
         };
@@ -194,9 +208,12 @@ export async function getConfigurationHealth(): Promise<ConfigHealthItem[]> {
       key: "country_packs",
       label: "Country packs",
       read: async () => {
-        const [countries, packs] = await Promise.all([listComplianceCountries(), listCompliancePacks()]);
-        const enabledCountries = new Set(countries.filter((c) => c.enabled).map((c) => c.countryCode));
-        const on = packs.filter((p) => p.enabled && enabledCountries.has(p.countryCode)).length;
+        const [countries, packs] = await Promise.all([
+          rows<{ country_code: string; enabled: boolean }>("compliance_countries", "country_code, enabled"),
+          rows<{ country_code: string; enabled: boolean }>("compliance_packs", "country_code, enabled"),
+        ]);
+        const enabledCountries = new Set(countries.filter((c) => c.enabled).map((c) => c.country_code));
+        const on = packs.filter((p) => p.enabled && enabledCountries.has(p.country_code)).length;
         return tally(on, packs.length, "enabled", "No country packs yet");
       },
     },
@@ -204,7 +221,7 @@ export async function getConfigurationHealth(): Promise<ConfigHealthItem[]> {
       key: "subscription_plans",
       label: "Subscription plans",
       read: async () => {
-        const plans = await listPlatformPlans();
+        const plans = await rows<{ status: string }>("plans", "status");
         return tally(plans.filter((p) => p.status === "active").length, plans.length, "active", "No plans yet");
       },
     },
@@ -212,8 +229,12 @@ export async function getConfigurationHealth(): Promise<ConfigHealthItem[]> {
       key: "feature_flags",
       label: "Feature flags",
       read: async () => {
-        const flags = await listFeatureFlags();
-        return tally(flags.filter((f) => isFeatureFlagActive(f)).length, flags.length, "on now", "No feature flags yet");
+        const flags = await rows<{ enabled: boolean; effective_from: string | null; effective_to: string | null }>(
+          "feature_flags",
+          "enabled, effective_from, effective_to",
+        );
+        const on = flags.filter((f) => isFeatureFlagActive({ enabled: f.enabled, effectiveFrom: f.effective_from, effectiveTo: f.effective_to }));
+        return tally(on.length, flags.length, "on now", "No feature flags yet");
       },
     },
   ];
