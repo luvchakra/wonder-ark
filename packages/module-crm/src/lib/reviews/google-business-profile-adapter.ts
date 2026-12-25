@@ -1,3 +1,4 @@
+import { TEST_SITE_NOT_SENT, isTestSite } from "@cofounderai/core/lib/test-site";
 import type { GoogleBusinessProfileCredentials, NormalizedGoogleBusinessProfileReview, RawGoogleBusinessProfileReview } from "./types";
 
 const MY_BUSINESS_API_BASE = "https://mybusiness.googleapis.com/v4";
@@ -66,6 +67,7 @@ export async function publishGoogleBusinessProfileReviewReply(
   externalReviewId: string,
   comment: string,
 ): Promise<{ ok: true } | { ok: false; detail: string; statusCode?: number }> {
+  if (isTestSite()) return { ok: false, detail: TEST_SITE_NOT_SENT };
   try {
     const response = await fetch(`${MY_BUSINESS_API_BASE}/${credentials.locationName}/reviews/${externalReviewId}/reply`, {
       method: "PUT",

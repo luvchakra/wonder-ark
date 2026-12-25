@@ -1,4 +1,5 @@
 import { decryptApiKey } from "@cofounderai/core/crypto/api-key";
+import { TEST_SITE_NOT_SENT, isTestSite } from "@cofounderai/core/lib/test-site";
 import { GRAPH_API_BASE, readGraphError } from "../meta/graph";
 import type { ChannelProvider } from "./types";
 
@@ -29,6 +30,7 @@ export async function sendCrmChannelMessage(
   if (provider === "google_business_messages") {
     return { ok: false, error: "Google Business Messages sending isn't implemented yet." };
   }
+  if (isTestSite()) return { ok: false, error: TEST_SITE_NOT_SENT };
 
   const accessToken = decryptApiKey(accessTokenEncrypted);
   const isWhatsApp = provider === "whatsapp_business";

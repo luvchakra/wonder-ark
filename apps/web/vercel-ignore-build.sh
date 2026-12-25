@@ -2,7 +2,13 @@
 # Vercel "Ignored Build Step" (apps/web/vercel.json ignoreCommand; runs from apps/web).
 # Exit 0 = skip this deployment, anything else = build it.
 
-# Preview deployments are off, as the dashboard setting this replaces had them.
+# Preview deployments are off, as the dashboard setting this replaces had them, except the
+# test site (ARK-01), which scripts/deploy-test-site.mjs asks for by setting this variable
+# on the one deployment.
+if [ "$VERCEL_ENV" = "preview" ] && [ "$WONDERARK_TEST_SITE" = "1" ]; then
+  echo "Test site: building."
+  exit 1
+fi
 if [ "$VERCEL_ENV" != "production" ]; then
   echo "Preview deployment: skipped."
   exit 0

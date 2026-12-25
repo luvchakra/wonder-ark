@@ -10,7 +10,7 @@
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1", "host.docker.internal"]);
 /** The production Supabase project and the production app's domain. */
-const PRODUCTION = [/^jazdtomcgqjxjueedmck\./, /(^|\.)ark\.wonderapps\.biz$/];
+const PRODUCTION = [/^jazdtomcgqjxjueedmck\./, /(^|\.)ark\.wonderapps\.biz$/, /^wonderark\.(vercel\.app|wonderapps\.biz)$/];
 
 function hostOf(url: string): string | null {
   try {

@@ -1,3 +1,4 @@
+import { TEST_SITE_NOT_SENT, isTestSite } from "@cofounderai/core/lib/test-site";
 import type {
   WhatsAppConnectionCredentials,
   WhatsAppMessageStatus,
@@ -59,6 +60,7 @@ export function buildMarkReadRequest(phoneNumberId: string, providerMessageId: s
 }
 
 async function postToGraphApi(accessToken: string, request: GraphApiRequest): Promise<WhatsAppSendResult> {
+  if (isTestSite()) return { ok: false, error: TEST_SITE_NOT_SENT };
   try {
     const response = await fetch(request.url, {
       method: "POST",
