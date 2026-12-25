@@ -330,7 +330,6 @@ export function AppSidebar({
   creditsUsedPercent,
   onCreateBusiness,
   user,
-  onSignOut,
   hiddenFeatures = [],
 }: {
   modules: ShellNavModule[];
@@ -346,7 +345,6 @@ export function AppSidebar({
   creditsUsedPercent?: number | Promise<number | undefined>;
   onCreateBusiness?: () => void;
   user: ShellUser;
-  onSignOut?: () => void | Promise<void>;
   hiddenFeatures?: readonly string[];
 }) {
   const { open, setOpen } = useSidebar();
@@ -627,7 +625,7 @@ export function AppSidebar({
           <CreditsMeter credits={creditsUsedPercent} onNavigate={closeDrawer} />
         </Suspense>
 
-        <SidebarAccountMenu user={user} onSignOut={onSignOut} onNavigate={closeDrawer} />
+        <SidebarAccountMenu user={user} onNavigate={closeDrawer} />
       </nav>
     </>
   );

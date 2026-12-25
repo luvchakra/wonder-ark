@@ -5,7 +5,6 @@ import { createClient } from "@cofounderai/core/db/server";
 import { LEGAL_DOCUMENT_LABELS, getPendingLegalAcceptances } from "@cofounderai/core/privacy/legal-acceptance";
 import { formatDate } from "@cofounderai/core/lib/format";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
-import { signOut } from "@/app/(auth)/actions";
 import { AcceptLegalButton } from "./accept-legal-button";
 
 /**
@@ -46,7 +45,7 @@ export default async function AcceptLegalPage() {
         ))}
       </ul>
       <AcceptLegalButton versionIds={pending.map((p) => p.version_id)} />
-      <form action={signOut}>
+      <form action="/auth/sign-out" method="post">
         <button type="submit" className="text-sm text-muted-foreground underline-offset-2 hover:underline">
           Sign out instead
         </button>

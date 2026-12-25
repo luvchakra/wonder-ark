@@ -15,7 +15,10 @@ import {
   type OAuthProvider,
 } from "@cofounderai/core/auth/oauth-providers";
 
-export type AuthActionState = { error: string } | null;
+/** `email` refills the field, which React empties after every submit. `unconfirmed` asks the
+ * form to offer a new confirmation link (ARK-43). */
+export type AuthActionState = { error: string; email?: string; unconfirmed?: true } | null;
+export type ResendState = { sent: boolean; message: string } | null;
 
 function getCredentials(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -38,8 +41,22 @@ export async function login(
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  // ARK-43: Supabase says this only when the password is right, so it tells a stranger nothing.
+  if (error?.code === "email_not_confirmed") {
+    return {
+      error: "Confirm your email first. Open the link we emailed you when you signed up, and check your spam folder.",
+      email,
+      unconfirmed: true,
+    };
+  }
+  if (error?.code === "invalid_credentials") {
+    return {
+      error: "That email and password don't match. If you signed up another way, such as with Google, use that, or choose Forgot password.",
+      email,
+    };
+  }
   if (error) {
-    return { error: error.message };
+    return { error: error.message, email };
   }
   const refused = await refuseNonMemberOnOrgAddress(supabase);
   if (refused) return { error: refused };
@@ -111,6 +128,24 @@ export async function signup(
   // A new account lands on the dashboard, whose empty state points to the business
   // switcher for creating the first business -- there is no separate onboarding wizard.
   redirect("/dashboard");
+}
+
+/** ARK-43: a new sign-up confirmation link. Anyone can call this with any address, so the
+ * answer is the same whether or not that address has an account waiting. Supabase allows one
+ * email a minute to each address. */
+export async function resendConfirmation(_prevState: ResendState, formData: FormData): Promise<ResendState> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { sent: false, message: "Email is required." };
+  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${origin}/auth/callback?next=/dashboard` },
+  });
+  if (error?.code === "over_email_send_rate_limit") return { sent: false, message: "Too soon. Wait a minute, then try again." };
+  if (error) return { sent: false, message: "The email couldn't be sent. Try again in a few minutes." };
+  return { sent: true, message: "If this account still needs confirming, a new link is on its way. Use the newest email." };
 }
 
 export async function requestPasswordReset(
@@ -187,6 +222,10 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, returnTo?
       // The request's own origin: on an organization's address, social sign-in returns there
       // (needs the wildcard in Supabase's redirect allow-list) and lands on its home.
       redirectTo: `${origin}/auth/callback?next=${signInReturnPath(returnTo) ?? ((await onOrgAddress()) ? "/" : "/dashboard")}`,
+      // ARK-44: without this, Google and Microsoft reuse the last account without asking, so
+      // after logging out there was no way to sign in as someone else. LinkedIn has no
+      // account chooser to ask for.
+      ...(provider === "linkedin_oidc" ? {} : { queryParams: { prompt: "select_account" } }),
       // Microsoft only returns the address when asked for the `email` scope; without it
       // Supabase can't create the user (Supabase's Azure guide).
       ...(provider === "azure" ? { scopes: "email" } : {}),
@@ -204,13 +243,4 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, returnTo?
     redirect(`/login?error=${encodeURIComponent(reason)}`);
   }
   redirect(data.url);
-}
-
-/** Ends this browser's session only. Supabase's default ends every session the person has, so
- * logging out on a phone quietly signed out the laptop, and work in progress there was lost
- * (E2E-DEF-011). A password reset still ends the others, in updatePassword above. */
-export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: "local" });
-  redirect("/login");
 }

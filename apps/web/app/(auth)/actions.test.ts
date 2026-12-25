@@ -33,8 +33,8 @@ vi.mock("../../lib/org-host", () => ({ onOrgAddress: gate.onOrgAddress }));
 const {
   login,
   requestPasswordReset,
+  resendConfirmation,
   signInWithOAuthProvider,
-  signOut,
   signup,
   updatePassword,
 } = await import("./actions");
@@ -46,6 +46,7 @@ function mockAuth(overrides: Record<string, unknown> = {}) {
   const auth = {
     signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: null }),
     signUp: vi.fn().mockResolvedValue({ data: { session: { access_token: "t" } }, error: null }),
+    resend: vi.fn().mockResolvedValue({ error: null }),
     resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
     updateUser: vi.fn().mockResolvedValue({ error: null }),
     signInWithOAuth: vi.fn().mockResolvedValue({ data: { url: "https://google.example/oauth" }, error: null }),
@@ -111,6 +112,7 @@ describe("login", () => {
 
     expect(await login(null, form({ email: "a@b.com", password: "wrong" }))).toEqual({
       error: "Invalid login credentials",
+      email: "a@b.com",
     });
     expect(redirect).not.toHaveBeenCalled();
   });
@@ -427,6 +429,15 @@ describe("signInWithOAuthProvider", () => {
     );
   });
 
+  // ARK-44: Google otherwise signs the last account back in without asking.
+  it("always asks Google which account to use", async () => {
+    const auth = mockAuth();
+
+    await captureRedirect(() => signInWithOAuthProvider("google"));
+
+    expect(auth.signInWithOAuth.mock.calls[0]![0].options.queryParams).toEqual({ prompt: "select_account" });
+  });
+
   it("falls back to localhost for the callback when there is no origin header", async () => {
     headers.mockResolvedValue(new Headers());
     const auth = mockAuth();
@@ -435,7 +446,7 @@ describe("signInWithOAuthProvider", () => {
 
     expect(auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: "google",
-      options: { redirectTo: "http://localhost:3000/auth/callback?next=/dashboard" },
+      options: { redirectTo: "http://localhost:3000/auth/callback?next=/dashboard", queryParams: { prompt: "select_account" } },
     });
   });
 
@@ -464,7 +475,7 @@ describe("signInWithOAuthProvider — Microsoft and LinkedIn", () => {
 
     expect(auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: "azure",
-      options: { redirectTo: `${ORIGIN}/auth/callback?next=/dashboard`, scopes: "email" },
+      options: { redirectTo: `${ORIGIN}/auth/callback?next=/dashboard`, scopes: "email", queryParams: { prompt: "select_account" } },
     });
   });
 
@@ -530,21 +541,6 @@ describe("signInWithOAuthProvider — back to a help page", () => {
   });
 });
 
-describe("signOut", () => {
-  it("signs out this browser only and returns to login", async () => {
-    const auth = mockAuth();
-
-    expect(await captureRedirect(() => signOut())).toBe("/login");
-    expect(auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
-  });
-
-  it("still returns to login if the provider sign-out errors", async () => {
-    mockAuth({ signOut: vi.fn().mockResolvedValue({ error: { message: "network" } }) });
-
-    expect(await captureRedirect(() => signOut())).toBe("/login");
-  });
-});
-
 // PLATFORM-P1-10.2: password sign-in on an organization's address.
 describe("login on an organization's address", () => {
   it("refuses a paused or missing organization before checking credentials", async () => {
@@ -567,3 +563,38 @@ describe("login on an organization's address", () => {
   });
 });
 
+
+describe("ARK-43: signing in before the email is confirmed", () => {
+  const credentials = () => form({ email: "a@b.com", password: "longenough" });
+
+  it("says to confirm the email and offers a new link, instead of Supabase's bare error", async () => {
+    mockAuth({ signInWithPassword: vi.fn().mockResolvedValue({ error: { code: "email_not_confirmed", message: "Email not confirmed" } }) });
+    expect(await login(null, credentials())).toEqual({ error: expect.stringContaining("Confirm your email first"), email: "a@b.com", unconfirmed: true });
+  });
+
+  it("offers no link for a wrong password, so it doesn't reveal which addresses are waiting", async () => {
+    mockAuth({ signInWithPassword: vi.fn().mockResolvedValue({ error: { code: "invalid_credentials", message: "Invalid login credentials" } }) });
+    const result = await login(null, credentials());
+    expect(result).toEqual({ error: expect.stringContaining("don't match"), email: "a@b.com" });
+  });
+
+  it("sends a new link back to the address the person is on", async () => {
+    const auth = mockAuth();
+    expect(await resendConfirmation(null, form({ email: " a@b.com " }))).toMatchObject({ sent: true });
+    expect(auth.resend).toHaveBeenCalledWith({ type: "signup", email: "a@b.com", options: { emailRedirectTo: `${ORIGIN}/auth/callback?next=/dashboard` } });
+  });
+
+  it.each([
+    ["over_email_send_rate_limit", "Wait a minute"],
+    ["unexpected_failure", "couldn't be sent"],
+  ])("does not claim it was sent on %s", async (code, words) => {
+    mockAuth({ resend: vi.fn().mockResolvedValue({ error: { code, message: "x" } }) });
+    expect(await resendConfirmation(null, form({ email: "a@b.com" }))).toEqual({ sent: false, message: expect.stringContaining(words) });
+  });
+
+  it("asks for an address before calling Supabase", async () => {
+    const auth = mockAuth();
+    expect(await resendConfirmation(null, form({ email: " " }))).toMatchObject({ sent: false });
+    expect(auth.resend).not.toHaveBeenCalled();
+  });
+});

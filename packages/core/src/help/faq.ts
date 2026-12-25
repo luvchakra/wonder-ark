@@ -30,7 +30,7 @@ export const FAQ: FaqEntry[] = [
     category: "Account & access",
     question: "I forgot my password. How do I get back in?",
     answer:
-      "Use the \"Forgot password?\" link next to the password box on the login page. You'll get an email with a link to set a new one. If the link says it's invalid or expired, request a fresh one — a reset link is single-use, and it has to be opened in the same browser that asked for it unless your deployment uses the token-based email template.",
+      "Use the \"Forgot password?\" link next to the password box on the login page. You'll get an email with a link to set a new one. If the link says it's invalid or expired, request a fresh one — a reset link works once, for one hour, on any device.",
     guideSlug: "getting-started",
     sectionId: "creating-an-account",
   },
