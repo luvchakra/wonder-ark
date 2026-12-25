@@ -431,7 +431,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
-| `PLATFORM-P0-19.1` | Dedicated Admin Layout | ✅ Done | `apps/web/app/platform/layout.tsx` +2 |
+| `PLATFORM-P0-19.1` | Dedicated Admin Layout | ✅ Done | `apps/web/app/platform/layout.tsx` +3 |
 | `PLATFORM-P0-19.2` | Global Impact Banner | ✅ Done | `apps/web/app/platform/impact-banner.tsx` |
 | `PLATFORM-P0-19.3` | Desktop Tables | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/ai-feature-switches.tsx` +1 |
 | `PLATFORM-P0-19.4` | Responsive Mobile | ✅ Done | `apps/web/app/platform/(protected)/ai-feature-policies/ai-feature-switches.tsx` +1 |
