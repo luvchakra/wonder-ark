@@ -41,7 +41,7 @@ export function DashboardShell({
   /** The bell's alerts, or a promise of them resolved in the topbar behind Suspense. */
   alerts?: ShellAlert[] | Promise<ShellAlert[]>;
   chatSlot?: ReactNode;
-  onSignOut?: () => void;
+  onSignOut?: () => void | Promise<void>;
   /** PLATFORM-P1-16.1: launch features hidden for the business on screen. */
   hiddenFeatures?: readonly string[];
   children: ReactNode;

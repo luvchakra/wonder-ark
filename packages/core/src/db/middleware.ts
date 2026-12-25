@@ -363,6 +363,8 @@ export async function updateSession(request: NextRequest) {
   const effectivePath = orgSlug ? (orgInternalPath(pathname, orgSlug) ?? pathname) : pathname;
   const isProtected = isProtectedPath(effectivePath);
   const isAuthPath = AUTH_PATHS.has(pathname);
+  // A button on a page, not someone arriving at one.
+  const isServerAction = request.method === "POST" && request.headers.has("next-action");
 
   // Serve an organization's page from its internal route, keeping the refreshed session
   // cookies, and remember the address for the main address's hand-off.
@@ -398,7 +400,7 @@ export async function updateSession(request: NextRequest) {
     // A button pressed after the session ended is a server action, sent by fetch. An ordinary
     // redirect re-posts the action to /login, which can't run it, and the person sees a raw
     // "unexpected response" error. This header is how Next tells its own client to navigate.
-    if (request.method === "POST" && request.headers.has("next-action")) {
+    if (isServerAction) {
       return new NextResponse(null, {
         status: 303,
         headers: { "x-action-redirect": `${url.pathname}${url.search};push` },
@@ -408,7 +410,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Signed in already and sent to sign-in on the way to a help page: go straight there.
-  const helpBack = user && isAuthPath ? signInReturnPath(request.nextUrl.searchParams.get("next")) : null;
+  const helpBack = user && isAuthPath && !isServerAction ? signInReturnPath(request.nextUrl.searchParams.get("next")) : null;
   if (helpBack) {
     const url = request.nextUrl.clone();
     url.pathname = helpBack;
@@ -422,7 +424,10 @@ export async function updateSession(request: NextRequest) {
   // one URL every first-time visitor hits, and previously a 2-3 s cold render.
   // On an organization's address its own home is the destination; on the landing-only main
   // address, /go picks the organization.
-  if (user && (isAuthPath || (pathname === "/" && !orgSlug) || (landingOnly && pathname === "/dashboard"))) {
+  // ARK-44: only for someone arriving, never for a button press. After sign-in the browser can
+  // stay on /dashboard while showing another page, and redirecting a press sent it to /go,
+  // which refuses a POST: Log Out and every other button there did nothing.
+  if (user && !isServerAction && (isAuthPath || (pathname === "/" && !orgSlug) || (landingOnly && pathname === "/dashboard"))) {
     const url = request.nextUrl.clone();
     url.pathname = orgSlug ? "/" : landingOnly ? "/go" : "/dashboard";
     return NextResponse.redirect(url);

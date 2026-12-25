@@ -36,6 +36,14 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Account & access",
+    question: "How do I change my password while signed in?",
+    answer:
+      "Open the avatar menu, choose Profile, and under Password open Change password. Enter your current password and the new one twice, then press Save new password. You stay signed in here and your other devices are signed out. If you don't know the current one, or you sign in with Google, Microsoft or LinkedIn and never had one, Email me a link sends a link to set a new password.",
+    guideSlug: "getting-started",
+    sectionId: "your-profile-your-data-and-appearance",
+  },
+  {
+    category: "Account & access",
     question: "Can I sign in with Google, Microsoft or LinkedIn instead of a password?",
     answer:
       "Yes, when the deployment you're using has them switched on: the login and sign-up pages then show Continue with Google, Continue with Microsoft and Continue with LinkedIn. There is no separate sign-up step — your first sign-in creates the account and takes you to your dashboard (or back to your invitation, if you came from one). You can add a password later with \"Forgot password?\".",
