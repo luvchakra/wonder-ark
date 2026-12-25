@@ -6,11 +6,17 @@ import { expect, type Page } from "@playwright/test";
  * playwright.config.ts's `desktop`/`mobile` projects) -- so a spec that needs the nav
  * on screen asks for it here rather than assuming either shape. The toggle is rendered
  * at every viewport but `lg:hidden`, so its visibility is what tells the two apart.
+ *
+ * The button is on screen before the page's script has loaded, and a tap in that gap does
+ * nothing (every browser; WebKit hits it most, ARK-40), so tap again until the drawer opens.
+ * Once open the button reads "Close sidebar", so a repeat never shuts it.
  */
 export async function openSidebar(page: Page): Promise<void> {
   const toggle = page.getByRole("button", { name: "Open sidebar" });
-  if (await toggle.isVisible()) await toggle.click();
-  await expect(page.locator('nav[aria-label="Main"]')).toBeVisible();
+  await expect(async () => {
+    if (await toggle.isVisible()) await toggle.click({ timeout: 1_000 });
+    await expect(page.locator('nav[aria-label="Main"]')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 /**

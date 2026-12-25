@@ -1,7 +1,8 @@
 import { expect, test as setup } from "@playwright/test";
 import { loadTenants } from "./support/tenants";
 
-const AUTH_FILE = "playwright/.auth/user.json";
+/** WebKit keeps its own session (ARK-40), so the iPhone specs prove sign-in works there too. */
+const authFile = (project: string) => (project === "iphone-setup" ? "playwright/.auth/iphone-user.json" : "playwright/.auth/user.json");
 
 /**
  * Runs once (Playwright's own "setup project" pattern -- projects.desktop/mobile both
@@ -12,7 +13,7 @@ const AUTH_FILE = "playwright/.auth/user.json";
  * would stop this suite from ever catching an auth/authorization regression, which is
  * the whole point of using real login here.
  */
-setup("authenticate", async ({ page }) => {
+setup("authenticate", async ({ page }, testInfo) => {
   // E2E_SELF_PROVISION=1 signs in as the seeded tenant-A owner (support/tenants.ts) --
   // still through the real login form below, never a minted session.
   const seeded = process.env.E2E_SELF_PROVISION === "1" ? loadTenants() : null;
@@ -38,5 +39,5 @@ setup("authenticate", async ({ page }) => {
   await page.waitForURL(/\/dashboard(?:$|[/?])/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Executive Dashboard" })).toBeVisible();
 
-  await page.context().storageState({ path: AUTH_FILE });
+  await page.context().storageState({ path: authFile(testInfo.project.name) });
 });
