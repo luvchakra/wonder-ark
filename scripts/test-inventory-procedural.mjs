@@ -389,10 +389,11 @@ async function main() {
       console.log("Verifying receive_purchase_order_item()...");
       const poItem = psqlAsAlice(`insert into core.items (business_id, name) values ('${business}', 'PO Widget') returning id;`);
       const po1 = psqlAsAlice(`
-        insert into core.documents (business_id, doc_type, source_module, source_ref, party_id, status)
-        values ('${business}', 'purchase_order', 'inventory', jsonb_build_object('warehouse_id', '${whSource}'), '${party}', 'sent')
+        insert into core.documents (business_id, doc_type, source_module, source_ref, party_id)
+        values ('${business}', 'purchase_order', 'inventory', jsonb_build_object('warehouse_id', '${whSource}'), '${party}')
         returning id;
       `);
+      psqlAsAlice(`update core.documents set status = 'sent' where id = '${po1}'`);
       const poLine = psqlAsAlice(`insert into core.document_lines (business_id, document_id, item_id, quantity) values ('${business}', '${po1}', '${poItem}', 20) returning id;`);
       psqlAsAlice(`select inventory.receive_purchase_order_item('${poLine}', 12)`);
       assertEqual(psqlAsAlice(`select status from core.documents where id = '${po1}'`), "partially_received", "receiving less than ordered (12 of 20) leaves the PO partially_received");

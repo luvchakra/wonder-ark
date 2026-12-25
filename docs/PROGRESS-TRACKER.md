@@ -250,7 +250,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
 | `PLATFORM-P0-07.1` | Module Registry | ✅ Done | `apps/web/app/platform/(protected)/modules/module-registry-table.tsx` +16 |
-| `PLATFORM-P0-07.2` | Platform-Wide Module Kill Switch | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/not-licensed/page.tsx` +22 |
+| `PLATFORM-P0-07.2` | Platform-Wide Module Kill Switch | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/not-licensed/page.tsx` +24 |
 | `PLATFORM-P0-07.3` | Module Maintenance Mode | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/not-licensed/page.tsx` +17 |
 
 ### Feature Flags
@@ -1225,7 +1225,7 @@ Source: [`docs/plan/15-MULTI-USER-RBAC-BACKLOG.md`](./plan/15-MULTI-USER-RBAC-BA
 | `RBAC-16` | Role comparison | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/users/member-actions.tsx` |
 | `RBAC-17` | Role archive/reassignment | ✅ Done | `packages/core/src/rbac/members.ts` +1 |
 | `RBAC-18` | Server guards | ✅ Done | `packages/core/src/rbac/effective.ts` +1 |
-| `RBAC-19` | RLS enforcement | ✅ Done | `scripts/test-gst-filing-reminders-sent-rls.mjs` +5 |
+| `RBAC-19` | RLS enforcement | ✅ Done | `scripts/test-gst-filing-reminders-sent-rls.mjs` +7 |
 | `RBAC-20` | License × permission enforcement | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/not-licensed/page.tsx` +4 |
 | `RBAC-21` | Export authorization | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/users/access-ui.tsx` +5 |
 | `RBAC-22` | Billing authorization | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/users/access-ui.tsx` +6 |
