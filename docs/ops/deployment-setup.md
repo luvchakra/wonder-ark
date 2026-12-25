@@ -15,7 +15,7 @@ every variable. Grouped by purpose:
 |---|---|
 | Supabase connection | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only, never expose to the browser) |
 | Branding | `NEXT_PUBLIC_BRAND_NAME` (defaults to "WonderArk") |
-| Outbound email | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_WEBHOOK_SECRET` |
+| Outbound email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` (optional) |
 | Inbound email | `EMAIL_INBOUND_WEBHOOK_SECRET` |
 | AI credit purchases | Not needed: buying credits uses Razorpay's keys saved on **Platform Admin → Billing → Providers**. `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` are only a fallback |
 | BYOK key encryption | `API_KEY_ENCRYPTION_SECRET` — a 32-byte base64 secret; **never rotate this once customers have connected keys**, it makes every stored key permanently undecryptable. It also signs the unsubscribe links in outreach email (outreach won't send without it, and rotating it invalidates links already sent) |
@@ -39,7 +39,7 @@ deployment's variable of the same name; the variable stays the fallback until yo
 
 | Set on the Keys page | Stays in the deployment, and why |
 |---|---|
-| `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_WEBHOOK_SECRET`, `EMAIL_INBOUND_WEBHOOK_SECRET` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: needed to reach the database the keys are stored in |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, `EMAIL_INBOUND_WEBHOOK_SECRET` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: needed to reach the database the keys are stored in |
 | `WORKSLAKE_GATEWAY_URL`, `WORKSLAKE_GATEWAY_API_KEY` | `API_KEY_ENCRYPTION_SECRET`: encrypts every stored key, so it is kept apart from them |
 | `CRM_WHATSAPP_APP_SECRET`, `CRM_WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `CRM_META_APP_SECRET`, `CRM_META_WEBHOOK_VERIFY_TOKEN` | `CRON_SECRET`: the hosting provider's scheduler sends it itself and reads it only from the deployment |
 | `PLATFORM_AI_API_KEY` → the **AI Providers** page (its own encrypted store, tested against the provider) | `BASE_APP_HOST`, `ORG_ADDRESS_REQUIRED`: read on every request before the database |
@@ -50,6 +50,15 @@ deployment**. The server copies each value the deployment sets, and the platform
 have yet, into the encrypted store (the AI key is tested and its provider switched on). No
 value is shown or leaves the server. The page then lists which deployment variables hold
 the same value as the platform and can be deleted from the hosting dashboard.
+
+**Checking the mailbox:** press **Send test email** beside the Email heading and enter your
+own address (PLATFORM-P1-14.4).
+
+**Sign-up and password-reset emails do not use this mailbox.** Supabase Auth sends them. Until
+its own SMTP settings are filled in (Supabase dashboard → **Authentication → Emails → SMTP
+Settings**), it uses a built-in sender that is limited to 2 emails an hour and that Supabase
+says refuses addresses outside the project's team. Enter the same mailbox there. The test
+email above does not cover it; check it with a real sign-up and password reset.
 
 None of this is needed by an ordinary business user signing up on an
 existing WonderArk deployment — it's only relevant to whoever operates the

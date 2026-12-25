@@ -4,6 +4,7 @@ import { getPlatformKeysOverview, type PlatformKeyStatus } from "@cofounderai/co
 import { PLATFORM_AI_KEY_ENV, PLATFORM_KEY_GROUP_LABEL, type PlatformKeyGroup } from "@cofounderai/core/admin/platform-key-registry";
 import { ImportDialog } from "./import-dialog";
 import { KeyDialog } from "./key-dialog";
+import { TestEmailDialog } from "./test-email-dialog";
 
 /**
  * PLATFORM-P1-14.1/14.2 ("Platform Keys" / "Import from deployment").
@@ -15,8 +16,8 @@ import { KeyDialog } from "./key-dialog";
  *
  * Layout (docs/design/claude-ui-design-rules.md, CLAUDE.md "Minimal UI"): one primary
  * action for the page (Import, shown only while the deployment holds something the
- * platform doesn't), one action a row (Set or Replace; Remove is inside its dialog), and
- * the variables that must stay in the deployment folded at the foot. Rows are stacked
+ * platform doesn't), one action a row (Set or Replace; Remove is inside its dialog), one test
+ * for the mailbox beside the Email heading (PLATFORM-P1-14.4), and the variables that must stay in the deployment folded at the foot. Rows are stacked
  * cards at every width, so there is no table to adapt for a phone (principle 12).
  */
 const GROUPS: PlatformKeyGroup[] = ["email", "prospect_data", "messaging"];
@@ -75,7 +76,10 @@ export default async function PlatformKeysPage() {
 
       {GROUPS.map((group) => (
         <section key={group} className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-zinc-300">{PLATFORM_KEY_GROUP_LABEL[group]}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-medium text-zinc-300">{PLATFORM_KEY_GROUP_LABEL[group]}</h2>
+            {group === "email" ? <TestEmailDialog /> : null}
+          </div>
           <ul className="divide-y divide-zinc-800 rounded-2xl border border-zinc-800">
             {overview.keys
               .filter((key) => key.group === group)

@@ -9,6 +9,7 @@ import {
   type RemovePlatformKeyInput,
   type SetPlatformKeyInput,
 } from "@cofounderai/core/admin/platform-keys";
+import { sendPlatformTestEmail, type PlatformTestEmailInput, type PlatformTestEmailResult } from "@cofounderai/core/admin/platform-email-test";
 
 /**
  * PLATFORM-P1-14.1/14.2. Thin `revalidatePath` wrappers over the audited mutations in
@@ -39,4 +40,9 @@ export async function importFromDeploymentAction(input: { reason: string }): Pro
   const result = await importPlatformKeysFromDeployment(input);
   if (result.ok) revalidate();
   return result;
+}
+
+/** PLATFORM-P1-14.4. Changes nothing, so there is nothing to revalidate. */
+export async function sendPlatformTestEmailAction(input: PlatformTestEmailInput): Promise<PlatformTestEmailResult> {
+  return sendPlatformTestEmail(input);
 }

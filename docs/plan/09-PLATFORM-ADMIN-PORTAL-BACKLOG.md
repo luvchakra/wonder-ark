@@ -2121,6 +2121,13 @@ already use) before the deployment's `RAZORPAY_*` variables, so no payment key n
 in the deployment. What must stay there, and why, is listed in
 `docs/ops/deployment-setup.md` and on the Keys page.
 
+## PLATFORM-P1-14.4 — Send Test Email (owner, 2026-12-25)
+
+"Send test email" beside the Keys page's Email heading: a superadmin types an address and one
+fixed message goes through the saved SMTP mailbox. The page reports accepted, failed (with the
+reason) or outcome unknown, and never retries. It does not cover sign-up and password-reset
+emails, which Supabase Auth sends with its own SMTP settings (`docs/ops/deployment-setup.md`).
+
 ## PLATFORM-P1-15.1 — Live Database Matches the Code (owner, 2026-12-24)
 
 Migrations are applied to the hosted database by hand, and nothing noticed when one was
