@@ -1,5 +1,4 @@
-import { expect } from "@playwright/test";
-import { test } from "../support/test";
+import { expect, test } from "@playwright/test";
 
 /**
  * BILL-37 (§86, §89) -- the billing endpoints sit under /api, outside the proxy's session

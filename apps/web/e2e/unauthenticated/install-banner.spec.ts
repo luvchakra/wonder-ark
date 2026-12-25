@@ -1,5 +1,4 @@
-import { devices, expect, type Page } from "@playwright/test";
-import { test } from "../support/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 
 /**
  * BRAND-13 -- the "install the app" banner on the public landing page. Chromium cannot

@@ -1,5 +1,4 @@
-import { expect, type Page } from "@playwright/test";
-import { test } from "../support/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectNoAppCrash } from "../support/assertions";
 import { loadTenants } from "../support/tenants";
 

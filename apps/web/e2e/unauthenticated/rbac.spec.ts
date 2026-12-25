@@ -1,5 +1,4 @@
-import { expect } from "@playwright/test";
-import { test } from "../support/test";
+import { expect, test } from "@playwright/test";
 
 /**
  * RBAC-27 / RBAC-36 -- an invitation link opened signed out reveals nothing about the

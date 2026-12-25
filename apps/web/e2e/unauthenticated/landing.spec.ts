@@ -1,5 +1,4 @@
-import { expect } from "@playwright/test";
-import { test } from "../support/test";
+import { expect, test } from "@playwright/test";
 
 test.describe("Landing page", () => {
   test("loads with hero, modules, pricing and footer", async ({ page }) => {

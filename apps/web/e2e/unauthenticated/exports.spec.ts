@@ -1,5 +1,4 @@
-import { expect } from "@playwright/test";
-import { test } from "../support/test";
+import { expect, test } from "@playwright/test";
 
 /**
  * EXP-PLAT-05: the export endpoint is outside the proxy's session gate (it is under
