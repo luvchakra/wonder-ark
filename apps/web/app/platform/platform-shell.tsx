@@ -50,7 +50,8 @@ export function PlatformShell({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-950 text-zinc-50">
+    // The portal is always dark, so it locks the design tokens to dark as well (ui-theme.css).
+    <div data-theme-lock="dark" className="flex min-h-screen flex-col bg-zinc-950 text-zinc-50">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-900 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <button

@@ -1,7 +1,7 @@
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, :root:has([data-theme-lock="dark"]) *));
 
 /*
  * Design system definition — CLAUDE.md non-negotiable #7: the platform's own design
@@ -150,7 +150,8 @@
   --secondary: oklch(0.968 0.007 248);
   --secondary-foreground: oklch(0.279 0.041 260);
   --muted: oklch(0.968 0.007 248);
-  --muted-foreground: var(--brand-slate);
+  /* Brand slate, one step darker: slate itself is 4.35:1 on --muted (gray badges). */
+  --muted-foreground: oklch(0.53 0.041 257.4);
   --accent: oklch(0.932 0.032 255);
   /* One darker step of brand blue (#0062CC, 5.8:1 on white) for blue text on tints. */
   --accent-foreground: oklch(0.513 0.182 257);
@@ -161,8 +162,8 @@
   --warning: oklch(0.769 0.188 70);
   --warning-foreground: oklch(0.279 0.06 70);
   --primary-subtle: oklch(0.513 0.182 257);
-  --success-subtle: oklch(0.527 0.154 150);
-  --warning-subtle: oklch(0.554 0.135 66);
+  --success-subtle: oklch(0.485 0.14 150);
+  --warning-subtle: oklch(0.515 0.125 66);
   --destructive-subtle: oklch(0.505 0.213 27);
   --border: var(--brand-cool-gray);
   --input: oklch(0.906 0.017 256);
@@ -187,7 +188,12 @@
   --sidebar-ring: oklch(0.605 0.217 257.2 / 55%);
 }
 
-.dark {
+/* `data-theme-lock="dark"` on any element makes the whole document use the dark tokens,
+ * whatever theme the person picked. The platform admin portal is drawn dark in both
+ * themes; without this its badges and buttons took the light theme's white fills under
+ * light text. Matched from :root so dialogs, portalled to <body>, are covered too. */
+.dark,
+:root:has([data-theme-lock="dark"]) {
   /* Dark variant kept for a future theme toggle (not shown in the mockup, which is
    * light-only) — inverted on the same blue hue rather than StockPilot's teal or
    * co-founder-ai's violet, so the brand hue stays constant if a toggle ships later. */
