@@ -25,8 +25,14 @@ export type StockLevel = {
   incoming: number;
 };
 
-/** Ported from stockpilot-ai-ops's inventory.tsx MOVEMENT_TYPES -- matches
- * `inventory.movement_type`'s full enum. */
+/** Units that can still be sold or used: on hand less damaged and expired (ARK-31). Low
+ * stock is judged on this, the same as `inventory.check_stock_alerts()`. */
+export function usableQuantity(level: Pick<StockLevel, "quantity" | "damaged" | "expired">): number {
+  return Number(level.quantity) - Number(level.damaged) - Number(level.expired);
+}
+
+/** The movements a person can record by hand. `inventory.movement_type` has more, posted
+ * only by orders, returns and transfers. */
 export const MOVEMENT_TYPES: { value: string; label: string }[] = [
   { value: "inbound", label: "Inbound (receive stock)" },
   { value: "outbound", label: "Outbound (sale/dispatch)" },

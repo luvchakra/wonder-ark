@@ -1,6 +1,7 @@
 import { createClient } from "../../db/server";
 import { getBusinessGstProfile } from "../tenancy/queries";
 import { isValidGstin } from "@cofounderai/core/lib/gst";
+import { usableQuantity } from "../stock/types";
 import type { DashboardSummary } from "./types";
 
 const OPEN_PO_STATUSES = new Set(["draft", "pending_approval", "approved", "sent", "partially_received"]);
@@ -12,7 +13,7 @@ const INCOMING_PO_STATUSES = new Set(["approved", "sent", "partially_received"])
 
 // Mirrors the sign convention inventory.apply_stock_movement() uses to keep
 // stock_levels in sync, so "increase" here means the same thing it means to the ledger.
-const INCREASE_TYPES = new Set(["inbound", "transfer_in", "return", "adjustment"]);
+const INCREASE_TYPES = new Set(["inbound", "transfer_in", "return", "return_damaged", "adjustment"]);
 
 const MOVEMENT_DAYS = 14;
 
@@ -136,11 +137,13 @@ export async function getDashboardSummary(
 
   const productList = productsRes.data;
   const qtyByProduct = new Map<string, number>();
+  const usableByProduct = new Map<string, number>();
   let reservedTotal = 0;
   let damagedTotal = 0;
   let expiredTotal = 0;
   for (const l of levels) {
     qtyByProduct.set(l.item_id, (qtyByProduct.get(l.item_id) ?? 0) + Number(l.quantity));
+    usableByProduct.set(l.item_id, (usableByProduct.get(l.item_id) ?? 0) + usableQuantity(l));
     reservedTotal += Number(l.reserved);
     damagedTotal += Number(l.damaged);
     expiredTotal += Number(l.expired);
@@ -167,7 +170,7 @@ export async function getDashboardSummary(
   let stockout = 0;
   const lowStock: { id: string; name: string; sku: string | null; reorder_point: number }[] = [];
   for (const p of productList) {
-    const qty = qtyByProduct.get(p.id) ?? 0;
+    const qty = usableByProduct.get(p.id) ?? 0;
     if (qty <= 0) {
       stockout++;
       lowStock.push(p);

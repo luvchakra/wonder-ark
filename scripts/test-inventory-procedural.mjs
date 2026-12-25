@@ -22,7 +22,7 @@ async function main() {
     dbNamePrefix: "inventory_procedural_test",
     migrationsDir: MIGRATIONS_DIR,
     stubFile: STUB_FILE,
-    testFn: async ({ psql, psqlAs, assertEqual, assertThrows }) => {
+    testFn: async ({ psql, psqlAs, psqlAsAsync, assertEqual, assertThrows }) => {
       const psqlAsAlice = (sql) => psqlAs(ALICE, sql);
       const psqlAsCarol = (sql) => psqlAs(CAROL, sql);
 
@@ -93,13 +93,17 @@ async function main() {
       post("xfer_receive_damaged", 4, whDest);
       assertEqual(level("damaged", whDest), "4.00", "xfer_receive_damaged adds to the destination's damaged");
       assertEqual(level("in_transit", whDest), "0.00", "xfer_receive_damaged also subtracts from in_transit");
+      assertEqual(level("quantity", whDest), "10.00", "xfer_receive_damaged counts the damaged units on hand too (ARK-31)");
+      assertEqual(level("quantity - reserved - damaged - expired", whDest), "6.00", "units received damaged leave the good stock available unchanged (ARK-31)");
+      assertThrows(() => post("reserve", 7, whDest), "reserving more than is available is refused, whoever posts it (ARK-31)");
 
       const item1b = psqlAsAlice(`insert into core.items (business_id, name) values ('${business}', 'Widget B') returning id;`);
+      psqlAsAlice(`insert into inventory.stock_movements (business_id, item_id, warehouse_id, type, quantity) values ('${business}', '${item1b}', '${whSource}', 'inbound', 5);`);
       psqlAsAlice(`insert into inventory.stock_movements (business_id, item_id, warehouse_id, type, quantity) values ('${business}', '${item1b}', '${whSource}', 'xfer_ship', 5);`);
       psqlAsAlice(`insert into inventory.stock_movements (business_id, item_id, warehouse_id, type, quantity) values ('${business}', '${item1b}', '${whDest}', 'xfer_arrive', 5);`);
       psqlAsAlice(`insert into inventory.stock_movements (business_id, item_id, warehouse_id, type, quantity) values ('${business}', '${item1b}', '${whSource}', 'xfer_cancel_ship', 5);`);
       psqlAsAlice(`insert into inventory.stock_movements (business_id, item_id, warehouse_id, type, quantity) values ('${business}', '${item1b}', '${whDest}', 'xfer_cancel_arrive', 5);`);
-      assertEqual(psqlAsAlice(`select quantity from inventory.stock_levels where item_id = '${item1b}' and warehouse_id = '${whSource}'`), "0.00", "xfer_cancel_ship reverses the xfer_ship (net zero)");
+      assertEqual(psqlAsAlice(`select quantity from inventory.stock_levels where item_id = '${item1b}' and warehouse_id = '${whSource}'`), "5.00", "xfer_cancel_ship reverses the xfer_ship (net zero)");
       assertEqual(psqlAsAlice(`select in_transit from inventory.stock_levels where item_id = '${item1b}' and warehouse_id = '${whDest}'`), "0.00", "xfer_cancel_arrive reverses the xfer_arrive (net zero)");
 
       // ---------------------------------------------------------------------
@@ -202,7 +206,8 @@ async function main() {
       const xferLineId = psqlAsAlice(`select id from inventory.stock_transfer_items where stock_transfer_id = '${xfer1}'`);
       psqlAsAlice(`select inventory.receive_stock_transfer_item('${xferLineId}', 8, 2)`);
       assertEqual(psqlAsAlice(`select status from inventory.stock_transfers where id = '${xfer1}'`), "in_transit", "a partial receipt (10 of 12) leaves the transfer in_transit");
-      assertEqual(psqlAsAlice(`select quantity from inventory.stock_levels where item_id = '${xferItem}' and warehouse_id = '${whDest}'`), "8.00", "the received portion lands on the destination's quantity");
+      assertEqual(psqlAsAlice(`select quantity from inventory.stock_levels where item_id = '${xferItem}' and warehouse_id = '${whDest}'`), "10.00", "good and damaged units received both land on the destination's quantity");
+      assertEqual(psqlAsAlice(`select quantity - reserved - damaged - expired from inventory.stock_levels where item_id = '${xferItem}' and warehouse_id = '${whDest}'`), "8.00", "only the good units received are available");
       assertEqual(psqlAsAlice(`select damaged from inventory.stock_levels where item_id = '${xferItem}' and warehouse_id = '${whDest}'`), "2.00", "the damaged portion lands on the destination's damaged");
       assertThrows(
         () => psqlAsAlice(`select inventory.receive_stock_transfer_item('${xferLineId}', 5, 0)`),
@@ -322,6 +327,64 @@ async function main() {
       psqlAsAlice(`select inventory.cancel_sales_order('${so2}')`);
       assertEqual(psqlAsAlice(`select status from core.documents where id = '${so2}'`), "cancelled", "cancel_sales_order cancels a confirmed order");
       assertEqual(psqlAsAlice(`select reserved from inventory.stock_levels where item_id = '${soItem}' and warehouse_id = '${whSource}'`), "0.00", "cancelling a confirmed (non-draft) order releases its reservation");
+
+      // ---------------------------------------------------------------------
+      // 5b. ARK-31: a product on two lines, and two people at once
+      // ---------------------------------------------------------------------
+      console.log("Verifying stock is never promised twice (ARK-31)...");
+      const newStockedItem = (name, qty) => {
+        const id = psqlAsAlice(`insert into core.items (business_id, name) values ('${business}', '${name}') returning id;`);
+        psqlAsAlice(`insert into inventory.stock_movements (business_id, item_id, warehouse_id, type, quantity) values ('${business}', '${id}', '${whSource}', 'inbound', ${qty});`);
+        return id;
+      };
+      const newOrder = (itemId, ...quantities) => {
+        const id = psqlAsAlice(`
+          insert into core.documents (business_id, doc_type, source_module, source_ref, party_id)
+          values ('${business}', 'sales_order', 'inventory', jsonb_build_object('warehouse_id', '${whSource}'), '${party}')
+          returning id;
+        `);
+        for (const qty of quantities) {
+          psqlAsAlice(`insert into core.document_lines (business_id, document_id, item_id, quantity) values ('${business}', '${id}', '${itemId}', ${qty});`);
+        }
+        return id;
+      };
+      const stock = (itemId) =>
+        psqlAsAlice(`select quantity || '/' || reserved from inventory.stock_levels where item_id = '${itemId}' and warehouse_id = '${whSource}'`);
+      const succeeded = (results) => String(results.filter((r) => r.status === "fulfilled").length);
+
+      const twoLineItem = newStockedItem("Two-line Widget", 10);
+      const soTooMany = newOrder(twoLineItem, 8, 8);
+      assertThrows(() => psqlAsAlice(`select inventory.confirm_sales_order('${soTooMany}')`), "8 + 8 of one product on two lines is refused with 10 in stock");
+      assertEqual(stock(twoLineItem), "10.00/0.00", "the refused order reserves nothing");
+      const soFits = newOrder(twoLineItem, 6, 4);
+      psqlAsAlice(`select inventory.confirm_sales_order('${soFits}')`);
+      assertEqual(stock(twoLineItem), "10.00/10.00", "6 + 4 on two lines fits and reserves exactly 10");
+      const shipTwice = await Promise.allSettled([1, 2].map(() => psqlAsAsync(ALICE, `select inventory.ship_sales_order('${soFits}')`)));
+      assertEqual(succeeded(shipTwice), "1", "shipping one order twice at once succeeds only once");
+      assertEqual(stock(twoLineItem), "0.00/0.00", "stock leaves once and the reservation is released once");
+
+      const doubleClickItem = newStockedItem("Double-click Widget", 10);
+      const soDouble = newOrder(doubleClickItem, 4);
+      const confirmTwice = await Promise.allSettled([1, 2].map(() => psqlAsAsync(ALICE, `select inventory.confirm_sales_order('${soDouble}')`)));
+      assertEqual(succeeded(confirmTwice), "1", "confirming one order twice at once succeeds only once");
+      assertEqual(stock(doubleClickItem), "10.00/4.00", "a double-click reserves once");
+
+      const lastUnitsItem = newStockedItem("Last Units Widget", 10);
+      const rivals = [newOrder(lastUnitsItem, 8), newOrder(lastUnitsItem, 8)];
+      const race = await Promise.allSettled(rivals.map((id) => psqlAsAsync(ALICE, `select inventory.confirm_sales_order('${id}')`)));
+      assertEqual(succeeded(race), "1", "two orders confirmed at once cannot both take the last units");
+      assertEqual(stock(lastUnitsItem), "10.00/8.00", "only the first order's units are reserved");
+
+      const xferTwoLineItem = newStockedItem("Two-line Transfer Widget", 10);
+      const xferTwoLine = psqlAsAlice(`
+        insert into inventory.stock_transfers (business_id, transfer_number, source_warehouse_id, destination_warehouse_id)
+        values ('${business}', 'XFER-31', '${whSource}', '${whDest}') returning id;
+      `);
+      psqlAsAlice(`insert into inventory.stock_transfer_items (business_id, stock_transfer_id, item_id, quantity) values ('${business}', '${xferTwoLine}', '${xferTwoLineItem}', 8), ('${business}', '${xferTwoLine}', '${xferTwoLineItem}', 8);`);
+      psqlAsAlice(`update inventory.stock_transfers set status = 'requested' where id = '${xferTwoLine}';`);
+      psqlAsAlice(`update inventory.stock_transfers set status = 'approved' where id = '${xferTwoLine}';`);
+      assertThrows(() => psqlAsAlice(`select inventory.ship_stock_transfer('${xferTwoLine}')`), "a transfer of 8 + 8 on two lines is refused with 10 in stock");
+      assertEqual(stock(xferTwoLineItem), "10.00/0.00", "the refused transfer moves nothing");
 
       console.log("Verifying receive_purchase_order_item()...");
       const poItem = psqlAsAlice(`insert into core.items (business_id, name) values ('${business}', 'PO Widget') returning id;`);

@@ -70,6 +70,11 @@ describe("inventory.stock (EXP-INV-06)", () => {
   });
 
   it("no reorder point means never low", () => {
-    expect(reorderStatus({ quantity: 1, reorder_point: 0 })).toBe("Healthy");
+    expect(reorderStatus({ quantity: 1, damaged: 0, expired: 0, reorder_point: 0 })).toBe("Healthy");
+  });
+
+  it("damaged and expired units don't hide low stock (ARK-31)", () => {
+    expect(reorderStatus({ quantity: 10, damaged: 4, expired: 1, reorder_point: 5 })).toBe("Low stock");
+    expect(reorderStatus({ quantity: 3, damaged: 3, expired: 0, reorder_point: 0 })).toBe("Out of stock");
   });
 });
