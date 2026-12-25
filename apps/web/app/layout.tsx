@@ -58,15 +58,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <TopProgressBar />
         </Suspense>
+        {/* ARK-01: so nobody takes the test site for the live one. */}
+        {isTestSite() ? (
+          <p role="note" className="bg-foreground px-4 py-1.5 text-center text-xs font-medium text-background">
+            Test site. Emails and messages are not sent.
+          </p>
+        ) : null}
         <ThemeProvider>
           {/* BRAND-13: first in the body, so it sits above every header and pushes it down. */}
           <InstallBanner />
-          {/* ARK-01: so nobody takes the test site for the live one. */}
-          {isTestSite() ? (
-            <p role="note" className="bg-foreground px-4 py-1.5 text-center text-xs font-medium text-background">
-              Test site. Emails and messages are not sent.
-            </p>
-          ) : null}
           {children}
           <Toaster />
         </ThemeProvider>
