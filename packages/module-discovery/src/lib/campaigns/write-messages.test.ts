@@ -42,7 +42,7 @@ vi.mock("./campaigns", () => ({
   previewAudience: h.previewAudience,
 }));
 
-const { writeCampaignMessages, writtenMessageProblem } = await import("./write-messages");
+const { rewriteCampaignMessage, writeCampaignMessages, writtenMessageProblem } = await import("./write-messages");
 const { writeCampaignMessagesPrompt } = await import("../../prompts/outreach/write_campaign_messages_v3");
 
 const WORKSPACE = "w1";
@@ -219,35 +219,71 @@ describe("writeCampaignMessages", () => {
     expect(outcome).toMatchObject({ kept: ["general"], written: ["plumber"], modelCalls: 1 });
   });
 
-  describe("written again (DISC-CAMP-P0-03.4)", () => {
-    const fresh = (step: number) => ({ ...general(step), subject: `Fresh ${step}` });
+  describe("one message written again (DISC-CAMP-P0-03.4)", () => {
+    const stored = (over: Record<string, unknown> = {}) => ({
+      id: "t1", campaign_id: "c1", workspace_id: WORKSPACE, step_id: "s1", segment: "plumber", subject: "Old one", body: "Old text",
+      origin: "ai_generated", ai_run_id: "old", updated_at: "2026-12-25T10:00:00.123456+00:00", ...over,
+    });
+    const other = stored({ id: "t2", step_id: "s2", subject: "Old two", body: "Second text" });
+    function given(over: Record<string, unknown> = {}, campaignOver: Record<string, unknown> = {}) {
+      const rows = [stored(over), other];
+      templates().push(...rows.map((row) => ({ ...row })));
+      campaign(campaignOver, rows);
+      answers(() => ({ messages: [{ ...good(1), subject: "Fresh  one" }] }));
+      return rows;
+    }
 
-    it("replaces AI text, keeps a person's edit, and asks the model afresh", async () => {
-      await writeCampaignMessages("c1");
-      templates()[0]!.origin = "user_modified";
-      const edited = { ...templates()[0]! };
-      campaign({}, templates().map((row) => ({ ...row })));
-      answers((line) => ({ messages: [1, 2].map(line ? (step) => ({ ...good(step), subject: `Fresh ${step}` }) : fresh) }));
-
-      expect(await writeCampaignMessages("c1", { again: true })).toMatchObject({ status: "completed", written: ["general", "plumber"], modelCalls: 2 });
-      expect(templates()).toHaveLength(4);
-      expect(templates()[0]).toEqual(edited);
-      expect(templates().slice(1).map((row) => row.subject)).toEqual(["Fresh 2", "Fresh 1", "Fresh 2"]);
+    it("replaces that message only, with one request that quotes the old text and the rest of the sequence", async () => {
+      given();
+      expect(await rewriteCampaignMessage("t1")).toEqual({ status: "written" });
+      expect(templates()[0]).toMatchObject({ subject: "Fresh one", body: good(1).body, origin: "ai_generated", ai_run_id: expect.stringMatching(/^run-/) });
+      expect(templates()[1]).toEqual(other);
+      expect(h.generateObject).toHaveBeenCalledTimes(1);
+      expect(h.assertWithinUsageLimit).toHaveBeenCalledTimes(1);
+      const { prompt } = h.generateObject.mock.calls[0]![0] as { prompt: string };
+      expect(prompt).toMatch(/label="present text"[^>]*>[\s\S]*Old text/);
+      expect(prompt).toMatch(/label="other steps"[^>]*>[\s\S]*Second text/);
     });
 
-    it("keeps the old text when the new answer is refused", async () => {
-      await writeCampaignMessages("c1");
-      const before = templates().map((row) => ({ ...row }));
-      campaign({}, before);
-      answers(() => ({ messages: [1, 2].map((step) => ({ ...general(step), body: "Visit https://evil.example now, it is good for your business." })) }));
+    it("writes an edited message again when asked, and labels it AI-generated", async () => {
+      given({ origin: "user_modified" });
+      expect(await rewriteCampaignMessage("t1")).toEqual({ status: "written" });
+      expect(templates()[0]).toMatchObject({ subject: "Fresh one", origin: "ai_generated" });
+    });
 
-      expect(await writeCampaignMessages("c1", { again: true })).toMatchObject({ written: [], failed: [{ segment: "general" }, { segment: "plumber" }] });
+    it.each([
+      ["a message the user wrote themselves", { origin: "user_provided" }, {}],
+      ["a running campaign", {}, { status: "active" }],
+      ["a finished campaign", {}, { status: "completed" }],
+    ])("refuses %s without asking the model", async (_label, over, campaignOver) => {
+      const before = given(over, campaignOver);
+      expect(await rewriteCampaignMessage("t1")).toMatchObject({ status: "refused" });
+      expect(h.generateObject).not.toHaveBeenCalled();
       expect(templates()).toEqual(before);
     });
 
-    it("changes nothing in a running campaign", async () => {
-      campaign({ status: "active" });
-      expect(await writeCampaignMessages("c1", { again: true })).toMatchObject({ status: "refused" });
+    it("keeps the old text when the new one has a link in it, or the provider is down", async () => {
+      const before = given();
+      answers(() => ({ messages: [{ ...good(1), body: "Visit https://evil.example now." }] }));
+      expect(await rewriteCampaignMessage("t1")).toMatchObject({ status: "refused", message: expect.stringContaining("Your message is unchanged") });
+      h.generateObject.mockRejectedValue(new Error("down"));
+      expect(await rewriteCampaignMessage("t1")).toMatchObject({ status: "refused" });
+      expect(templates()).toEqual(before);
+      expect(db.rows("ai_runs").map((run) => run.status)).toEqual(["succeeded", "failed"]);
+    });
+
+    it("keeps an edit saved while the new text was being written", async () => {
+      given();
+      h.generateObject.mockImplementation(async () => {
+        Object.assign(templates()[0]!, { body: "My edit", origin: "user_modified", updated_at: "2026-12-25T10:05:00+00:00" });
+        return { object: { messages: [good(1)] }, usage: {} };
+      });
+      expect(await rewriteCampaignMessage("t1")).toMatchObject({ status: "refused", message: expect.stringContaining("changed while") });
+      expect(templates()[0]).toMatchObject({ body: "My edit", origin: "user_modified" });
+    });
+
+    it("finds nothing for a message the signed-in user can't see", async () => {
+      await expect(rewriteCampaignMessage("someone-elses")).rejects.toThrow("Message not found.");
       expect(h.generateObject).not.toHaveBeenCalled();
     });
   });

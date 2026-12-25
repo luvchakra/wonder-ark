@@ -33,7 +33,7 @@ import {
   saveTemplateAction,
   sendTestAction,
   testMailboxAction,
-  rewriteMessagesAction,
+  rewriteMessageAction,
   writeMessagesAction,
 } from "../actions";
 
@@ -57,10 +57,11 @@ import {
  * looks right". Activate appears only after that, and the database refuses activation
  * without it.
  *
- * Below the action: who would be enrolled and why the rest are left out (draft), or the
- * funnel and each prospect's place in it; then the steps and their text, each labelled
- * with where it came from. Folded: "Sending from", and, while nothing is being sent,
- * "Schedule" and "Audience"; once activated, "Finish campaign".
+ * Right under the action (owner, 2026-12-25: they were too far down): the folds "Sending
+ * from", and, while nothing is being sent, "Schedule" and "Audience"; once activated,
+ * "Finish campaign". Then who would be enrolled and why the rest are left out (draft), or
+ * the funnel and each prospect's place in it; then the steps, the first one open, and
+ * their text, each labelled with where it came from.
  *
  * Visible controls with the folds closed, before -> after (05.3/05.4). N is the number
  * of messages, P the number of enrolled prospects. The link back to Campaigns went: the
@@ -70,6 +71,9 @@ import {
  *   running             5+N+P -> 3+P  (Pause, 2 folds; nothing is editable while sending)
  *   paused              5+N+P -> 5+N+P
  *   finished            2+P -> 1+P
+ *
+ * DISC-CAMP-P0-03.4: each message also has its own "Write again" (owner, 2026-12-25). Only
+ * one step is open at first, so a three-step draft shows about 2N/3 + 3 controls, not N.
  *
  * DISC-CAMP-P0-06.1 (call, WhatsApp and LinkedIn steps) adds no visible control here: the
  * choice of what a step is sits inside the Schedule fold, and a step's draft is one more
@@ -177,6 +181,30 @@ export default async function CampaignPage({
     <div className="flex flex-col gap-6">
       {header(primary)}
 
+      <div className="flex flex-wrap items-start gap-2">
+        <Fold label="Sending from" className="data-[state=open]:w-full" defaultOpen={editable && written && !verified}>
+          <MailboxForm mailbox={mailbox} action={testMailboxAction.bind(null, businessId, productId, workspace.id, campaign.id)} defaultLimit={MAILBOX_DAILY_LIMIT_DEFAULT} />
+        </Fold>
+        {editable ? (
+          <>
+            <Fold label="Schedule" className="data-[state=open]:w-full">
+              <ScheduleForm campaign={campaign} steps={steps} mailboxLimit={mailbox?.dailyLimit ?? null} action={bind(saveScheduleAction)} />
+            </Fold>
+            <Fold label="Audience" className="data-[state=open]:w-full">
+              <AudienceForm campaign={campaign} action={bind(saveAudienceAction)} />
+            </Fold>
+          </>
+        ) : null}
+        {campaign.status === "active" || campaign.status === "paused" ? (
+          <Fold label="Finish campaign" className="data-[state=open]:w-full">
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">A finished campaign sends nothing more and cannot be started again. Its results stay here.</p>
+              <AiActionForm action={bind(finishCampaignAction)} buttonLabel="Finish campaign" pendingText="Finishing..." buttonProps={{ variant: "destructive" }} />
+            </div>
+          </Fold>
+        ) : null}
+      </div>
+
       {campaign.status === "paused" && written && !confirmed && !blocker ? (
         <p role="status" className="rounded-md border bg-card p-3 text-sm">
           This campaign was changed while it was paused. Preview it and confirm it looks right before it can resume.
@@ -236,43 +264,13 @@ export default async function CampaignPage({
             templates={templates}
             editable={editable}
             saveAction={(templateId) => saveTemplateAction.bind(null, businessId, productId, campaign.id, templateId)}
+            rewriteAction={(templateId) => rewriteMessageAction.bind(null, businessId, productId, campaign.id, templateId)}
           />
         )}
         {written && (preview?.segments ?? []).some((entry) => !templates.some((template) => template.segment === entry.segment)) ? (
           <AiActionForm action={bind(writeMessagesAction)} buttonLabel="Write the missing messages" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
-        ) : editable && templates.some((template) => template.origin === "ai_generated") ? (
-          <Fold label="Write them again">
-            <div className="flex flex-col items-start gap-2">
-              <p className="text-sm text-muted-foreground">Replaces the AI-generated messages with new ones. Messages you edited or wrote stay as they are.</p>
-              <AiActionForm action={bind(rewriteMessagesAction)} buttonLabel="Write again" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
-            </div>
-          </Fold>
         ) : null}
       </section>
-
-      <div className="flex flex-wrap items-start gap-2">
-        <Fold label="Sending from" defaultOpen={editable && written && !verified}>
-          <MailboxForm mailbox={mailbox} action={testMailboxAction.bind(null, businessId, productId, workspace.id, campaign.id)} defaultLimit={MAILBOX_DAILY_LIMIT_DEFAULT} />
-        </Fold>
-        {editable ? (
-          <>
-            <Fold label="Schedule">
-              <ScheduleForm campaign={campaign} steps={steps} mailboxLimit={mailbox?.dailyLimit ?? null} action={bind(saveScheduleAction)} />
-            </Fold>
-            <Fold label="Audience">
-              <AudienceForm campaign={campaign} action={bind(saveAudienceAction)} />
-            </Fold>
-          </>
-        ) : null}
-        {campaign.status === "active" || campaign.status === "paused" ? (
-          <Fold label="Finish campaign">
-            <div className="flex flex-col gap-2">
-              <p className="text-sm text-muted-foreground">A finished campaign sends nothing more and cannot be started again. Its results stay here.</p>
-              <AiActionForm action={bind(finishCampaignAction)} buttonLabel="Finish campaign" pendingText="Finishing..." buttonProps={{ variant: "destructive" }} />
-            </div>
-          </Fold>
-        ) : null}
-      </div>
     </div>
   );
 }

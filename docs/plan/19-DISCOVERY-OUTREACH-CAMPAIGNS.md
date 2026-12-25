@@ -218,7 +218,7 @@ messages a business starts.
 ### DISC-CAMP-P0-03.1 — Write messages per step and line of work; merge-field renderer; edit and provenance labels
 ### DISC-CAMP-P0-03.2 — Optional personal opening line, validated and metered
 ### DISC-CAMP-P0-03.3 — Emails read as a letter: greeting, paragraphs, closing line and signature
-### DISC-CAMP-P0-03.4 — Plainer wording, and "Write them again" for messages already written
+### DISC-CAMP-P0-03.4 — Plainer wording, and "Write again" on each message already written
 ### DISC-CAMP-P0-04.1 — Stops on reply, bounce, complaint, unsubscribe, outcome; suppression rows; reading the mailbox for replies and bounces
 ### DISC-CAMP-P0-04.2 — Reply matched to the right workspace; redelivery safe; draft answer for interested replies
 ### DISC-CAMP-P0-04.3 — Automatic pause on bounce or complaint rate
@@ -246,8 +246,8 @@ Where the build differs from the text above. The live repo wins (`CLAUDE.md`).
   (`lineOfWorkInWords`: "fire safety, security and BMS"), not as the record's catalogue path; a company's name
   goes without "Pvt. Ltd." (`companyInWords`); a From name that is the business's name signs once.
 - **DISC-CAMP-P0-03.4.** `write_campaign_messages_v3` asks for short, plain emails with no brochure words or promised
-  results. **Write them again** on a draft or paused campaign replaces AI text nobody edited, once the new text
-  passes every check.
+  results. **Write again** on one message of a draft or paused campaign replaces that message only, once the new
+  text passes every check (owner, 2026-12-25: per message, not one button for all).
 - **`20261112100000` is applied and frozen.** Later schema changes are new files: `20261112110000` adds
   `discovery.messages.send_claimed_at` and `send_attempt` for the one-send-per-message claim.
 - **"Failed" needs proof; everything else is "unknown".** The SMTP library labels a socket error or a socket timeout

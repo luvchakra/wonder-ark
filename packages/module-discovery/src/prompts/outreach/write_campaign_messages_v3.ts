@@ -41,6 +41,9 @@ export function writeCampaignMessagesPrompt(input: {
   lineOfWork: string | null;
   /** `channel` is left out for an email. A sequence of emails only reads as it always has. */
   steps: { position: number; purpose: StepPurpose; delayDays: number; channel?: StepChannel }[];
+  /** DISC-CAMP-P0-03.4: one message is being written again. Its present text and the rest
+   * of the sequence may have been edited by anyone in the business, so they are quoted. */
+  again?: { current: { subject: string | null; body: string }; others: { position: number; subject: string | null; body: string }[] };
 }): string {
   const fields = CAMPAIGN_PROMPT_FIELDS.map((field) => `{{${field}}}`).join(", ");
   const taskOf = (step: { channel?: StepChannel }): TaskChannel | null => (step.channel && step.channel !== "email" ? step.channel : null);
@@ -102,6 +105,14 @@ ${
     ? `These emails go to companies in one line of work, named in the block below. Write for that line of work specifically: the problem as such a business meets it, in its own everyday words.\n\n${untrusted("line of work", input.lineOfWork, 200)}`
     : "These emails go to companies whose line of work is not known or varies. Do not assume a line of work and do not use {{line_of_work}}."
 }
-
+${
+  input.again
+    ? `\nThis step is being written again. Its present text is below: take a clearly different approach, with a different opening and example, and do not reuse its sentences. The other steps stay as they are, so do not repeat what they say.\n\n${untrusted("present text", `${input.again.current.subject ?? ""}\n\n${input.again.current.body}`, 3000)}\n\n${untrusted(
+        "other steps",
+        input.again.others.map((other) => `Step ${other.position}: ${other.subject ?? ""}\n${other.body}`).join("\n\n"),
+        5000,
+      )}\n`
+    : ""
+}
 Return one entry per step, with its step number, subject and body.`;
 }

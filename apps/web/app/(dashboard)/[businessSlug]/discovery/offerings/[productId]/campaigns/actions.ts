@@ -21,7 +21,7 @@ import { sendCampaignTest } from "@cofounderai/module-discovery/lib/campaigns/pr
 import { markTaskDone } from "@cofounderai/module-discovery/lib/campaigns/tasks";
 import { runCampaignTick } from "@cofounderai/module-discovery/lib/campaigns/tick";
 import { MAX_STEPS, type StepChannel, type TaskOutcome } from "@cofounderai/module-discovery/lib/campaigns/types";
-import { writeCampaignMessages } from "@cofounderai/module-discovery/lib/campaigns/write-messages";
+import { rewriteCampaignMessage, writeCampaignMessages } from "@cofounderai/module-discovery/lib/campaigns/write-messages";
 
 /**
  * DISC-CAMP-P0-05.1: the Campaigns pages' actions. Each one only passes on what the
@@ -44,18 +44,18 @@ export async function createCampaignAction(businessId: string, productId: string
   redirect(`${path}/${id}`);
 }
 
-export async function writeMessagesAction(businessId: string, productId: string, campaignId: string): Promise<AiActionState> {
-  return writeMessages(businessId, productId, campaignId, false);
-}
-
-/** DISC-CAMP-P0-03.4: writes the AI text afresh. Text a person edited or wrote is kept. */
-export async function rewriteMessagesAction(businessId: string, productId: string, campaignId: string): Promise<AiActionState> {
-  return writeMessages(businessId, productId, campaignId, true);
-}
-
-async function writeMessages(businessId: string, productId: string, campaignId: string, again: boolean): Promise<AiActionState> {
+/** DISC-CAMP-P0-03.4: "Write again" on one message. The others stay as they are. */
+export async function rewriteMessageAction(businessId: string, productId: string, campaignId: string, templateId: string): Promise<AiActionState> {
   return runAiAction(async () => {
-    const outcome = await writeCampaignMessages(campaignId, { again });
+    const outcome = await rewriteCampaignMessage(templateId);
+    revalidatePath(`${await campaignsPath(businessId, productId)}/${campaignId}`);
+    if (outcome.status === "refused") throw new Error(outcome.message);
+  });
+}
+
+export async function writeMessagesAction(businessId: string, productId: string, campaignId: string): Promise<AiActionState> {
+  return runAiAction(async () => {
+    const outcome = await writeCampaignMessages(campaignId);
     revalidatePath(`${await campaignsPath(businessId, productId)}/${campaignId}`);
     if (outcome.status === "refused") throw new Error(outcome.message);
     if (outcome.failed.length > 0) {
