@@ -35,6 +35,12 @@ const EVENT_TYPE_LABEL: Record<string, string> = {
   expired: "expired",
 };
 
+const CONFIG_STATUS = {
+  configured: { label: "Configured", variant: "success" },
+  not_configured: { label: "Not configured", variant: "outline" },
+  unavailable: { label: "Unavailable", variant: "warning" },
+} as const;
+
 export default async function PlatformHomePage() {
   const [overview, configHealth, recentChanges] = await Promise.all([
     getPlatformOverview(),
@@ -103,13 +109,10 @@ export default async function PlatformHomePage() {
               <div key={item.key} className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{item.label}</p>
-                  <p className="truncate text-xs text-zinc-400">{item.detail}</p>
+                  <p className="text-xs text-zinc-400">{item.detail}</p>
                 </div>
-                <Badge
-                  variant={item.configured ? "default" : "outline"}
-                  className={item.configured ? "shrink-0" : "shrink-0 border-zinc-700 text-zinc-300"}
-                >
-                  {item.configured ? "Configured" : "Not configured"}
+                <Badge variant={CONFIG_STATUS[item.status].variant} className="shrink-0">
+                  {CONFIG_STATUS[item.status].label}
                 </Badge>
               </div>
             ))}

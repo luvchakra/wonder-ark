@@ -52,10 +52,12 @@ row — the pre-existing bootstrap path, reused not replaced.
 
 ## Platform Dashboard
 
-### TC-PLATFORM-005: Configuration Health widget reports `configured: false` honestly, never a fabricated `true`
+### TC-PLATFORM-005: Configuration Health shows each setting's real state
 **Priority:** P1 · **Story:** PLATFORM-P0-02
-**Expected result:** Every platform-wide surface not yet actually wired up reports
-`false` — never claims readiness it doesn't have.
+**Expected result:** Each row reads its state from the source the feature itself uses:
+"Configured", "Not configured", or "Unavailable" when it couldn't be read. One row failing
+doesn't affect the others. No key, key hint, mailbox address or error text is shown.
+**Automated:** `packages/core/src/admin/platform-configuration-health.test.ts`
 
 ### TC-PLATFORM-006: MRR/ARR renders as `--`, never a fabricated number, until a real billing entity exists
 **Priority:** P2 · **Story:** PLATFORM-P0-02
