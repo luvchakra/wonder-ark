@@ -8,7 +8,7 @@
 // --find defaults to headings and buttons. --shot saves a 1x JPEG (quality 60)
 // cropped to the matched elements. Needs the dev server running at --base
 // (default http://localhost:3000, or UI_CHECK_BASE).
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -56,7 +56,11 @@ const locate = (page, { role, name }) => page.getByRole(role, name ? { name } : 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const { chromium } = await import('@playwright/test');
-  const browser = await chromium.launch();
+  // Cloud sandboxes ship one Chromium, not always the revision this Playwright expects.
+  const preinstalled = process.env.PLAYWRIGHT_CHROMIUM_PATH ?? '/opt/pw-browsers/chromium';
+  const browser = await chromium.launch(
+    !existsSync(chromium.executablePath()) && existsSync(preinstalled) ? { executablePath: preinstalled } : {},
+  );
   try {
     const page = await browser.newPage({
       viewport: { width: opts.width, height: 900 },
