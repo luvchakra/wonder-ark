@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { moduleRegistry } from "@cofounderai/module-registry";
+import { FREE_UNTIL, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { Alert, AlertDescription, AlertTitle } from "@cofounderai/core/ui/alert";
 import { Button } from "@cofounderai/core/ui/button";
 import { getLaunchFeature } from "@cofounderai/core/lib/launch-features";
@@ -64,8 +65,8 @@ export default async function NotLicensedPage({
   // RBAC-20: a permission refusal isn't fixed by a licence or a plan either.
   const isNoPermission = reason === "no_permission";
   const backToDashboard = isPlatformDisabled || isNoPermission || isNotReleased;
-  const ctaHref = backToDashboard ? "/dashboard" : `/${businessSlug}/billing/plans`;
-  const ctaLabel = backToDashboard ? "Back to Dashboard" : "View plans";
+  const ctaHref = backToDashboard ? "/dashboard" : PLANS_PUBLISHED ? `/${businessSlug}/billing/plans` : "/dashboard/settings/licenses";
+  const ctaLabel = backToDashboard ? "Back to Dashboard" : PLANS_PUBLISHED ? "View plans" : "Turn on modules";
 
   return (
     <div className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
@@ -137,6 +138,12 @@ function describeReason(
       description:
         message ??
         `${moduleName} has been temporarily disabled platform-wide by WonderArk. This is not a licensing issue on your account -- your license and data are unaffected, and access will return automatically once the module is re-enabled.`,
+    };
+  }
+  if (!PLANS_PUBLISHED) {
+    return {
+      title: `${moduleName} isn't turned on yet`,
+      description: `An owner or admin can turn on ${moduleName} for this business. It's free to use until ${FREE_UNTIL}.`,
     };
   }
   return {

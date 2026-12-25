@@ -23,13 +23,12 @@ test.describe("Billing", () => {
     await expect(page.getByRole("navigation", { name: "Billing sections" })).toBeVisible();
   });
 
-  test("the plans page lists the catalogue's plans with their modules", async ({ page }) => {
+  test("PLATFORM-P1-20.1 the plans page says it's free and offers no plan to buy", async ({ page }) => {
     await page.goto(`/${slug}/billing/plans`);
-    await expect(page.getByRole("heading", { level: 1, name: "Choose your plan" })).toBeVisible();
-    for (const name of ["Free", "Pro", "Max"]) {
-      await expect(page.getByRole("region", { name })).toBeVisible();
-    }
-    await expect(page.getByRole("region", { name: "Pro" }).getByText("Discovery")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Plans" })).toBeVisible();
+    await expect(page.getByRole("note", { name: "Free use" })).toContainText("Free to use until 31 March 2027");
+    await expect(page.getByRole("link", { name: "Turn on modules" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Choose / })).toHaveCount(0);
   });
 
   test("payment history is reachable for the owner", async ({ page }) => {

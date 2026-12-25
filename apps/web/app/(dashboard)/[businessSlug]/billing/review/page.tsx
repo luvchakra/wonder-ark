@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { canManageBilling, getBusinessSubscription, listPlanOptions } from "@cofounderai/core/billing/overview";
+import { PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { Button } from "@cofounderai/core/ui/button";
 import { getBusiness } from "@cofounderai/module-discovery/lib/tenancy/queries";
@@ -29,6 +30,7 @@ export default async function ReviewPage({
   const business = await getBusiness(businessId);
   if (!business) notFound();
   if (!(await canManageBilling(businessId))) redirect(`/${businessSlug}/billing`);
+  if (!PLANS_PUBLISHED) redirect(`/${businessSlug}/billing/plans`);
 
   const [{ plans }, subscription] = await Promise.all([listPlanOptions(businessId), getBusinessSubscription(businessId)]);
   const plan = plans.find((p) => p.id === planId);

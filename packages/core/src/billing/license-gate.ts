@@ -2,6 +2,7 @@ import { createAdminClient } from "../db/admin";
 import type { ModuleKey } from "../licensing/types";
 import { requireBillingManager } from "./access";
 import { getPlanByKey, listActivePlanPrices, resolvePlanEntitlements } from "./catalog";
+import { PLANS_PUBLISHED } from "./free-period";
 import { isCheckoutReady, loadProviderConfigs } from "./provider-config";
 
 /**
@@ -31,6 +32,8 @@ export class LicenseChangeError extends Error {
 }
 
 export async function isSubscriptionCheckoutLive(): Promise<boolean> {
+  // PLATFORM-P1-20.1: every module is free to turn on until the plans are published.
+  if (!PLANS_PUBLISHED) return false;
   const configs = (await loadProviderConfigs()).filter(isCheckoutReady);
   if (configs.length === 0) return false;
   const prices = await listActivePlanPrices();

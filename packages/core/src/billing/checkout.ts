@@ -1,3 +1,4 @@
+import { PLANS_NOT_PUBLISHED_ERROR, PLANS_PUBLISHED } from "./free-period";
 import { getLifecyclePolicy, trialDaysFor } from "./lifecycle-policy";
 import { createAdminClient } from "../db/admin";
 import { SITE_URL } from "../site";
@@ -136,6 +137,8 @@ export async function startCheckout(input: StartCheckoutInput): Promise<Checkout
   }
 
   if (isFreePlan(plan)) return activateFreePlan(manager, plan, input.idempotencyKey);
+  // PLATFORM-P1-20.1: nobody can be charged before the payment plans are published.
+  if (!PLANS_PUBLISHED) throw new BillingNotConfiguredError(PLANS_NOT_PUBLISHED_ERROR);
 
   const currency = await businessCurrency(manager.businessId, plan.currency);
   const [configs, prices] = await Promise.all([loadProviderConfigs(), listActivePlanPrices({ planId: plan.id })]);

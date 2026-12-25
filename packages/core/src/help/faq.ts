@@ -78,7 +78,7 @@ export const FAQ: FaqEntry[] = [
     category: "Account & access",
     question: "Someone on my team can't see a page I can see. Why?",
     answer:
-      "Two things gate every page: whether the business has that module licensed, and whether the person's role carries the permission. In the sidebar both look the same — the module is locked. An unlicensed module's page says it \"isn't part of your plan yet\"; opening a page their role doesn't allow says they don't have permission. Check the member's role under avatar menu → Admin → your business → Users & access.",
+      "Two things gate every page: whether the business has that module licensed, and whether the person's role carries the permission. In the sidebar both look the same — the module is locked. An unlicensed module's page says it \"isn't turned on yet\"; opening a page their role doesn't allow says they don't have permission. Check the member's role under avatar menu → Admin → your business → Users & access.",
     guideSlug: "getting-started",
     sectionId: "users-roles-and-invitations",
   },
@@ -118,7 +118,7 @@ export const FAQ: FaqEntry[] = [
     category: "Businesses & modules",
     question: "How do I turn a module on or off for a business?",
     answer:
-      "Open avatar menu → Admin (or Licenses on the Executive Dashboard), expand the business's Licenses chip and use Activate, Cancel or Reactivate on the module. You need permission to manage billing, and once online checkout is available a module can only be switched on if your plan includes it — otherwise choose a plan that does. Cancelling never deletes data: you get a read-only grace period (30 days unless the platform sets longer), after which access stops but every row is kept. Reactivating restores everything, including events that were parked while it was off.",
+      "Open avatar menu → Admin (or Licenses on the Executive Dashboard), expand the business's Licenses chip and use Activate, Cancel or Reactivate on the module. You need permission to manage billing, and every module is free to turn on until 31 March 2027. Cancelling never deletes data: you get a read-only grace period (30 days unless the platform sets longer), after which access stops but every row is kept. Reactivating restores everything, including events that were parked while it was off.",
     guideSlug: "getting-started",
     sectionId: "licensing-a-module",
   },
@@ -148,9 +148,9 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Billing & AI",
-    question: "How do I change or cancel my plan?",
+    question: "What does it cost, and how do I change my plan?",
     answer:
-      "Online payment isn't open yet, so there is no paid plan to buy or cancel: an owner or admin can turn on any module at no charge. Once it opens, use your business's Billing page. Change plan (Upgrade plan on a free plan) takes you through choosing a plan, reviewing it and paying securely; Cancel subscription keeps full access until the end of the paid period, then the modules become read-only for 30 days. Your data is never deleted.",
+      "Nothing for now. Everything is free to use until 31 March 2027, with no card needed: an owner or admin can turn on any module. Payment plans will be published after that. Until then, use it, enjoy it and send us your feedback. Once plans are published, use your business's Billing page. Change plan (Upgrade plan on a free plan) takes you through choosing a plan, reviewing it and paying securely; Cancel subscription keeps full access until the end of the paid period, then the modules become read-only for 30 days. Your data is never deleted.",
     guideSlug: "getting-started",
     sectionId: "plans-billing-and-ai-credits",
   },
@@ -158,7 +158,7 @@ export const FAQ: FaqEntry[] = [
     category: "Billing & AI",
     question: "What happens when I use up the free AI allowance, and how do I buy more?",
     answer:
-      "Each offering has a monthly allowance of 200 AI runs or $20 of AI cost, whichever comes first. When it is used up, credits you have bought are spent automatically, one run at a time; with none left, AI features pause until next month. Online payment isn't open yet, so credit packs can't be bought for now; once it is, they are under avatar menu → Billing (Starter, Growth or Scale). Credits are shared by every business and offering on your account. If you connect your own provider key there is no cap from WonderArk.",
+      "Each offering has a monthly allowance of 200 AI runs or $20 of AI cost, whichever comes first. When it is used up, credits you have bought are spent automatically, one run at a time; with none left, AI features pause until next month. Credit packs aren't on sale yet, because everything is free until 31 March 2027; prices will be published after that. Credits are shared by every business and offering on your account. If you connect your own provider key there is no cap from WonderArk.",
     guideSlug: "getting-started",
     sectionId: "plans-billing-and-ai-credits",
   },
@@ -166,7 +166,7 @@ export const FAQ: FaqEntry[] = [
     category: "Billing & AI",
     question: "My payment didn't go through. Was I charged?",
     answer:
-      "No. Online payment isn't open yet, so nobody is charged today. Once it is, a checkout that is cancelled or fails changes nothing: you stay on your current plan and the page says \"Checkout cancelled\" or \"Payment didn't go through\", with a Try again button. If your plan renewal is what failed, the Billing page shows a \"Payment needs attention\" banner and Update payment method. Your subscription only shows as active once the payment is confirmed.",
+      "No. Everything is free until 31 March 2027, so nobody is charged. Once payment plans are published, a checkout that is cancelled or fails changes nothing: you stay on your current plan and the page says \"Checkout cancelled\" or \"Payment didn't go through\", with a Try again button. If your plan renewal is what failed, the Billing page shows a \"Payment needs attention\" banner and Update payment method. Your subscription only shows as active once the payment is confirmed.",
     guideSlug: "getting-started",
     sectionId: "plans-billing-and-ai-credits",
   },

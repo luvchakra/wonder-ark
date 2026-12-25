@@ -104,7 +104,7 @@ export function BuyCredits({ plans, accountName, available }: { plans: CreditPla
 
   // PLATFORM-P1-17.1: without payment keys a Buy button can only fail, so say so instead.
   if (!available) {
-    return <p className="text-sm text-muted-foreground">Credit packs can&apos;t be bought yet, because online payment isn&apos;t open.</p>;
+    return <p className="text-sm text-muted-foreground">Credit packs aren&apos;t on sale yet.</p>;
   }
 
   return (

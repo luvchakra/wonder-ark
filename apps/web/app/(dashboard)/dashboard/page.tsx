@@ -33,6 +33,7 @@ import { StatCard } from "@cofounderai/core/ui/stat-card";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { formatDate } from "@cofounderai/core/lib/format";
 import { AlertTriangle, ArrowRight, ArrowUpRight, BadgeCheck, CreditCard, Gauge, Settings2 } from "lucide-react";
+import { FreeUseNotice } from "@/components/billing/free-use-notice";
 import { DownloadPdfButton } from "@/components/dashboard/download-pdf-button";
 import { getOpenJobsCount } from "@cofounderai/module-fsm/lib/dashboard/queries";
 import { listLowStockAlerts } from "@cofounderai/module-inventory/contract/index";
@@ -315,6 +316,7 @@ export default async function DashboardPage({
           </div>
           <DownloadPdfButton />
         </div>
+        <FreeUseNotice />
 
         {/* Settings/admin shortcuts -- left out of the downloaded PDF (item #18): these
             are navigation, not report content, and a link is meaningless on paper. A
