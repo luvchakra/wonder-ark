@@ -67,5 +67,6 @@ Moved here from `CLAUDE.md` (2026-10-10; "merge automatically" 2026-10-15).
 - **Count before deployment-heavy work.** Count the team's deployments in the last 24 hours. Above about 70% of the cap, auto-merge only production fixes and hotfixes; leave the rest open and say why.
 - **At the cap:** stop. Wait until the oldest counted deployment is 24 hours old, then redeploy the latest `main` once.
 - **Manual deployments** (redeploys included) need the owner's "build now".
-- **The test site** (`test-environment.md`) is the one preview that builds, and only when `npm run deploy:test` asks for it. Each run uses a slot.
+- **The test site** (`test-environment.md`) is the one preview that builds, and only when a release (`releases.md`) or `npm run deploy:test` asks for it. Each run uses a slot, so a
+  merge that changes the app uses two.
 - **Stuck in `QUEUED`:** list the team's `BUILDING` deployments first. Usually another project holds the slot.

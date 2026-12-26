@@ -1,0 +1,80 @@
+# Picks up the answers given in the portal: lets an approved version through and runs its live check, and
+# runs the live check after a rollback. It also notices a release that went quiet. See docs/ops/releases.md.
+name: Release approved
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.promoted] # the portal switched the live version: an approval or a rollback
+  schedule:
+    - cron: "*/10 * * * *" # a backstop only: GitHub can start scheduled runs hours late
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-approved
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      approved: ${{ steps.next.outputs.APPROVED }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: next
+        run: node scripts/release.mjs next
+
+  finish:
+    needs: look
+    if: needs.look.outputs.approved != '[]' && needs.look.outputs.approved != ''
+    strategy:
+      max-parallel: 1
+      matrix:
+        change: ${{ fromJSON(needs.look.outputs.approved) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write
+      id-token: write
+    env:
+      CHANGE_ID: ${{ matrix.change.id }}
+      RELEASE_SHA: ${{ matrix.change.sha }}
+      LIVE_URL: https://ark.wonderapps.biz
+    steps:
+      # The checks come from the version that is going live, so an older version gets its own.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.change.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund && cd apps/web && npx playwright install --with-deps chromium
+      - name: Open the gate and wait for the live address to switch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs await-live --open
+      - run: node scripts/release.mjs stage golive success && node scripts/release.mjs stage live running
+      - name: Live check
+        id: live
+        continue-on-error: true
+        run: node scripts/smoke.mjs "$LIVE_URL" test-results/live.json
+      - name: Report the live check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs stage live "${{ steps.live.outcome }}" --site "$LIVE_URL" --suite "Checks of the live site=apps/web/test-results/live.json"
+      - name: Say so if the run itself died
+        if: (failure() || cancelled()) && env.REPORTED != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs abort

@@ -224,6 +224,41 @@ jobs:
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key)=\(.value.result)"'
           echo "$NEEDS" | jq -e '[to_entries[] | select(.value.result != "success" and .value.result != "skipped")] | length == 0' > /dev/null
 
+  # Stage 1 of the release pipeline: the pull request's change request shows these checks
+  # (docs/ops/releases.md). Reporting never blocks a merge. Forks get no identity token, so they don't report.
+  report-start:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node scripts/release.mjs checks running
+        continue-on-error: true
+
+  report:
+    needs: [report-start, changes, typecheck, lint, unit, audit, db, build]
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/release.mjs checks finished
+        continue-on-error: true
+
   # A red main or a red manual run has nobody watching it: a failure opens one issue, or
   # comments on the one already open, with the run link.
   alert:
