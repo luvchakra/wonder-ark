@@ -54,13 +54,18 @@ the same value as the platform and can be deleted from the hosting dashboard.
 **Checking the mailbox:** press **Send test email** beside the Email heading and enter your
 own address (PLATFORM-P1-14.4).
 
-**Sign-up and password-reset emails do not use this mailbox.** Supabase Auth sends them. Until
-its own SMTP settings are filled in (Supabase dashboard → **Authentication → Emails → SMTP
-Settings**), it uses a built-in sender that is limited to 2 emails an hour and that Supabase
-says refuses addresses outside the project's team. Enter the same mailbox there. The test
-email above does not cover it; check it with a real sign-up and password reset.
+**Sign-up, password-reset and other account emails (ARK-83)** are written and sent by the app from
+this same mailbox, with the published branding. Supabase Auth still makes the links and counts the
+emails; its **Send Email Hook** (Supabase dashboard → **Authentication → Hooks**) hands each one to
+`https://<main address>/api/webhooks/auth-email`, signed with `AUTH_EMAIL_HOOK_SECRET`. Set the same
+value (`v1,whsec_<base64>`) in both places, the app's first. Supabase waits 5 seconds, so a slow
+send finishes after the answer; failures are in the server log as `[auth-email]`.
 
-**Their wording and look (EMAIL-BRAND-01)** are set on the Supabase project from the files in
+**If these emails stop arriving, switch the hook off.** Supabase then sends its own versions again,
+through its own SMTP settings (**Authentication → Emails → SMTP Settings**), which must stay filled
+in with the same mailbox. Leave the hook off on the test site: it sends nothing.
+
+**Supabase's own versions (EMAIL-BRAND-01)**, the fallback, are set on the Supabase project from the files in
 `supabase/templates/`, which `packages/core/src/email/auth-templates.ts` generates (edit that
 file, then run its test with `-u`). A deployment does not apply them: after a change, send each
 file and its subject with `PATCH /v1/projects/<ref>/config/auth` on the Supabase Management API
@@ -71,7 +76,7 @@ in **Redirect URLs**, as in §2. Because of it, the dashboard's own "Send passwo
 button sends a link that doesn't open; use **Forgot password?** on the sign-in page.
 
 **After renaming the product on Platform admin → Branding (BRAND-14)**, update these three
-emails too: Supabase sends them, so the app can't. Call `setBrand()` with the published branding,
+fallback emails too: the app can't. Call `setBrand()` with the published branding,
 send what `authEmailTemplate()` returns as above, and set `smtp_sender_name`.
 
 None of this is needed by an ordinary business user signing up on an
