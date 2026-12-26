@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { addDays, dayInZone, instantInZone, safeTimeZone, wallClockInZone } from "./business-time";
+import { afterEach, describe, expect, it } from "vitest";
+import { addDays, dayInZone, fromLocalInput, instantInZone, localToday, safeTimeZone, toLocalInput, wallClockInZone } from "./business-time";
+import { formatDate, formatDateTime } from "./format";
 
 describe("business time (ARK-58)", () => {
   it("is already the next day in India from 18:30 UTC", () => {
@@ -27,5 +28,30 @@ describe("business time (ARK-58)", () => {
     expect(safeTimeZone(null)).toBe("Asia/Kolkata");
     expect(safeTimeZone("Mars/Base")).toBe("Asia/Kolkata");
     expect(safeTimeZone("Asia/Singapore")).toBe("Asia/Singapore");
+  });
+});
+
+describe("what the browser and the server draw", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+
+  it.each(["UTC", "Asia/Kolkata", "America/New_York"])("is the same with the clock in %s", (tz) => {
+    process.env.TZ = tz;
+    expect(formatDateTime("2026-12-25T20:00:00Z")).toMatch(/26 Dec 2026, 01:30/);
+    expect(formatDate("2026-12-25T20:00:00Z")).toBe("26 Dec 2026");
+    expect(formatDate("2026-12-25")).toBe("25 Dec 2026");
+    expect(localToday(new Date("2026-12-25T20:00:00Z"))).toBe("2026-12-26");
+  });
+});
+
+describe("a typed date and time", () => {
+  it("means India's clock, and comes back as it was typed", () => {
+    expect(fromLocalInput("2026-12-27T09:00")).toBe("2026-12-27T03:30:00.000Z");
+    expect(toLocalInput("2026-12-27T03:30:00.000Z")).toBe("2026-12-27T09:00");
+    expect(fromLocalInput("")).toBe("");
+    expect(toLocalInput(null)).toBe("");
   });
 });

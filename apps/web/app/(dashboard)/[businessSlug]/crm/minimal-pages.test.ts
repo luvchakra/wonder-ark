@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 }));
 const action = vi.hoisted(() => async () => {});
 
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({ getBusinessTimeZone: async () => "Asia/Kolkata" }));
 vi.mock("@cofounderai/core/businesses/resolve", () => ({ resolveBusinessIdBySlug: async () => "b1" }));
 vi.mock("@cofounderai/module-crm/lib/tenancy/queries", () => ({ getBusiness: async () => ({ id: "b1", name: "Acme" }) }));
 vi.mock("@cofounderai/core/parties/queries", () => ({

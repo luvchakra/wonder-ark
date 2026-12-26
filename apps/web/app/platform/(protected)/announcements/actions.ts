@@ -1,5 +1,6 @@
 "use server";
 
+import { fromLocalInput } from "@cofounderai/core/lib/business-time";
 import { revalidatePath } from "next/cache";
 import {
   createAnnouncement,
@@ -60,7 +61,7 @@ export async function createBusinessAnnouncementAction(businessId: string, formD
     title: get("title"),
     message: get("message"),
     businessId,
-    expireAt: get("expireAt") || null,
+    expireAt: fromLocalInput(get("expireAt")) || null,
     reason: get("reason"),
   });
   if (result.ok) revalidatePath("/platform/announcements");

@@ -1,6 +1,7 @@
 // EXP-CRM-07 -- Follow-up Queue export (/crm/follow-ups): the current view and filters.
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
-import { applyFollowUpQueueFilters, type FollowUpQueueView } from "../lib/follow-ups/queue";
+import { applyFollowUpQueueFilters, startOfDay, type FollowUpQueueView } from "../lib/follow-ups/queue";
 import type { FollowUpPriority, FollowUpQueueRow } from "../lib/follow-ups/types";
 import { listEmployeeOptions } from "../lib/tickets/queries";
 import { CHANNEL_LABEL, SOURCE_CHANNEL_LABEL, employeeMap, humanize, labelOf, ownerName } from "./labels";
@@ -51,7 +52,11 @@ export const crmFollowUpsExport: ExportAdapter<FollowUpExportFilters> = {
     Priority: humanize(f.priority),
   }),
   async load(context, filters) {
-    const [queue, employees] = await Promise.all([listFollowUpQueueForExport(context.businessId), listEmployeeOptions(context.businessId)]);
+    const [queue, employees, timeZone] = await Promise.all([
+      listFollowUpQueueForExport(context.businessId),
+      listEmployeeOptions(context.businessId),
+      getBusinessTimeZone(context.businessId),
+    ]);
     const now = new Date();
     const rows = applyFollowUpQueueFilters(
       queue,
@@ -63,8 +68,9 @@ export const crmFollowUpsExport: ExportAdapter<FollowUpExportFilters> = {
         priority: filters.priority || undefined,
       },
       now,
+      timeZone,
     );
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const todayStart = startOfDay(now, timeZone);
     const employeeById = employeeMap(employees);
 
     return {

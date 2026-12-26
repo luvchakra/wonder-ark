@@ -1,5 +1,6 @@
 "use client";
 
+import { fromLocalInput, toLocalInput } from "@cofounderai/core/lib/business-time";
 import { useState, useTransition, type FormEvent } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -46,13 +47,6 @@ const AUDIENCE_LABELS: Record<AnnouncementAudienceType, string> = {
   specific_country: "Specific country",
   specific_business: "One organization",
 };
-
-/** `<input type="datetime-local">` wants "YYYY-MM-DDTHH:mm", not a full ISO string --
- * mirrors `feature-flag-dialog.tsx`'s own identical helper. */
-function toDateTimeLocal(iso: string | null): string {
-  if (!iso) return "";
-  return iso.slice(0, 16);
-}
 
 export type AnnouncementFormOptions = {
   plans: { id: string; name: string }[];
@@ -107,10 +101,10 @@ export function AnnouncementDialog({
       type,
       title: String(formData.get("title") ?? ""),
       message: String(formData.get("message") ?? ""),
-      publishAt: String(formData.get("publishAt") ?? ""),
-      expireAt: String(formData.get("expireAt") ?? ""),
-      maintenanceStart: String(formData.get("maintenanceStart") ?? ""),
-      maintenanceEnd: String(formData.get("maintenanceEnd") ?? ""),
+      publishAt: fromLocalInput(String(formData.get("publishAt") ?? "")),
+      expireAt: fromLocalInput(String(formData.get("expireAt") ?? "")),
+      maintenanceStart: fromLocalInput(String(formData.get("maintenanceStart") ?? "")),
+      maintenanceEnd: fromLocalInput(String(formData.get("maintenanceEnd") ?? "")),
       affectedModules: affectedModules.join(","),
       enabled: formData.get("enabled") === "on",
       reason,
@@ -297,7 +291,7 @@ export function AnnouncementDialog({
                 id="publishAt"
                 name="publishAt"
                 type="datetime-local"
-                defaultValue={toDateTimeLocal(announcement?.publishAt ?? null)}
+                defaultValue={toLocalInput(announcement?.publishAt ?? null)}
                 className={FIELD_CLASS}
                 aria-invalid={Boolean(fieldErrors.publishAt)}
               />
@@ -310,7 +304,7 @@ export function AnnouncementDialog({
                 id="expireAt"
                 name="expireAt"
                 type="datetime-local"
-                defaultValue={toDateTimeLocal(announcement?.expireAt ?? null)}
+                defaultValue={toLocalInput(announcement?.expireAt ?? null)}
                 className={FIELD_CLASS}
                 aria-invalid={Boolean(fieldErrors.expireAt)}
               />
@@ -334,7 +328,7 @@ export function AnnouncementDialog({
                     id="maintenanceStart"
                     name="maintenanceStart"
                     type="datetime-local"
-                    defaultValue={toDateTimeLocal(announcement?.maintenanceStart ?? null)}
+                    defaultValue={toLocalInput(announcement?.maintenanceStart ?? null)}
                     className={FIELD_CLASS}
                     aria-invalid={Boolean(fieldErrors.maintenanceStart)}
                   />
@@ -347,7 +341,7 @@ export function AnnouncementDialog({
                     id="maintenanceEnd"
                     name="maintenanceEnd"
                     type="datetime-local"
-                    defaultValue={toDateTimeLocal(announcement?.maintenanceEnd ?? null)}
+                    defaultValue={toLocalInput(announcement?.maintenanceEnd ?? null)}
                     className={FIELD_CLASS}
                     aria-invalid={Boolean(fieldErrors.maintenanceEnd)}
                   />

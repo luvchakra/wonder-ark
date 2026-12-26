@@ -49,7 +49,19 @@ export function wallClockInZone(instant: Date, timeZone: string): string {
   return (toZonedIso(instant, timeZone) as string).slice(0, 16);
 }
 
-/** The browser's own calendar day, for a date field's default in a client component. */
+/** Today, for a date field's default in a client component: the same day on the server and in
+ * the browser, whatever clock either is on. */
 export function localToday(now = new Date()): string {
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  return dayInZone(now, DEFAULT_TIME_ZONE);
+}
+
+/** A saved instant as a `datetime-local` input shows it, on the same clock `formatDateTime` uses. */
+export function toLocalInput(iso: string | null | undefined): string {
+  return iso ? wallClockInZone(new Date(iso), DEFAULT_TIME_ZONE) : "";
+}
+
+/** What was typed into that input, as the instant it means. Without this the server reads it on
+ * its own clock, 5.5 hours late. Blank or unreadable text is passed on for validation to refuse. */
+export function fromLocalInput(typed: string): string {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(typed) ? instantInZone(typed, DEFAULT_TIME_ZONE).toISOString() : typed;
 }

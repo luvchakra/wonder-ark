@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({ listFollowUpQueueForExport: vi.fn(), listEmplo
 vi.mock("./queries", () => ({ listFollowUpQueueForExport: mocks.listFollowUpQueueForExport }));
 vi.mock("../lib/tickets/queries", () => ({ listEmployeeOptions: mocks.listEmployeeOptions }));
 
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({ getBusinessTimeZone: async () => "Asia/Kolkata" }));
+
 import { crmFollowUpsExport, parseFollowUpFilters } from "./follow-ups";
 import { BUSINESS_ID, exportContext, headers, requestParams, rowsOf } from "./test-support";
 

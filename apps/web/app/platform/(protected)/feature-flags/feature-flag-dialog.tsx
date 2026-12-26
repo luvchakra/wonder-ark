@@ -1,5 +1,6 @@
 "use client";
 
+import { fromLocalInput, toLocalInput } from "@cofounderai/core/lib/business-time";
 import { useState, useTransition, type FormEvent } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -34,13 +35,6 @@ const SCOPE_LABELS: Record<FeatureFlagScopeType, string> = {
   module: "Module",
   country: "Country",
 };
-
-/** `<input type="datetime-local">` wants "YYYY-MM-DDTHH:mm", not a full ISO string --
- * this trims a stored ISO value down to that shape for the input's own `defaultValue`. */
-function toDateTimeLocal(iso: string | null): string {
-  if (!iso) return "";
-  return iso.slice(0, 16);
-}
 
 /**
  * PLATFORM-P0-08.1/08.2/08.4 -- one dialog for both Add and Edit (matches
@@ -81,16 +75,16 @@ export function FeatureFlagDialog({
             id: flag!.id,
             description: String(formData.get("description") ?? ""),
             enabled: formData.get("enabled") === "on",
-            effectiveFrom: String(formData.get("effectiveFrom") ?? ""),
-            effectiveTo: String(formData.get("effectiveTo") ?? ""),
+            effectiveFrom: fromLocalInput(String(formData.get("effectiveFrom") ?? "")),
+            effectiveTo: fromLocalInput(String(formData.get("effectiveTo") ?? "")),
             reason,
           })
         : await createFeatureFlagAction({
             featureKey: String(formData.get("featureKey") ?? ""),
             description: String(formData.get("description") ?? ""),
             enabled: formData.get("enabled") === "on",
-            effectiveFrom: String(formData.get("effectiveFrom") ?? ""),
-            effectiveTo: String(formData.get("effectiveTo") ?? ""),
+            effectiveFrom: fromLocalInput(String(formData.get("effectiveFrom") ?? "")),
+            effectiveTo: fromLocalInput(String(formData.get("effectiveTo") ?? "")),
             scopeType,
             scopePlanId: String(formData.get("scopePlanId") ?? ""),
             scopeModuleKey: String(formData.get("scopeModuleKey") ?? ""),
@@ -247,7 +241,7 @@ export function FeatureFlagDialog({
                 id="effectiveFrom"
                 name="effectiveFrom"
                 type="datetime-local"
-                defaultValue={toDateTimeLocal(flag?.effectiveFrom ?? null)}
+                defaultValue={toLocalInput(flag?.effectiveFrom ?? null)}
                 className={FIELD_CLASS}
                 aria-invalid={Boolean(fieldErrors.effectiveFrom)}
               />
@@ -260,7 +254,7 @@ export function FeatureFlagDialog({
                 id="effectiveTo"
                 name="effectiveTo"
                 type="datetime-local"
-                defaultValue={toDateTimeLocal(flag?.effectiveTo ?? null)}
+                defaultValue={toLocalInput(flag?.effectiveTo ?? null)}
                 className={FIELD_CLASS}
                 aria-invalid={Boolean(fieldErrors.effectiveTo)}
               />

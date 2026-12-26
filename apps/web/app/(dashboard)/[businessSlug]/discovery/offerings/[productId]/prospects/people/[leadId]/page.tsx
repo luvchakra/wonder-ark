@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE } from "@cofounderai/core/lib/business-time";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
@@ -18,7 +19,7 @@ import {
 import { LeadActionForm } from "@cofounderai/module-discovery/components/audience/lead-action-form";
 import { logConversationAction, messageLeadAction, sendQuestionsAction, updateLeadAction } from "./actions";
 
-const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: DEFAULT_TIME_ZONE });
 
 /**
  * DISC-CONS-P0-03.x/04.1/05.2: one person who opted in. Layout, planned before markup
