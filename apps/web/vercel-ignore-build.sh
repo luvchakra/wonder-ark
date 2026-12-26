@@ -3,9 +3,10 @@
 # Exit 0 = skip this deployment, anything else = build it.
 
 # Preview deployments are off, as the dashboard setting this replaces had them, except the
-# test site (ARK-01), which scripts/deploy-test-site.mjs asks for by setting this variable
-# on the one deployment.
-if [ "$VERCEL_ENV" = "preview" ] && [ "$WONDERARK_TEST_SITE" = "1" ]; then
+# test site (ARK-01): the branch test-site, which the release pipeline points at each new version
+# (docs/ops/releases.md), and what scripts/deploy-test-site.mjs asks for by setting this variable
+# on the one deployment. next.config.ts refuses to build either on the live database.
+if [ "$VERCEL_ENV" = "preview" ] && { [ "$WONDERARK_TEST_SITE" = "1" ] || [ "$VERCEL_GIT_COMMIT_REF" = "test-site" ]; }; then
   echo "Test site: building."
   exit 1
 fi

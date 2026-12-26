@@ -1,0 +1,71 @@
+# Picks up an approval the portal couldn't carry out itself (no hosting key, or the switch failed): lets the
+# version through. It also notices a release, or a test beside one, that went quiet. See docs/ops/releases.md.
+name: Release approved
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.promoted]
+  schedule:
+    - cron: "*/10 * * * *" # a backstop only: GitHub can start scheduled runs hours late
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-approved
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      approved: ${{ steps.next.outputs.APPROVED }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: next
+        run: node scripts/release.mjs next
+
+  finish:
+    needs: look
+    if: needs.look.outputs.approved != '[]' && needs.look.outputs.approved != ''
+    strategy:
+      max-parallel: 1
+      matrix:
+        change: ${{ fromJSON(needs.look.outputs.approved) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write
+      actions: write # starts release-tests.yml
+      id-token: write
+    env:
+      CHANGE_ID: ${{ matrix.change.id }}
+      RELEASE_SHA: ${{ matrix.change.sha }}
+      LIVE_URL: https://ark.wonderapps.biz
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Open the gate and wait for the live address to switch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs await-live --open
+      - run: node scripts/release.mjs stage golive success
+      - name: Start what runs beside it
+        if: env.BESIDE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-tests.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$RELEASE_SHA"
+      - name: Say so if the run itself died
+        if: (failure() || cancelled()) && env.REPORTED != 'true' && env.BESIDE == ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs abort

@@ -1,0 +1,22 @@
+# A pull request closed without merging: its change request is marked as dropped.
+name: Release PR closed
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  dropped:
+    if: "!github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/release.mjs dropped
+        continue-on-error: true

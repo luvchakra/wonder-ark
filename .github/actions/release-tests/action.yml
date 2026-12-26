@@ -1,0 +1,67 @@
+# The automatic tests of a release (ARK-01, docs/ops/releases.md), only when they are switched on:
+# in release.yml when they may stop it, in release-tests.yml when they run beside it. Everything
+# runs even if something before it failed, and the last step fails if anything did.
+#
+# The job needs `npm ci`, `actions: write`, `id-token: write`, GH_TOKEN, RELEASE_SHA and TEST_URL.
+# Results: unit.xml, apps/web/test-results/results.json and apps/web/test-results/test-site.json.
+name: Release tests
+description: Unit tests, the browser suite on a throwaway database, and the checks of the test site
+runs:
+  using: composite
+  steps:
+    - name: Put the version on the test site
+      id: put
+      continue-on-error: true
+      shell: bash
+      run: gh workflow run release-test-site.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$RELEASE_SHA"
+    - name: Unit tests
+      id: unit
+      continue-on-error: true
+      shell: bash
+      run: |
+        status=0
+        npm run test --workspaces --if-present -- --reporter=default --reporter=junit --outputFile.junit=unit.xml || status=1
+        node --test --test-reporter=junit --test-reporter-destination=scripts/unit.xml scripts/*.test.mjs || status=1
+        cat apps/*/unit.xml packages/*/unit.xml scripts/unit.xml > unit.xml
+        exit "$status"
+    # The browser suite creates accounts and flips platform-wide settings, so it gets a throwaway database
+    # with every migration, as in e2e-nightly.yml, never the shared test site.
+    - name: Start a fresh database and the app
+      id: app
+      continue-on-error: true
+      shell: bash
+      run: |
+        # The stack's ports sit in the range Linux hands to outgoing connections (E2E-ENV-01).
+        sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        bash scripts/start-local-supabase.sh
+        npm run build
+        cd apps/web
+        nohup npx next start -p 3100 > next.log 2>&1 &
+        for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/login && exit 0; sleep 1; done
+        echo "The app did not start."; tail -50 next.log; exit 1
+    - name: Browser tests
+      id: e2e
+      if: steps.app.outcome == 'success'
+      continue-on-error: true
+      shell: bash
+      working-directory: apps/web
+      env:
+        E2E_ALLOW_FIXTURES: "1"
+        E2E_SELF_PROVISION: "1"
+        E2E_TEST_BUSINESS_SLUG: acme-home-security-qa
+        PLAYWRIGHT_BASE_URL: http://localhost:3100
+      run: npx playwright test --timeout=90000 --global-timeout=1500000
+    # Last, because Vercel builds the test site meanwhile.
+    - name: Checks of the test site
+      id: site
+      if: steps.put.outcome == 'success'
+      continue-on-error: true
+      shell: bash
+      run: node scripts/smoke.mjs "$TEST_URL" test-results/test-site.json --signed --wait 20
+    - name: Did everything pass?
+      shell: bash
+      env:
+        RESULTS: ${{ steps.put.outcome }} ${{ steps.unit.outcome }} ${{ steps.app.outcome }} ${{ steps.e2e.outcome }} ${{ steps.site.outcome }}
+      run: |
+        echo "test site build started, unit tests, app started, browser tests, test site checks: $RESULTS"
+        [ "$RESULTS" = "success success success success success" ]

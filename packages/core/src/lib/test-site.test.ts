@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendViaSmtp } from "../email/smtp";
-import { TEST_SITE_NOT_SENT, isTestSite } from "./test-site";
+import { TEST_SITE_NOT_SENT, assertTestSiteDatabase, isTestSite } from "./test-site";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -9,6 +9,15 @@ describe("ARK-01: the test site", () => {
     expect(isTestSite({ VERCEL_ENV: "preview" })).toBe(true);
     expect(isTestSite({ VERCEL_ENV: "production" })).toBe(false);
     expect(isTestSite({})).toBe(false);
+  });
+
+  it("is never built on the live database, or on none", () => {
+    const build = (VERCEL_ENV: string | undefined, NEXT_PUBLIC_SUPABASE_URL?: string) => () => assertTestSiteDatabase({ VERCEL_ENV, NEXT_PUBLIC_SUPABASE_URL });
+    expect(build("preview", "https://jazdtomcgqjxjueedmck.supabase.co")).toThrow(/wasn't built/);
+    expect(build("preview")).toThrow(/wasn't built/);
+    expect(build("preview", "https://sguptirnadimaibenlyz.supabase.co")).not.toThrow();
+    expect(build("production", "https://jazdtomcgqjxjueedmck.supabase.co")).not.toThrow();
+    expect(build(undefined)).not.toThrow();
   });
 
   const mailbox = { host: "smtp.example.com", port: 465, username: "u", password: "p" };

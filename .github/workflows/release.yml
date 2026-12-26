@@ -1,0 +1,145 @@
+# Every new version of main, from the test environment to the live site. The rules, the stages and what
+# to do when it stops: docs/ops/releases.md.
+#
+# Vercel builds each merge to main but keeps it off ark.wonderapps.biz until the commit status "Release gate"
+# is green (a required deployment check on the project). This workflow tests the version and turns it green.
+name: Release
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.ready, vercel.deployment.error, vercel.deployment.failed]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit on main to release (full)"
+        required: true
+      url:
+        description: "Address of the version Vercel built for it"
+        required: true
+
+permissions:
+  contents: read
+
+# One at a time. If several versions wait, only the newest runs; it carries the others' changes.
+# Other builds (a branch, a test site) start this workflow too and are skipped below. They queue apart, or
+# they would push a waiting release out of the queue.
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main')) && 'release' || format('not-a-release-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    if: github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write # the gate
+      actions: write # starts release-tests.yml and release-test-site.yml
+      id-token: write # proves to the portal, and to the Vercel sign-in, which repository this is
+    env:
+      RELEASE_SHA: ${{ github.event.client_payload.git.sha || inputs.sha }}
+      CANDIDATE_URL: ${{ github.event.client_payload.url || inputs.url }}
+      LIVE_URL: https://ark.wonderapps.biz
+      TEST_URL: https://wonderark-test.vercel.app
+      ROLLBACK_URL: https://vercel.com/d?to=%2F%5Bteam%5D%2Fwonderark%2Fdeployments
+    steps:
+      - name: What Vercel said
+        env:
+          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+        run: echo "$PAYLOAD"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Open the change request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs open
+
+      - name: Vercel couldn't build it
+        if: env.SKIP == 'false' && (github.event.action == 'vercel.deployment.error' || github.event.action == 'vercel.deployment.failed')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs stage candidate failure --note "Vercel couldn't build this version."
+
+      # ---- Stages 2 and 3 only when the app's switches on the CI/CD page say its tests may stop a release.
+      # Otherwise the version goes live now, and release-tests.yml runs whatever is switched on beside it.
+      # ---- Stage 2: the tests, in .github/actions/release-tests.
+      - if: env.SKIP == 'false' && env.TESTS_HOLD == 'true'
+        run: npm ci --no-audit --no-fund && cd apps/web && npx playwright install --with-deps chromium
+      - name: Automatic tests
+        id: tests
+        if: env.SKIP == 'false' && env.TESTS_HOLD == 'true'
+        continue-on-error: true
+        uses: ./.github/actions/release-tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Report the test stage
+        if: env.SKIP == 'false' && env.TESTS_HOLD == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.tests.outcome }}
+        run: node scripts/release.mjs stage test "$OUTCOME" --site "$TEST_URL" --suite "Unit tests=unit.xml" --suite "Browser tests=apps/web/test-results/results.json" --suite "Checks of the test site=apps/web/test-results/test-site.json"
+
+      # ---- Stage 3: the exact version that will go live, at its own address.
+      - name: Final check starts
+        if: env.SKIP == 'false' && env.TESTS_HOLD == 'true'
+        run: node scripts/release.mjs stage candidate running --site "$CANDIDATE_URL"
+      - name: Final check
+        id: candidate
+        if: env.SKIP == 'false' && env.TESTS_HOLD == 'true'
+        continue-on-error: true
+        run: node scripts/smoke.mjs "$CANDIDATE_URL" test-results/candidate.json --signed
+      - name: Report the final check
+        if: env.SKIP == 'false' && env.TESTS_HOLD == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs stage candidate "${{ steps.candidate.outcome }}" --site "$CANDIDATE_URL" --suite "Checks of the new version=apps/web/test-results/candidate.json"
+
+      # ---- Stage 4: it goes live by itself, or waits for the founder's answer (release-approved.yml goes on from there).
+      - name: May it go live?
+        if: env.SKIP == 'false'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs gate
+      - name: Wait for the live address to switch
+        if: env.GO == 'true'
+        run: node scripts/release.mjs await-live
+
+      - name: It is live
+        if: env.GO == 'true'
+        run: node scripts/release.mjs stage golive success
+
+      # ---- Stage 5 runs on its own, so the next release doesn't wait for it.
+      - name: Start what runs beside it
+        if: env.BESIDE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-tests.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$RELEASE_SHA"
+
+      - name: Say so if the run itself died
+        if: (failure() || cancelled()) && env.CHANGE_ID && env.SKIP == 'false' && env.REPORTED != 'true' && env.BESIDE == ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs abort
+      - name: Keep the reports
+        if: always() && env.SKIP == 'false' && env.TESTS_HOLD == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-CHG-${{ env.CHANGE_ID }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            unit.xml
+            apps/web/playwright-report/
+            apps/web/test-results/
+            apps/web/next.log
+          retention-days: 14
+          if-no-files-found: ignore
