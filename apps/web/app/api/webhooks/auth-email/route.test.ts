@@ -16,7 +16,8 @@ beforeEach(() => {
   h.payload = { email_data: { email_action_type: "signup" } };
   h.later = [];
   h.alert.mockReset();
-  h.send.mockReset().mockResolvedValue({ status: "sent", messageId: null });
+  h.send.mockReset().mockResolvedValue({ status: "sent", messageId: "<id@example.com>" });
+  vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -31,6 +32,7 @@ describe("Supabase's Send Email Hook", () => {
     expect((await post()).status).toBe(200);
     await h.later[0]!();
     expect(h.alert).not.toHaveBeenCalled();
+    expect(console.info).toHaveBeenCalledWith("[auth-email] signup: accepted by the mail server, <id@example.com>");
     h.payload = null;
     expect((await post()).status).toBe(400);
   });

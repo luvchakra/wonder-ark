@@ -46,10 +46,14 @@ export async function POST(request: Request) {
   return early.status === "failed" ? refuse(500, "The email couldn't be sent. Try again in a few minutes.") : NextResponse.json({});
 }
 
-/** Logs an email that didn't go out and raises it as an alert (Platform Admin, System Health, and
+/** Logs how each email ended, with the mail server's Message-ID so a missing one can be traced.
+ * One that didn't go out is also raised as an alert (Platform Admin, System Health, and
  * an email to operators). The kind and the reason only: never the address, the link or the code. */
 async function report(kind: string, result: SendResult) {
-  if (result.status === "sent") return;
+  if (result.status === "sent") {
+    console.info(`[auth-email] ${kind.slice(0, 60)}: accepted by the mail server, ${result.messageId ?? "no Message-ID"}`);
+    return;
+  }
   const text = `${kind.slice(0, 60)}: ${result.status}. ${result.reason}`;
   console.error(`[auth-email] ${text}`);
   const error = new Error(text);
