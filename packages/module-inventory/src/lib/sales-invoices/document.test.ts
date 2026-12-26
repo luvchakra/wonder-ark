@@ -7,7 +7,7 @@ const loadInvoiceView = vi.hoisted(() => vi.fn());
 const writeAuditLog = vi.hoisted(() => vi.fn());
 const party = vi.hoisted(() => ({ email: "buyer@example.com" as string | null }));
 
-vi.mock("@cofounderai/core/email/platform-mailer", () => ({
+vi.mock("@cofounderai/core/email/platform-mailer", () => ({ onBehalfOf: (name: string, replyTo?: string | null) => ({ fromName: `${name} via WonderArk`, ...(replyTo ? { replyTo } : {}) }), 
   EMAIL_NOT_SET_UP: "not set up",
   platformSender: async () => ({ fromEmail: "platform@example.com", fromName: "Platform" }),
   sendPlatformEmail,

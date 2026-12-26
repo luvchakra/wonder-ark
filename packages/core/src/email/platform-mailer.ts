@@ -49,6 +49,17 @@ export async function platformSender(): Promise<PlatformSender | null> {
   return found ? { fromEmail: found.fromEmail, fromName: found.fromName } : null;
 }
 
+/**
+ * ARK-43: for an email to a business's own customer, sent from the platform's mailbox. The
+ * customer knows the business, not us: an estimate from "WonderArk Support" looked like it came
+ * from a stranger, and its replies went to our mailbox. "via" keeps the name honest, since the
+ * address is ours. Replies go to the business when it has given a contact email.
+ */
+export function onBehalfOf(businessName: string, contactEmail?: string | null): { fromName: string; replyTo?: string } {
+  const reply = contactEmail?.trim();
+  return { fromName: `${businessName} via ${brandName()}`, ...(reply ? { replyTo: reply } : {}) };
+}
+
 export type PlatformEmail = Omit<OutboundEmail, "fromEmail" | "fromName"> & { fromName?: string };
 
 /** Sends one email from the platform's mailbox. Not set up: "failed", with what to do. */

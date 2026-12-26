@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * EMAIL-SMTP-01: it goes through the platform's SMTP mailbox. */
 
 const h = vi.hoisted(() => ({ send: vi.fn(), prepare: vi.fn(), sender: null as { fromEmail: string; fromName: string } | null }));
-vi.mock("@cofounderai/core/email/platform-mailer", () => ({
+vi.mock("@cofounderai/core/email/platform-mailer", () => ({ onBehalfOf: (name: string, replyTo?: string | null) => ({ fromName: `${name} via WonderArk`, ...(replyTo ? { replyTo } : {}) }), 
   EMAIL_NOT_SET_UP: "Email sending isn't set up yet.",
   platformSender: async () => h.sender,
   sendPlatformEmail: (...args: unknown[]) => h.send(...args),

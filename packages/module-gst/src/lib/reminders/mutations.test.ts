@@ -53,18 +53,18 @@ afterEach(() => vi.useRealTimers());
 
 describe("sendDueComplianceReminders", () => {
   it("on time, says 7 days and then 1 day", async () => {
-    expect(await runOn("2027-01-13")).toEqual(["GSTR3B filing due in 7 days (2027-01-20)"]);
+    expect(await runOn("2027-01-13")).toEqual(["GSTR3B filing due in 7 days (20 Jan 2027)"]);
     expect(await runOn("2027-01-14")).toEqual([]);
-    expect(await runOn("2027-01-19")).toEqual(["GSTR3B filing due in 1 day (2027-01-20)"]);
+    expect(await runOn("2027-01-19")).toEqual(["GSTR3B filing due in 1 day (20 Jan 2027)"]);
   });
 
   it("sent late, says the days really left", async () => {
-    expect(await runOn("2027-01-16")).toEqual(["GSTR3B filing due in 4 days (2027-01-20)"]);
-    expect(await runOn("2027-01-20")).toEqual(["GSTR3B filing due today (2027-01-20)"]);
+    expect(await runOn("2027-01-16")).toEqual(["GSTR3B filing due in 4 days (20 Jan 2027)"]);
+    expect(await runOn("2027-01-20")).toEqual(["GSTR3B filing due today (20 Jan 2027)"]);
   });
 
   it("sends one email when both reminders are due at once", async () => {
-    expect(await runOn("2027-01-19")).toEqual(["GSTR3B filing due in 1 day (2027-01-20)"]);
+    expect(await runOn("2027-01-19")).toEqual(["GSTR3B filing due in 1 day (20 Jan 2027)"]);
     expect(state.sent.map((r) => r.lead_days)).toEqual([7, 1]);
     expect(await runOn("2027-01-20")).toEqual([]);
   });
@@ -74,6 +74,6 @@ describe("sendDueComplianceReminders", () => {
     await runOn("2027-01-13");
     expect(state.sent).toEqual([]);
     state.result = "sent";
-    expect(await runOn("2027-01-14")).toEqual(["GSTR3B filing due in 6 days (2027-01-20)"]);
+    expect(await runOn("2027-01-14")).toEqual(["GSTR3B filing due in 6 days (20 Jan 2027)"]);
   });
 });

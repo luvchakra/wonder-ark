@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const keys = vi.hoisted(() => ({ values: {} as Record<string, string | undefined> }));
 vi.mock("../admin/platform-key-store", () => ({ platformKey: async (name: string) => keys.values[name] }));
 
-const { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail, sendPlatformEmailOnce } = await import("./platform-mailer");
+const { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail, sendPlatformEmailOnce } = await import("./platform-mailer");
 
 const GODADDY = {
   SMTP_HOST: "smtpout.secureserver.net",
@@ -82,5 +82,16 @@ describe("sendPlatformEmailOnce", () => {
     await expect(sendPlatformEmailOnce(email, refused.deps)).rejects.toThrow(/sign-in/);
     const dropped = transportReturning(Object.assign(new Error("socket"), { code: "ESOCKET" }));
     expect((await sendPlatformEmailOnce(email, dropped.deps)).status).toBe("unknown");
+  });
+});
+
+describe("onBehalfOf", () => {
+  it("shows the customer the business's name, and sends replies to the business when it can", async () => {
+    expect(onBehalfOf("Acme Repairs", " hello@acme.example ")).toEqual({ fromName: "Acme Repairs via WonderArk", replyTo: "hello@acme.example" });
+    expect(onBehalfOf("Acme Repairs", null)).toEqual({ fromName: "Acme Repairs via WonderArk" });
+    keys.values = { ...GODADDY };
+    const t = transportReturning({ accepted: ["x"], messageId: "<1>" });
+    await sendPlatformEmail({ ...email, ...onBehalfOf("Acme Repairs", "hello@acme.example") }, t.deps);
+    expect(t.sendMail.mock.calls[0]![0]).toMatchObject({ from: { name: "Acme Repairs via WonderArk", address: "hello@wonderapps.biz" }, replyTo: "hello@acme.example" });
   });
 });

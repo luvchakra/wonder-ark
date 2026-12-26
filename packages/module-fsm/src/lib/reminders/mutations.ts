@@ -1,5 +1,5 @@
 import { allRows } from "@cofounderai/core/db/read-all";
-import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createAdminClient as createCoreAdmin } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { createAdminClient as createFsmAdmin } from "../../db/admin";
@@ -172,7 +172,7 @@ async function sendCustomerReminder(
   }
   if (!toEmail) return false;
 
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", event.business_id).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", event.business_id).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
   const timeZone = await businessTimeZone(core, event.business_id);
   const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone });
@@ -182,6 +182,7 @@ async function sendCustomerReminder(
       : "";
 
   const result = await sendPlatformEmail({
+    ...onBehalfOf(brandName, business?.contact_email),
     to: toEmail,
     subject: `Upcoming appointment reminder from ${brandName}`,
     text: renderEmailText(`This is a reminder about your upcoming appointment on ${when}${arrivalWindow}.`),
@@ -189,7 +190,7 @@ async function sendCustomerReminder(
       brandName,
       body: `This is a reminder about your **upcoming appointment** on ${when}${arrivalWindow}.`,
       websiteUrl: business?.website ?? null,
-      replyToEmail: fromAddress,
+      replyToEmail: business?.contact_email ?? fromAddress,
     }),
   });
   // An unknown outcome (the connection ended after the server may have taken it) is
@@ -214,7 +215,7 @@ async function sendInternalReminder(
   const emails = (profiles ?? []).map((p) => p.email).filter((e): e is string => Boolean(e));
   if (emails.length === 0) return false;
 
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", event.business_id).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", event.business_id).maybeSingle();
   const brandName = business?.name ?? "Your business";
   const timeZone = await businessTimeZone(core, event.business_id);
   const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone });

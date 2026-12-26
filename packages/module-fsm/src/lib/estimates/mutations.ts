@@ -1,5 +1,5 @@
 import { allRows } from "@cofounderai/core/db/read-all";
-import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { loadGstStates } from "@cofounderai/core/documents/gst-states";
@@ -312,7 +312,7 @@ export async function sendEstimate(businessId: string, opportunityId: string, es
   const opportunity_ = opportunity as Opportunity;
   const toEmail = await resolveRecipientEmail(core, opportunity_);
 
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", businessId).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", businessId).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
 
   // EMAIL-SMTP-01: the platform's SMTP mailbox (Platform admin → Keys).
@@ -342,6 +342,7 @@ export async function sendEstimate(businessId: string, opportunityId: string, es
   const body = `Your estimate from ${brandName} is ready to review and approve.`;
   const action = { label: "View estimate", url: publicUrl };
   const result = await sendPlatformEmail({
+    ...onBehalfOf(brandName, business?.contact_email),
     to: toEmail,
     subject: `Estimate from ${brandName}`,
     text: renderEmailText(body, null, action),
@@ -351,7 +352,7 @@ export async function sendEstimate(businessId: string, opportunityId: string, es
       body,
       action,
       websiteUrl: business?.website ?? null,
-      replyToEmail: fromAddress,
+      replyToEmail: business?.contact_email ?? fromAddress,
     }),
   });
   if (result.status !== "sent") throw new Error(`Could not send the estimate email: ${result.reason}`);

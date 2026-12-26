@@ -70,6 +70,9 @@ Sign in there once; from **From website** you then land on its **Business** page
 you review what was read from the site. The name can be changed later on the **Business**
 page.
 
+Add a contact email on the **Business** page too. Estimates, invoices and other emails to your
+customers show your business's name as the sender, and their replies go to that address.
+
 ## 3. Businesses, offerings, and why there are two concepts
 
 This trips up new users, so it's worth explaining once:

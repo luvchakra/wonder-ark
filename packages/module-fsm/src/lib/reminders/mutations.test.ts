@@ -16,7 +16,7 @@ function client() {
 }
 vi.mock("@cofounderai/core/db/admin", () => ({ createAdminClient: client }));
 vi.mock("../../db/admin", () => ({ createAdminClient: client }));
-vi.mock("@cofounderai/core/email/platform-mailer", () => ({ platformSender: async () => ({ fromEmail: "hello@example.com" }), sendPlatformEmail: h.send }));
+vi.mock("@cofounderai/core/email/platform-mailer", () => ({ onBehalfOf: (name: string, replyTo?: string | null) => ({ fromName: `${name} via WonderArk`, ...(replyTo ? { replyTo } : {}) }),  platformSender: async () => ({ fromEmail: "hello@example.com" }), sendPlatformEmail: h.send }));
 
 const { sendDueReminders } = await import("./mutations");
 

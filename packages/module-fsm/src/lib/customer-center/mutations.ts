@@ -1,4 +1,4 @@
-import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
@@ -40,7 +40,7 @@ export async function sendCustomerCenterAccess(businessId: string, partyId: stri
   const fromAddress = (await platformSender())?.fromEmail;
   if (!fromAddress) throw new Error(EMAIL_NOT_SET_UP);
 
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", businessId).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", businessId).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
 
   const rawToken = generatePortalToken();
@@ -54,6 +54,7 @@ export async function sendCustomerCenterAccess(businessId: string, partyId: stri
   const body = "View your **estimates, invoices, and upcoming work** anytime.";
   const action = { label: "Open Customer Center", url: publicUrl };
   const result = await sendPlatformEmail({
+    ...onBehalfOf(brandName, business?.contact_email),
     to: party.email,
     subject: `Your Customer Center from ${brandName}`,
     text: renderEmailText(body, null, action),
@@ -63,7 +64,7 @@ export async function sendCustomerCenterAccess(businessId: string, partyId: stri
       body,
       action,
       websiteUrl: business?.website ?? null,
-      replyToEmail: fromAddress,
+      replyToEmail: business?.contact_email ?? fromAddress,
     }),
   });
   if (result.status !== "sent") throw new Error(`Could not send the Customer Center email: ${result.reason}`);

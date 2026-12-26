@@ -26,7 +26,7 @@ vi.mock("@cofounderai/core/site", () => ({ SITE_URL: "https://app.example" }));
 vi.mock("../campaigns/mailbox", () => ({ loadMailboxForSending: h.loadMailboxForSending }));
 vi.mock("../campaigns/smtp", () => ({ sendViaSmtp: h.sendViaSmtp }));
 // EMAIL-SMTP-01: without a mailbox of its own, the platform's SMTP mailbox sends.
-vi.mock("@cofounderai/core/email/platform-mailer", () => ({
+vi.mock("@cofounderai/core/email/platform-mailer", () => ({ onBehalfOf: (name: string, replyTo?: string | null) => ({ fromName: `${name} via WonderArk`, ...(replyTo ? { replyTo } : {}) }), 
   EMAIL_NOT_SET_UP: "Email sending isn't set up yet.",
   platformSender: async () => h.sender,
   sendPlatformEmail: (...args: unknown[]) => h.sendViaPlatform(...args),

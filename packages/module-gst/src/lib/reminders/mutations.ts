@@ -1,5 +1,6 @@
 import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createAdminClient as createCoreAdmin } from "@cofounderai/core/db/admin";
+import { formatDate } from "@cofounderai/core/lib/format";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { createAdminClient as createGstAdmin } from "../../db/admin";
 import { parseGstRegistrationProfile } from "../tax-registrations/gst-registration-profile";
@@ -165,10 +166,10 @@ async function sendReminderEmail(
 
   const returnLabel = obligation.returnType.toUpperCase();
   const daysLabel = daysLeft === 0 ? "today" : `in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`;
-  const body = `Your **${returnLabel}** return for the period ${obligation.period.periodStart} to ${obligation.period.periodEnd} is due **${daysLabel}** (${obligation.dueDate}).`;
+  const body = `Your **${returnLabel}** return for the period ${formatDate(obligation.period.periodStart)} to ${formatDate(obligation.period.periodEnd)} is due **${daysLabel}** (${formatDate(obligation.dueDate)}).`;
   const result = await sendPlatformEmail({
     to: toEmails,
-    subject: `${returnLabel} filing due ${daysLabel} (${obligation.dueDate})`,
+    subject: `${returnLabel} filing due ${daysLabel} (${formatDate(obligation.dueDate)})`,
     text: renderEmailText(body),
     html: renderEmailHtml({ brandName, body, websiteUrl: website, replyToEmail: fromAddress }),
   });

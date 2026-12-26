@@ -1,4 +1,4 @@
-import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { writeAuditLog } from "@cofounderai/core/audit/mutations";
 import { createClient } from "../../db/server";
 import { loadMailboxForSending } from "../campaigns/mailbox";
@@ -176,6 +176,7 @@ export async function sendMessage(
   } else {
     result = await sendPlatformEmail(
       {
+        ...onBehalfOf(brandName),
         to: toEmail,
         subject,
         headers: compliance.headers,

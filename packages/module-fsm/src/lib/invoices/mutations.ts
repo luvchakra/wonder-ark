@@ -1,6 +1,6 @@
 import { allRowsIn } from "@cofounderai/core/db/read-all";
 import { createHash } from "node:crypto";
-import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
@@ -183,7 +183,7 @@ export async function sendInvoice(businessId: string, jobId: string, invoiceId: 
   if (invoice.status === "voided") throw new Error("This invoice was voided and can no longer be sent.");
 
   const core = await coreClient();
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", businessId).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", businessId).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
 
   const rawToken = generatePortalToken();
@@ -199,10 +199,11 @@ export async function sendInvoice(businessId: string, jobId: string, invoiceId: 
   const body = `Your invoice from ${brandName} is ready.`;
   const action = { label: "View invoice", url: publicUrl };
   const result = await sendPlatformEmail({
+    ...onBehalfOf(brandName, business?.contact_email),
     to: toEmail,
     subject: `Invoice from ${brandName}`,
     text: renderEmailText(body, null, action),
-    html: renderEmailHtml({ brandName, heading: "Your invoice", body, action, websiteUrl: business?.website ?? null, replyToEmail: fromAddress }),
+    html: renderEmailHtml({ brandName, heading: "Your invoice", body, action, websiteUrl: business?.website ?? null, replyToEmail: business?.contact_email ?? fromAddress }),
   });
   if (result.status !== "sent") throw new Error(`Could not send the invoice email: ${result.reason}`);
 
