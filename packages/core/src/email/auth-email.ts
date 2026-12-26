@@ -16,7 +16,7 @@ import type { SendResult } from "./smtp";
  * Branding like every other email, which Supabase's own templates (auth-templates.ts) can't.
  * Switching the hook off in Supabase brings those back.
  *
- * An email is sent at most once, and never retried by itself: the person can ask for another.
+ * An email is sent at most once: the route tries again only when the last try surely didn't go.
  */
 const CLAIM_WITHIN_MS = 10 * 60_000;
 

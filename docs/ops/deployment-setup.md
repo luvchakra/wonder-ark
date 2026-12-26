@@ -62,7 +62,7 @@ database posts it to `<main address>/api/webhooks/auth-email`, so nobody signing
 server or a mailbox. Before switching the hook on, say where the app is:
 `insert into platform.auth_email_settings (app_url) values ('https://<main address>');`
 Each row there says how that email ended, with the mail server's Message-ID, and is kept for 30
-days. One that fails is on Platform Admin's System Health page and emailed to platform admins; one
+days. One that surely didn't go is tried twice more; if it still fails it is on Platform Admin's System Health page and emailed to platform admins; one
 that never reached the app is found by the daily check.
 
 **If these emails stop arriving, switch the hook off.** Supabase then sends its own versions again,
