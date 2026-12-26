@@ -1,4 +1,4 @@
-import { useReportCrash } from "@cofounderai/core/hooks/use-report-crash";
+import { RELOADING_TEXT, useReportCrash } from "@cofounderai/core/hooks/use-report-crash";
 import { Button } from "@cofounderai/core/ui/button";
 import { isAiProviderFailure } from "@cofounderai/core/ai-providers/is-provider-failure";
 import { AiErrorOptions } from "./ai-error-options";
@@ -19,7 +19,8 @@ export function AiErrorNotice({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  useReportCrash(error);
+  const reloading = useReportCrash(error);
+  if (reloading) return <p className="px-4 py-16 text-center text-sm text-muted-foreground">{RELOADING_TEXT}</p>;
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
       <h2 className="text-lg font-semibold">Something went wrong</h2>
