@@ -18,6 +18,12 @@ export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
   if (!claims?.claims) return NextResponse.redirect(`${origin}/login`);
 
+  // RBAC-27: someone who signed in or signed up from an invitation goes back to it, whatever else
+  // they belong to. /dashboard does the same, but with organization addresses on, the main
+  // address sends people here instead, and a new person was offered to create an organization.
+  const pendingInvite = (await cookies()).get("wa_pending_invite")?.value;
+  if (pendingInvite && /^[A-Za-z0-9_-]{20,100}$/.test(pendingInvite)) return NextResponse.redirect(`${origin}/invite/${pendingInvite}`);
+
   // PLATFORM-P1-10.16: the main address is also where WonderArk's own console lives, so a
   // platform admin who signs in here lands on it (the proxy then asks for the second
   // factor). "Your business" in the console comes back with ?to=business to skip this.

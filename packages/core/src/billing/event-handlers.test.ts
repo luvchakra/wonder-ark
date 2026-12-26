@@ -8,6 +8,7 @@ const { createAdminClient, mailer } = vi.hoisted(() => ({
 vi.mock("../db/admin", () => ({ createAdminClient }));
 // EMAIL-SMTP-01: billing emails go through the platform's SMTP mailbox.
 vi.mock("../email/platform-mailer", () => ({
+  distinctSubject: (s: string) => s,
   platformSender: async () => mailer.sender,
   sendPlatformEmail: (...args: unknown[]) => mailer.send(...args),
 }));
