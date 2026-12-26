@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { apportionTaxableValues, roundCurrency } from "@cofounderai/core/lib/gst";
 import { NOT_ISSUED_STATUSES } from "../../accounting/document-events";
@@ -80,14 +81,14 @@ const DELIVERY_EXEMPT_STATES = new Set(["CA"]);
 export async function resolveUsSaleLines(businessId: string, stateCode: string, periodStart: string, periodEnd: string): Promise<ResolvedUsSaleLine[]> {
   const core = await coreClient();
 
-  const docsResult = await core
+  const docsResult = await allRows(() => core
     .from("documents")
     .select("id, doc_type, party_id, source_ref, discount_amount, shipping_amount")
     .eq("business_id", businessId)
     .in("doc_type", SALE_DOC_TYPES)
     .not("status", "in", NOT_ISSUED_STATUSES)
     .gte("doc_date", periodStart)
-    .lte("doc_date", periodEnd);
+    .lte("doc_date", periodEnd));
   if (docsResult.error) throw docsResult.error;
   const docs = docsResult.data as {
     id: string;
@@ -104,14 +105,11 @@ export async function resolveUsSaleLines(businessId: string, stateCode: string, 
 
   const partyIds = [...new Set(docs.map((d) => d.party_id))];
   const [addressesRes, linesRes] = await Promise.all([
-    core.from("addresses").select("id, party_id, kind, is_primary, formatted, city, state, postal_code, country").in("party_id", partyIds),
-    core
+    allRowsIn(partyIds, (batch) => core.from("addresses").select("id, party_id, kind, is_primary, formatted, city, state, postal_code, country").in("party_id", batch)),
+    allRowsIn(docs.flatMap((d) => [d.id, voidedInvoiceId(d) ?? d.id]), (batch) => core
       .from("document_lines")
       .select("document_id, item_id, quantity, unit_price, taxable")
-      .in(
-        "document_id",
-        [...new Set(docs.flatMap((d) => [d.id, voidedInvoiceId(d) ?? d.id]))],
-      ),
+      .in("document_id", batch)),
   ]);
   if (addressesRes.error) throw addressesRes.error;
   if (linesRes.error) throw linesRes.error;

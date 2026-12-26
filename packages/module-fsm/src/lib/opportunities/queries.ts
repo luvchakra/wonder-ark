@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -13,11 +14,11 @@ function coreClient() {
  * exposed for embedding) -- joined here in JS instead. */
 export const listOpportunities = cache(async (businessId: string): Promise<OpportunityListItem[]> => {
   const supabase = await createClient();
-  const { data: opportunities, error } = await supabase
+  const { data: opportunities, error } = await allRows(() => supabase
     .from("opportunities")
     .select("*")
     .eq("business_id", businessId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }));
   if (error) throw error;
   if (opportunities.length === 0) return [];
 
@@ -26,7 +27,7 @@ export const listOpportunities = cache(async (businessId: string): Promise<Oppor
   const serviceTypeIds = [...new Set(opportunities.map((o) => o.service_type_id).filter((id): id is string => Boolean(id)))];
 
   const [partiesRes, serviceTypesRes] = await Promise.all([
-    core.from("parties").select("id, name").in("id", partyIds),
+    allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch)),
     serviceTypeIds.length
       ? supabase.from("service_types").select("id, name").in("id", serviceTypeIds)
       : Promise.resolve({ data: [], error: null }),
@@ -93,12 +94,12 @@ export const getOpportunityContext = cache(
  * isn't filtered to parties that already have it. */
 export const listCustomerOptions = cache(async (businessId: string): Promise<CustomerOption[]> => {
   const core = await coreClient();
-  const { data, error } = await core
+  const { data, error } = await allRows(() => core
     .from("parties")
     .select("id, name, email, phone")
     .eq("business_id", businessId)
     .eq("is_active", true)
-    .order("name");
+    .order("name"));
   if (error) throw error;
   return data;
 });

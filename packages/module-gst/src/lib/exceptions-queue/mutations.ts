@@ -1,13 +1,13 @@
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { createClient } from "../../db/server";
-import { listUnpostedDocuments } from "../accounting/dashboard-queries";
+import { listUnpostedDocuments, listUnpostedDocumentsBetween } from "../accounting/dashboard-queries";
 import { getGstLedgerSummary } from "../accounting/gst-ledger-queries";
 import { reconcileGst } from "../accounting/gst-ledger";
 import { assessItc } from "../accounting/itc";
 import { assessFilingReadiness } from "../accounting/filing-readiness";
 import { listAccountingPeriods } from "../accounting/queries";
-import { listBankAccounts, listBankTransactions } from "../accounting/banking-queries";
+import { countUnmatchedBankLines } from "../accounting/banking-queries";
 import { fiscalYearOf, monthlyPeriodsForFiscalYear, periodForDate } from "../accounting/periods";
 import { getPurchaseRegister, getSalesRegister } from "../filing/queries";
 import { getPurchaseReconciliation } from "../reconciliation/queries";
@@ -47,14 +47,15 @@ export async function syncFinanceExceptions(businessId: string): Promise<Finance
   const year = monthlyPeriodsForFiscalYear(fiscalYearOf(today, fiscalYearStartMonth), fiscalYearStartMonth);
   const selected = year.find((p) => p.startDate <= today && today <= p.endDate) ?? year[0]!;
 
-  const [unposted, ledger, sales, purchases, twoB, periods, bankAccounts] = await Promise.all([
+  const [unposted, unpostedInPeriod, ledger, sales, purchases, twoB, periods, unmatchedBankLines] = await Promise.all([
     listUnpostedDocuments(businessId),
+    listUnpostedDocumentsBetween(businessId, selected.startDate, selected.endDate),
     getGstLedgerSummary(businessId, selected.startDate, selected.endDate),
     getSalesRegister(businessId, selected.startDate, selected.endDate),
     getPurchaseRegister(businessId, selected.startDate, selected.endDate),
     getPurchaseReconciliation(businessId, selected.gstPeriod),
     listAccountingPeriods(businessId),
-    listBankAccounts(businessId),
+    countUnmatchedBankLines(businessId, selected.startDate, selected.endDate),
   ]);
 
   const reconciliation = reconcileGst(
@@ -70,14 +71,9 @@ export async function syncFinanceExceptions(businessId: string): Promise<Finance
     twoBAvailable: twoB !== null,
   });
 
-  const bankLines = await Promise.all(bankAccounts.map((account) => listBankTransactions(businessId, account.id)));
-  const unmatchedBankLines = bankLines
-    .flat()
-    .filter((line) => line.status === "unmatched" && line.txn_date >= selected.startDate && line.txn_date <= selected.endDate).length;
-
   const readiness = assessFilingReadiness({
     hasAccounts: ledger.hasAccounts,
-    unpostedCount: unposted.filter((d) => d.doc_date >= selected.startDate && d.doc_date <= selected.endDate).length,
+    unpostedCount: unpostedInPeriod.length,
     ledgerAgreesWithReturn: reconciliation.agrees,
     ledgerReturnGap: reconciliation.largestGap,
     itcAtRisk: itc.atRisk,

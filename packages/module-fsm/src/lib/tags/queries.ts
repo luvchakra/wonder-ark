@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import type { Tag } from "./types";
@@ -29,12 +30,12 @@ export const listWorkTags = cache(async (businessId: string): Promise<Tag[]> => 
 export const listTagsFor = cache(
   async (businessId: string, taggableType: string, taggableId: string): Promise<Tag[]> => {
     const supabase = await coreClient();
-    const { data: taggings, error } = await supabase
+    const { data: taggings, error } = await allRows(() => supabase
       .from("taggings")
       .select("tag_id")
       .eq("business_id", businessId)
       .eq("taggable_type", taggableType)
-      .eq("taggable_id", taggableId);
+      .eq("taggable_id", taggableId));
     if (error) throw error;
     if (taggings.length === 0) return [];
 

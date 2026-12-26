@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -30,12 +31,12 @@ export const getOpenTimeEntry = cache(async (businessId: string): Promise<OpenTi
 
 export const listTimeEntriesForJob = cache(async (businessId: string, jobId: string): Promise<TimeEntryItem[]> => {
   const supabase = await createClient();
-  const { data: entries, error } = await supabase
+  const { data: entries, error } = await allRows(() => supabase
     .from("time_entries")
     .select("*")
     .eq("business_id", businessId)
     .eq("job_id", jobId)
-    .order("started_at", { ascending: false });
+    .order("started_at", { ascending: false }));
   if (error) throw error;
   if (entries.length === 0) return [];
 

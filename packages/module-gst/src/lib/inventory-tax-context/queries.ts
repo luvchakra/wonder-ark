@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import type { ItemTaxContext } from "./types";
 
@@ -82,11 +83,11 @@ export async function getItemTaxContext(businessId: string, itemId: string): Pro
 export async function listItemTaxContexts(businessId: string, itemIds: string[]): Promise<ItemTaxContext[]> {
   if (itemIds.length === 0) return [];
   const core = await coreClient();
-  const { data, error } = await core
+  const { data, error } = await allRowsIn(itemIds, (batch) => core
     .from("items")
     .select("id, kind, sku, name, unit, hsn_code, tax_rate, status, category_id")
     .eq("business_id", businessId)
-    .in("id", itemIds);
+    .in("id", batch));
   if (error) throw error;
   return data.map(mapItemTaxContext);
 }
@@ -98,11 +99,11 @@ export async function listItemTaxContexts(businessId: string, itemIds: string[])
  * classification is not a live compliance risk worth surfacing on an ongoing dashboard. */
 export async function listAllItemTaxContexts(businessId: string): Promise<ItemTaxContext[]> {
   const core = await coreClient();
-  const { data, error } = await core
+  const { data, error } = await allRows(() => core
     .from("items")
     .select("id, kind, sku, name, unit, hsn_code, tax_rate, status, category_id")
     .eq("business_id", businessId)
-    .eq("status", "active");
+    .eq("status", "active"));
   if (error) throw error;
   return data.map(mapItemTaxContext);
 }

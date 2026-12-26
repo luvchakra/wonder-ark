@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
@@ -45,7 +46,7 @@ async function resolveJobParticipantEmails(businessId: string, jobId: string): P
   const core = createCoreAdminClient({ schema: "core" });
 
   const { data: job } = await fsm.from("jobs").select("created_by").eq("id", jobId).eq("business_id", businessId).maybeSingle();
-  const { data: events } = await fsm.from("events").select("id").eq("business_id", businessId).eq("job_id", jobId);
+  const { data: events } = await allRows(() => fsm.from("events").select("id").eq("business_id", businessId).eq("job_id", jobId));
   const eventIds = (events ?? []).map((e) => e.id);
   const { data: assignees } = eventIds.length ? await fsm.from("event_assignees").select("employee_id").in("event_id", eventIds) : { data: [] };
   const employeeIds = [...new Set((assignees ?? []).map((a) => a.employee_id))];

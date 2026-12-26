@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import type { LookupOption, StockTransfer, StockTransferItem } from "./types";
@@ -8,11 +9,11 @@ import type { LookupOption, StockTransfer, StockTransferItem } from "./types";
 export const listStockTransfers = cache(async (businessId: string): Promise<StockTransfer[]> => {
   const supabase = await createClient();
   const [transfersRes, warehousesRes] = await Promise.all([
-    supabase
+    allRows(() => supabase
       .from("stock_transfers")
       .select("*")
       .eq("business_id", businessId)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })),
     supabase.from("warehouses").select("id, name").eq("business_id", businessId),
   ]);
   if (transfersRes.error) throw transfersRes.error;
@@ -37,10 +38,10 @@ export const listStockTransferItems = cache(async (transferId: string): Promise<
   if (items.length === 0) return [];
 
   const itemIds = [...new Set(items.map((i) => i.item_id))];
-  const { data: products, error: productsError } = await supabase
+  const { data: products, error: productsError } = await allRowsIn(itemIds, (batch) => supabase
     .from("products")
     .select("id, name, sku")
-    .in("id", itemIds);
+    .in("id", batch));
   if (productsError) throw productsError;
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -65,12 +66,12 @@ export const listActiveWarehouseOptions = cache(async (businessId: string): Prom
 
 export const listActiveProductOptions = cache(async (businessId: string): Promise<LookupOption[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("products")
     .select("id, name, sku")
     .eq("org_id", businessId)
     .eq("status", "active")
-    .order("name");
+    .order("name"));
   if (error) throw error;
   return data;
 });

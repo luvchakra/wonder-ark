@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import type { PartyAddress, PartyTaxContext, PartyTaxIdentity } from "./types";
 
@@ -111,13 +112,13 @@ export async function getPartyTaxIdentity(businessId: string, partyId: string): 
  * each kind. */
 export async function listPartyAddresses(businessId: string, partyId: string): Promise<PartyAddress[]> {
   const core = await coreClient();
-  const { data, error } = await core
+  const { data, error } = await allRows(() => core
     .from("addresses")
     .select("id, kind, is_primary, formatted, city, state, postal_code, country")
     .eq("business_id", businessId)
     .eq("party_id", partyId)
     .order("kind")
-    .order("is_primary", { ascending: false });
+    .order("is_primary", { ascending: false }));
   if (error) throw error;
   return data.map(mapPartyAddress);
 }

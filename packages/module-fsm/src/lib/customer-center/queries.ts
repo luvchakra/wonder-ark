@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { getDocumentBalance } from "@cofounderai/core/payments/queries";
 import { resolveCenterToken } from "../portal-tokens/tokens";
@@ -15,16 +16,16 @@ export async function getCustomerCenterView(rawToken: string): Promise<CustomerC
   const [{ data: business }, { data: party }, { data: docs, error: docsError }, { data: jobs }, { data: opportunities }] = await Promise.all([
     core.from("businesses").select("name, website").eq("id", token.businessId).maybeSingle(),
     core.from("parties").select("name").eq("id", token.partyId).maybeSingle(),
-    core
+    allRows(() => core
       .from("documents")
       .select("id, doc_type, number, status, total_amount, created_at")
       .eq("business_id", token.businessId)
       .eq("party_id", token.partyId)
       .eq("source_module", "fsm")
       .in("doc_type", ["estimate", "invoice"])
-      .order("created_at", { ascending: false }),
-    fsm.from("jobs").select("id, number, status").eq("business_id", token.businessId).eq("party_id", token.partyId),
-    fsm.from("opportunities").select("id, number, status").eq("business_id", token.businessId).eq("party_id", token.partyId),
+      .order("created_at", { ascending: false })),
+    allRows(() => fsm.from("jobs").select("id, number, status").eq("business_id", token.businessId).eq("party_id", token.partyId)),
+    allRows(() => fsm.from("opportunities").select("id, number, status").eq("business_id", token.businessId).eq("party_id", token.partyId)),
   ]);
   if (docsError) throw docsError;
 
@@ -54,14 +55,14 @@ export async function getCustomerCenterView(rawToken: string): Promise<CustomerC
     const orFilter = [jobIds.length ? `job_id.in.(${jobIds.join(",")})` : null, opportunityIds.length ? `opportunity_id.in.(${opportunityIds.join(",")})` : null]
       .filter(Boolean)
       .join(",");
-    const { data: events, error: eventsError } = await fsm
+    const { data: events, error: eventsError } = await allRows(() => fsm
       .from("events")
       .select("id, job_id, opportunity_id, starts_at, arrival_window_start, arrival_window_end, status")
       .eq("business_id", token.businessId)
       .or(orFilter)
       .not("status", "in", "(cancelled,done)")
       .gt("starts_at", new Date().toISOString())
-      .order("starts_at", { ascending: true });
+      .order("starts_at", { ascending: true }));
     if (eventsError) throw eventsError;
 
     upcoming = (events ?? []).map((e) => ({

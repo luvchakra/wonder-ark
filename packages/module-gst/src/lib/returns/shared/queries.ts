@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { NOT_ISSUED_STATUSES, taxableValueOf } from "../../accounting/document-events";
 import { apportionTaxableValues, resolveStateCode } from "@cofounderai/core/lib/gst";
@@ -41,7 +42,7 @@ export async function resolveOutwardDocuments(
 
   const [registration, docsResult] = await Promise.all([
     getPrimaryTaxRegistration(businessId, "IN", "GST"),
-    core
+    allRows(() => core
       .from("documents")
       .select("id, doc_type, number, doc_date, party_id, source_ref, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount, total_amount")
       .eq("business_id", businessId)
@@ -49,7 +50,7 @@ export async function resolveOutwardDocuments(
       .not("status", "in", NOT_ISSUED_STATUSES)
       .gte("doc_date", periodStart)
       .lte("doc_date", periodEnd)
-      .order("doc_date"),
+      .order("doc_date")),
   ]);
   if (docsResult.error) throw docsResult.error;
   const docs = docsResult.data;
@@ -58,21 +59,18 @@ export async function resolveOutwardDocuments(
 
   const partyIds = [...new Set(docs.map((d) => d.party_id))];
   const [partiesRes, taxIdsRes, addressesRes, linesRes] = await Promise.all([
-    partyIds.length ? core.from("parties").select("id, name").in("id", partyIds) : Promise.resolve({ data: [], error: null }),
+    partyIds.length ? allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch)) : Promise.resolve({ data: [], error: null }),
     partyIds.length
-      ? core.from("tax_identities").select("party_id, gstin, gst_registration_type").in("party_id", partyIds)
+      ? allRowsIn(partyIds, (batch) => core.from("tax_identities").select("party_id, gstin, gst_registration_type").in("party_id", batch), "party_id")
       : Promise.resolve({ data: [], error: null }),
     partyIds.length
-      ? core.from("addresses").select("id, party_id, kind, is_primary, formatted, city, state, postal_code, country").in("party_id", partyIds)
+      ? allRowsIn(partyIds, (batch) => core.from("addresses").select("id, party_id, kind, is_primary, formatted, city, state, postal_code, country").in("party_id", batch))
       : Promise.resolve({ data: [], error: null }),
     docs.length
-      ? core
+      ? allRowsIn(docs.map((d) => d.id), (batch) => core
           .from("document_lines")
           .select("document_id, hsn_code, quantity, unit_price, cgst_amount, sgst_amount, igst_amount")
-          .in(
-            "document_id",
-            docs.map((d) => d.id),
-          )
+          .in("document_id", batch))
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (partiesRes.error) throw partiesRes.error;

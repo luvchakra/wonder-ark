@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import {
   costOfGoodsOf,
@@ -83,11 +84,11 @@ async function costOfSale(
   if (recorded !== null) return { amount: recorded, recordedOnDocument: true };
   if (document.source_module !== "inventory" || document.doc_type !== "invoice") return null;
 
-  const { data, error } = await core
+  const { data, error } = await allRows(() => core
     .from("document_lines")
     .select("quantity, items(kind, cost_price)")
     .eq("business_id", businessId)
-    .eq("document_id", document.id);
+    .eq("document_id", document.id));
   if (error) throw error;
   type Line = { quantity: number; items: { kind: string; cost_price: number } | null };
   const amount = ((data ?? []) as unknown as Line[])

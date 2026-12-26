@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { NOT_ISSUED_STATUSES } from "../accounting/document-events";
 
@@ -36,14 +37,14 @@ export async function estimateTrailingSalesTurnoverInr(businessId: string, asOf?
   fromDate.setDate(fromDate.getDate() - 365);
 
   const core = await coreClient();
-  const { data, error } = await core
+  const { data, error } = await allRows(() => core
     .from("documents")
     .select("total_amount")
     .eq("business_id", businessId)
     .eq("doc_type", "invoice")
     .not("status", "in", NOT_ISSUED_STATUSES)
     .gte("doc_date", fromDate.toISOString().slice(0, 10))
-    .lte("doc_date", asOfDate.toISOString().slice(0, 10));
+    .lte("doc_date", asOfDate.toISOString().slice(0, 10)));
   if (error) throw error;
 
   return sumInvoiceTotals((data ?? []).map((row) => ({ totalAmount: row.total_amount })));

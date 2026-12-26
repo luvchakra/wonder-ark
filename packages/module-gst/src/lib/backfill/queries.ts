@@ -1,3 +1,4 @@
+import { allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createClient } from "../../db/server";
 import { listUnpostedDocuments, type UnpostedDocument } from "../accounting/dashboard-queries";
@@ -63,15 +64,12 @@ async function listUnpostedPaymentAllocations(businessId: string, limit: number)
   if (candidates.length === 0) return [];
 
   const gst = await createClient();
-  const { data: posted, error: postedError } = await gst
+  const { data: posted, error: postedError } = await allRowsIn(candidates.map((c) => c.id), (batch) => gst
     .from("journal_entries")
     .select("source_entity_id")
     .eq("business_id", businessId)
     .neq("status", "draft")
-    .in(
-      "source_entity_id",
-      candidates.map((c) => c.id),
-    );
+    .in("source_entity_id", batch));
   if (postedError) throw postedError;
 
   const postedIds = new Set((posted ?? []).map((row: { source_entity_id: string | null }) => row.source_entity_id));

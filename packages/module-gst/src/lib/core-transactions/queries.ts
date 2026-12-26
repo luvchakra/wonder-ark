@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import type { DocumentContext, DocumentLineContext, DocumentPaymentContext } from "./types";
 
@@ -113,12 +114,12 @@ export async function getDocumentContext(businessId: string, documentId: string)
   if (error) throw error;
   if (!doc) return null;
 
-  const { data: lineRows, error: linesError } = await core
+  const { data: lineRows, error: linesError } = await allRows(() => core
     .from("document_lines")
     .select("*")
     .eq("business_id", businessId)
     .eq("document_id", documentId)
-    .order("sort_order", { ascending: true });
+    .order("sort_order", { ascending: true }));
   if (linesError) throw linesError;
 
   return mapDocument(doc, lineRows.map(mapDocumentLine));

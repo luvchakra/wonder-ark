@@ -1,3 +1,4 @@
+import { allRowsIn } from "@cofounderai/core/db/read-all";
 import { createHash } from "node:crypto";
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -92,12 +93,12 @@ export async function getOrCreateInvoiceForJob(businessId: string, jobId: string
  * is a stocked item. */
 async function costOfPartsOn(core: Awaited<ReturnType<typeof coreClient>>, businessId: string, lines: { item_id: string; quantity: number }[]): Promise<number | null> {
   if (!(await hasModule(businessId, "inventory"))) return null;
-  const { data: items, error } = await core
+  const { data: items, error } = await allRowsIn(lines.map((l) => l.item_id), (batch) => core
     .from("items")
     .select("id, cost_price")
     .eq("business_id", businessId)
     .in("kind", ["good", "part"])
-    .in("id", [...new Set(lines.map((l) => l.item_id))]);
+    .in("id", batch));
   if (error) throw error;
   const costById = new Map<string, number>((items ?? []).map((i: { id: string; cost_price: number | string | null }) => [i.id, Number(i.cost_price ?? 0)]));
   const cost = lines.reduce((sum, l) => sum + Number(l.quantity) * (costById.get(l.item_id) ?? 0), 0);

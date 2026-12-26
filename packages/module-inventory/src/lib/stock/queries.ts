@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import type { LookupOption, StockLevel } from "./types";
@@ -18,17 +19,17 @@ function incomingKey(itemId: string, warehouseId: string) {
 export const listStockLevels = cache(async (businessId: string): Promise<StockLevel[]> => {
   const supabase = await createClient();
   const [levelsRes, itemsRes, warehousesRes, incomingRes] = await Promise.all([
-    supabase
+    allRows(() => supabase
       .from("stock_levels")
       .select("*")
       .eq("business_id", businessId)
-      .order("updated_at", { ascending: false }),
-    supabase.from("products").select("id, name, sku, reorder_point").eq("org_id", businessId),
+      .order("updated_at", { ascending: false })),
+    allRows(() => supabase.from("products").select("id, name, sku, reorder_point").eq("org_id", businessId)),
     supabase.from("warehouses").select("id, name").eq("business_id", businessId),
-    supabase
+    allRows(() => supabase
       .from("purchase_order_items")
       .select("purchase_order_id, product_id, quantity, received_quantity")
-      .eq("org_id", businessId),
+      .eq("org_id", businessId)),
   ]);
   if (levelsRes.error) throw levelsRes.error;
   if (itemsRes.error) throw itemsRes.error;
@@ -37,7 +38,7 @@ export const listStockLevels = cache(async (businessId: string): Promise<StockLe
 
   const poIds = [...new Set(incomingRes.data.map((i) => i.purchase_order_id))];
   const posRes = poIds.length
-    ? await supabase.from("purchase_orders").select("id, status, warehouse_id").in("id", poIds)
+    ? await allRowsIn(poIds, (batch) => supabase.from("purchase_orders").select("id, status, warehouse_id").in("id", batch))
     : { data: [], error: null };
   if (posRes.error) throw posRes.error;
   const poById = new Map(posRes.data.map((po) => [po.id, po]));
@@ -71,12 +72,12 @@ export const listStockLevels = cache(async (businessId: string): Promise<StockLe
 
 export const listActiveProductOptions = cache(async (businessId: string): Promise<LookupOption[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("products")
     .select("id, name, sku")
     .eq("org_id", businessId)
     .eq("status", "active")
-    .order("name");
+    .order("name"));
   if (error) throw error;
   return data;
 });

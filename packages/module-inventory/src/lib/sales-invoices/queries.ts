@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import type { CreditNote, EligibleSalesOrder, SalesInvoice, SalesInvoiceItem } from "./types";
@@ -9,9 +10,9 @@ import { INVOICEABLE_SO_STATUSES } from "./types";
 export const listSalesInvoices = cache(async (businessId: string): Promise<SalesInvoice[]> => {
   const supabase = await createClient();
   const [invoicesRes, customersRes, salesOrdersRes] = await Promise.all([
-    supabase.from("sales_invoices").select("*").eq("org_id", businessId).order("created_at", { ascending: false }),
-    supabase.from("customers").select("id, name").eq("org_id", businessId),
-    supabase.from("sales_orders").select("id, so_number").eq("org_id", businessId),
+    allRows(() => supabase.from("sales_invoices").select("*").eq("org_id", businessId).order("created_at", { ascending: false })),
+    allRows(() => supabase.from("customers").select("id, name").eq("org_id", businessId)),
+    allRows(() => supabase.from("sales_orders").select("id, so_number").eq("org_id", businessId)),
   ]);
   if (invoicesRes.error) throw invoicesRes.error;
   if (customersRes.error) throw customersRes.error;
@@ -31,9 +32,9 @@ export const listSalesInvoices = cache(async (businessId: string): Promise<Sales
 export const listEligibleSalesOrders = cache(async (businessId: string): Promise<EligibleSalesOrder[]> => {
   const supabase = await createClient();
   const [soRes, invoicesRes, customersRes] = await Promise.all([
-    supabase.from("sales_orders").select("id, so_number, status, customer_id").eq("org_id", businessId).order("created_at", { ascending: false }),
-    supabase.from("sales_invoices").select("sales_order_id").eq("org_id", businessId),
-    supabase.from("customers").select("id, name").eq("org_id", businessId),
+    allRows(() => supabase.from("sales_orders").select("id, so_number, status, customer_id").eq("org_id", businessId).order("created_at", { ascending: false })),
+    allRows(() => supabase.from("sales_invoices").select("sales_order_id").eq("org_id", businessId)),
+    allRows(() => supabase.from("customers").select("id, name").eq("org_id", businessId)),
   ]);
   if (soRes.error) throw soRes.error;
   if (invoicesRes.error) throw invoicesRes.error;
@@ -62,10 +63,10 @@ export const listSalesInvoiceItems = cache(async (invoiceId: string): Promise<Sa
   if (items.length === 0) return [];
 
   const productIds = [...new Set(items.map((i) => i.product_id))];
-  const { data: products, error: productsError } = await supabase
+  const { data: products, error: productsError } = await allRowsIn(productIds, (batch) => supabase
     .from("products")
     .select("id, name, sku")
-    .in("id", productIds);
+    .in("id", batch));
   if (productsError) throw productsError;
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -78,11 +79,11 @@ export const listSalesInvoiceItems = cache(async (invoiceId: string): Promise<Sa
 
 export const listCreditNotes = cache(async (invoiceId: string): Promise<CreditNote[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("credit_notes")
     .select("*")
     .eq("sales_invoice_id", invoiceId)
-    .order("created_at");
+    .order("created_at"));
   if (error) throw error;
   return data;
 });

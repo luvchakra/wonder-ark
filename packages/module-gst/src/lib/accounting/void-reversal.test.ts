@@ -40,6 +40,7 @@ function makeClient() {
       lte: () => api,
       gte: () => api,
       order: () => api,
+      range: () => api,
       insert: (input: Row | Row[]) => {
         const list: Row[] = (Array.isArray(input) ? input : [input]).map((r) => ({ id: `${table}-${++db.seq}`, ...r }));
         if (db.failNext === `insert ${table}`) {

@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { listEventsForRange } from "../events/queries";
@@ -38,8 +39,8 @@ export async function getDispatcherDashboard(
 
   const [todaysEvents, unassignedJobsRes, jobsInProgressRes, invoices, opportunities, jobs] = await Promise.all([
     listEventsForRange(businessId, todayStart.toISOString(), scheduleEnd.toISOString()),
-    supabase.from("jobs").select("*").eq("business_id", businessId).eq("status", "unscheduled").order("created_at", { ascending: false }),
-    supabase.from("jobs").select("*").eq("business_id", businessId).eq("status", "in_progress").order("created_at", { ascending: false }),
+    allRows(() => supabase.from("jobs").select("*").eq("business_id", businessId).eq("status", "unscheduled").order("created_at", { ascending: false })),
+    allRows(() => supabase.from("jobs").select("*").eq("business_id", businessId).eq("status", "in_progress").order("created_at", { ascending: false })),
     listInvoices(businessId),
     listOpportunities(businessId),
     listJobs(businessId),
@@ -69,7 +70,7 @@ async function attachPartyNames<T extends { party_id: string }>(businessId: stri
   if (jobs.length === 0) return [];
   const core = await coreClient();
   const partyIds = [...new Set(jobs.map((j) => j.party_id))];
-  const { data: parties, error } = await core.from("parties").select("id, name").in("id", partyIds);
+  const { data: parties, error } = await allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch));
   if (error) throw error;
   const partyById = new Map(parties.map((p) => [p.id, p.name]));
   return jobs.map((j) => ({ ...j, party_name: partyById.get(j.party_id) ?? "Unknown customer" }));

@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import type { LookupOption, ProductOption, PurchaseOrder, PurchaseOrderItem, SupplierOption } from "./types";
@@ -8,8 +9,8 @@ import type { LookupOption, ProductOption, PurchaseOrder, PurchaseOrderItem, Sup
 export const listPurchaseOrders = cache(async (businessId: string): Promise<PurchaseOrder[]> => {
   const supabase = await createClient();
   const [poRes, suppliersRes, warehousesRes] = await Promise.all([
-    supabase.from("purchase_orders").select("*").eq("org_id", businessId).order("created_at", { ascending: false }),
-    supabase.from("suppliers").select("id, name").eq("org_id", businessId),
+    allRows(() => supabase.from("purchase_orders").select("*").eq("org_id", businessId).order("created_at", { ascending: false })),
+    allRows(() => supabase.from("suppliers").select("id, name").eq("org_id", businessId)),
     supabase.from("warehouses").select("id, name").eq("business_id", businessId),
   ]);
   if (poRes.error) throw poRes.error;
@@ -27,19 +28,19 @@ export const listPurchaseOrders = cache(async (businessId: string): Promise<Purc
 
 export const listPurchaseOrderItems = cache(async (purchaseOrderId: string): Promise<PurchaseOrderItem[]> => {
   const supabase = await createClient();
-  const { data: items, error } = await supabase
+  const { data: items, error } = await allRows(() => supabase
     .from("purchase_order_items")
     .select("*")
     .eq("purchase_order_id", purchaseOrderId)
-    .order("created_at");
+    .order("created_at"));
   if (error) throw error;
   if (items.length === 0) return [];
 
   const productIds = [...new Set(items.map((i) => i.product_id))];
-  const { data: products, error: productsError } = await supabase
+  const { data: products, error: productsError } = await allRowsIn(productIds, (batch) => supabase
     .from("products")
     .select("id, name, sku")
-    .in("id", productIds);
+    .in("id", batch));
   if (productsError) throw productsError;
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -52,12 +53,12 @@ export const listPurchaseOrderItems = cache(async (purchaseOrderId: string): Pro
 
 export const listActiveSupplierOptions = cache(async (businessId: string): Promise<SupplierOption[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("suppliers")
     .select("id, name, state, gst_number")
     .eq("org_id", businessId)
     .eq("is_active", true)
-    .order("name");
+    .order("name"));
   if (error) throw error;
   return data;
 });
@@ -80,12 +81,12 @@ export const listActiveWarehouseOptions = cache(async (businessId: string): Prom
  * whenever that permission split changes). */
 export const listActiveProductOptions = cache(async (businessId: string, canViewCost: boolean): Promise<ProductOption[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("products")
     .select("id, name, sku, cost_price, tax_rate")
     .eq("org_id", businessId)
     .eq("status", "active")
-    .order("name");
+    .order("name"));
   if (error) throw error;
   if (canViewCost) return data;
   return data.map((p) => ({ ...p, cost_price: null }));

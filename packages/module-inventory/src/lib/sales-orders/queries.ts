@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import type { CustomerOption, LookupOption, ProductOption, SalesOrder, SalesOrderItem } from "./types";
@@ -8,8 +9,8 @@ import type { CustomerOption, LookupOption, ProductOption, SalesOrder, SalesOrde
 export const listSalesOrders = cache(async (businessId: string): Promise<SalesOrder[]> => {
   const supabase = await createClient();
   const [soRes, customersRes, warehousesRes] = await Promise.all([
-    supabase.from("sales_orders").select("*").eq("org_id", businessId).order("created_at", { ascending: false }),
-    supabase.from("customers").select("id, name").eq("org_id", businessId),
+    allRows(() => supabase.from("sales_orders").select("*").eq("org_id", businessId).order("created_at", { ascending: false })),
+    allRows(() => supabase.from("customers").select("id, name").eq("org_id", businessId)),
     supabase.from("warehouses").select("id, name").eq("business_id", businessId),
   ]);
   if (soRes.error) throw soRes.error;
@@ -27,19 +28,19 @@ export const listSalesOrders = cache(async (businessId: string): Promise<SalesOr
 
 export const listSalesOrderItems = cache(async (salesOrderId: string): Promise<SalesOrderItem[]> => {
   const supabase = await createClient();
-  const { data: items, error } = await supabase
+  const { data: items, error } = await allRows(() => supabase
     .from("sales_order_items")
     .select("*")
     .eq("sales_order_id", salesOrderId)
-    .order("created_at");
+    .order("created_at"));
   if (error) throw error;
   if (items.length === 0) return [];
 
   const productIds = [...new Set(items.map((i) => i.product_id))];
-  const { data: products, error: productsError } = await supabase
+  const { data: products, error: productsError } = await allRowsIn(productIds, (batch) => supabase
     .from("products")
     .select("id, name, sku")
-    .in("id", productIds);
+    .in("id", batch));
   if (productsError) throw productsError;
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -52,12 +53,12 @@ export const listSalesOrderItems = cache(async (salesOrderId: string): Promise<S
 
 export const listActiveCustomerOptions = cache(async (businessId: string): Promise<CustomerOption[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("customers")
     .select("id, name, state, gstin")
     .eq("org_id", businessId)
     .eq("is_active", true)
-    .order("name");
+    .order("name"));
   if (error) throw error;
   return data;
 });
@@ -76,12 +77,12 @@ export const listActiveWarehouseOptions = cache(async (businessId: string): Prom
 
 export const listActiveProductOptions = cache(async (businessId: string): Promise<ProductOption[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("products")
     .select("id, name, sku, selling_price, tax_rate")
     .eq("org_id", businessId)
     .eq("status", "active")
-    .order("name");
+    .order("name"));
   if (error) throw error;
   return data;
 });

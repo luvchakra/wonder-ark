@@ -8,6 +8,7 @@ vi.mock("@cofounderai/core/db/server", () => ({
   createClient: async () => ({
     from: (table: string) => {
       const filters: ((r: Row) => boolean)[] = [];
+      let page = [0, 999] as [number, number];
       const api = {
         select: () => api,
         eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), api),
@@ -16,8 +17,13 @@ vi.mock("@cofounderai/core/db/server", () => ({
         gte: (c: string, v: string) => (filters.push((r) => String(r[c]) >= v), api),
         lte: (c: string, v: string) => (filters.push((r) => String(r[c]) <= v), api),
         order: () => api,
+        range: (from: number, to: number) => ((page = [from, to]), api),
+        // As the live database: never more than 1,000 rows, whatever was asked for.
         then: (resolve: (v: unknown) => unknown) =>
-          resolve({ data: (db.tables[table] ?? []).filter((r) => filters.every((f) => f(r))), error: null }),
+          resolve({
+            data: (db.tables[table] ?? []).filter((r) => filters.every((f) => f(r))).slice(page[0], Math.min(page[1] + 1, page[0] + 1000)),
+            error: null,
+          }),
       };
       return api;
     },
@@ -65,6 +71,21 @@ describe("the sales register", () => {
     const [outward] = await resolveOutwardDocuments(...period);
     expect(outward!.taxableValue).toBe(420);
     expect(outward!.lines.map((l) => l.taxableValue)).toEqual([252, 168]);
+  });
+});
+
+describe("a period with more than 1,000 documents", () => {
+  it("counts every invoice and bill in the registers and the return", async () => {
+    db.tables.documents = [
+      ...Array.from({ length: 1205 }, (_, i) => doc(`i${i}`, "invoice", "issued", 100)),
+      ...Array.from({ length: 1101 }, (_, i) => doc(`b${i}`, "supplier_bill", "posted", 10)),
+    ];
+    db.tables.document_lines = Array.from({ length: 1205 }, (_, i) => ({ document_id: `i${i}`, hsn_code: "11", quantity: 1, unit_price: 100, cgst_amount: 9, sgst_amount: 9, igst_amount: 0 }));
+    const sales = await getSalesRegister(...period);
+    expect(sales).toMatchObject({ invoiceCount: 1205, taxableValue: 120500 });
+    expect(sales.byHsn).toEqual([expect.objectContaining({ hsn: "11", taxableValue: 120500 })]);
+    expect((await getPurchaseRegister(...period)).taxableValue).toBe(11010);
+    expect(await resolveOutwardDocuments(...period)).toHaveLength(1205);
   });
 });
 
