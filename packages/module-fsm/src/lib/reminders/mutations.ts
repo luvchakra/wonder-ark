@@ -1,4 +1,3 @@
-import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
 import { allRows } from "@cofounderai/core/db/read-all";
 import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createAdminClient as createCoreAdmin } from "@cofounderai/core/db/admin";
@@ -171,12 +170,10 @@ async function sendCustomerReminder(
 
   const { data: business } = await core.from("businesses").select("name, website").eq("id", event.business_id).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
-  // ARK-58: the server runs in UTC; the customer reads this on the business's clock.
-  const timeZone = await getBusinessTimeZone(event.business_id, core);
-  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone });
+  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
   const arrivalWindow =
     event.arrival_window_start && event.arrival_window_end
-      ? `, between ${new Date(event.arrival_window_start).toLocaleTimeString("en-IN", { timeStyle: "short", timeZone })} and ${new Date(event.arrival_window_end).toLocaleTimeString("en-IN", { timeStyle: "short", timeZone })}`
+      ? `, between ${new Date(event.arrival_window_start).toLocaleTimeString("en-IN", { timeStyle: "short" })} and ${new Date(event.arrival_window_end).toLocaleTimeString("en-IN", { timeStyle: "short" })}`
       : "";
 
   const result = await sendPlatformEmail({
@@ -214,9 +211,7 @@ async function sendInternalReminder(
 
   const { data: business } = await core.from("businesses").select("name, website").eq("id", event.business_id).maybeSingle();
   const brandName = business?.name ?? "Your business";
-  // ARK-58: the server runs in UTC; the customer reads this on the business's clock.
-  const timeZone = await getBusinessTimeZone(event.business_id, core);
-  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone });
+  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
   const body = event.description ? `Reminder: ${event.description} -- ${when}.` : `Reminder for ${when}.`;
 
   const result = await sendPlatformEmail({

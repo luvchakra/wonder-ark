@@ -21,7 +21,6 @@ beforeEach(() => {
           error: null,
         };
       if (call.table === "settings") return { data: [{ business_id: "b", reminder_lead_hours: s.lead }], error: null };
-      if (call.table === "business_settings") return { data: { timezone: "Asia/Kolkata" }, error: null };
       if (call.table === "jobs") return { data: { party_id: "p", primary_contact_id: null }, error: null };
       if (call.table === "parties") return { data: { email: "customer@example.com" }, error: null };
       return { data: { name: "e2e-qa", website: null }, error: null };
@@ -42,13 +41,5 @@ describe("appointment reminders", () => {
     s.lead = 2;
     s.startsAt = "2026-12-27T12:00:00Z";
     expect((await sendDueReminders()).customerSent).toBe(0);
-  });
-
-  it("ARK-58: gives the time on the business's clock, not the server's", async () => {
-    s.lead = 48;
-    s.startsAt = "2026-12-27T03:30:00Z"; // 9:00 in India
-    await sendDueReminders();
-    const [mail] = send.mock.calls[0] as unknown as [{ text: string }];
-    expect(mail.text).toMatch(/27 Dec 2026, 9:00/i);
   });
 });

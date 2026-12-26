@@ -25,6 +25,8 @@ if [ -e "$SAVED" ]; then
   echo "$SAVED exists from an earlier run that didn't finish. Move it back to $ENV_FILE first." >&2
   exit 1
 fi
+# An app left on the port would be tested in place of the one built here.
+! curl -s -o /dev/null http://localhost:3100/ || { echo "Something is already running on port 3100. Stop it first." >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker isn't running: the local Supabase stack needs it." >&2; exit 1; }
 
 server_pid=""
@@ -43,7 +45,7 @@ bash scripts/start-local-supabase.sh
 
 npm run build
 
-(cd apps/web && exec npx next start -p 3100 > next.log 2>&1) &
+(cd apps/web && exec ../../node_modules/.bin/next start -p 3100 > next.log 2>&1) &
 server_pid=$!
 for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/login && break; sleep 1; done
 curl -sf -o /dev/null http://localhost:3100/login || { echo "The app did not start:"; tail -50 apps/web/next.log; exit 1; }
