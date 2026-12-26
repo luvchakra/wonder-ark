@@ -1,0 +1,36 @@
+# Puts a version on the test site (ARK-01, docs/ops/releases.md): Vercel builds the branch test-site on
+# the test database. Started by the release's automatic tests, only when they are switched on. A
+# workflow of its own, so that no other one may write to the repository.
+name: Release test site
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit on main to put on the test site (full)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-test-site
+  cancel-in-progress: false
+
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: repos/${{ github.repository }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          # The branch only ever points at a commit of main.
+          case "$(gh api "$REPO/compare/main...$SHA" --jq .status)" in
+            identical | behind) ;;
+            *) echo "$SHA isn't on main."; exit 1 ;;
+          esac
+          gh api -X PATCH "$REPO/git/refs/heads/test-site" -f sha="$SHA" -F force=true --silent ||
+            gh api -X POST "$REPO/git/refs" -f ref=refs/heads/test-site -f sha="$SHA" --silent

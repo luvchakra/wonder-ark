@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dataChange, founderCheck, jobSuite, readSuite, ticketsIn } from "./release.mjs";
-import { mayGetToken, siteAddress } from "./smoke.mjs";
+import { closed, mayGetToken, siteAddress } from "./smoke.mjs";
 
 // ARK-01: scripts/release.mjs is shared by every WonderApps app (docs/ops/releases.md).
 
@@ -36,4 +36,13 @@ test("the identity token goes only to this project's own Vercel addresses", () =
   for (const ok of ["https://wonderark-test.vercel.app", "https://wonderark-abc123-luvchakras-projects.vercel.app"]) assert.ok(mayGetToken(ok), ok);
   for (const no of ["http://wonderark-test.vercel.app", "https://ark.wonderapps.biz", "https://wonderark-test.vercel.app.evil.com", "https://evil-luvchakras-projects.vercel.app"])
     assert.ok(!mayGetToken(no), no);
+});
+
+test("a private address counts as closed only when the Vercel sign-in answers", async () => {
+  const site = "https://wonderark-test.vercel.app";
+  const answer = (status, location) => async () => ({ status, headers: new Headers(location ? { location } : {}) });
+  assert.equal(await closed(site, answer(401)), true);
+  assert.equal(await closed(site, answer(302, "https://vercel.com/sso-api?url=x")), true);
+  assert.equal(await closed(site, answer(200)), false);
+  assert.equal(await closed(site, answer(302, "/login")), false);
 });

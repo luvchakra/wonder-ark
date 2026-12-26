@@ -5,8 +5,12 @@
  *
  *   node scripts/release.mjs checks   <running|finished>   from a pull request; NEEDS is the jobs' results
  *   node scripts/release.mjs dropped                   the pull request was closed without merging
- *   node scripts/release.mjs open                      main has a new version; writes CHANGE_ID, or SKIP=true
+ *   node scripts/release.mjs open                      main has a new version; writes CHANGE_ID, or SKIP=true,
+ *                                                      and TESTS_HOLD=true when its tests must pass first
  *   node scripts/release.mjs stage <stage> <outcome> [--suite "Name=report file"]… [--site URL] [--note text]
+ *   node scripts/release.mjs beside                    what runs beside the version that just went live: writes
+ *                                                      CHANGE_ID, RUN_TESTS and RUN_LIVE
+ *   node scripts/release.mjs late <outcome> [--suite …]   the result of the tests that ran beside it
  *   node scripts/release.mjs gate                      may it go live? Opens the gate, or leaves it waiting
  *   node scripts/release.mjs await-live                waits until the live address shows this version
  *   node scripts/release.mjs abort                     the run died: say so instead of going quiet
@@ -174,6 +178,24 @@ function about(prs) {
   return { ...ticketsIn(all), check: checks.map((c) => c.text).join("\n").slice(0, 4000), asked: checks.map((c) => ({ key: `pr-${c.n}`, text: "It was marked for you to look at before it goes live." })) };
 }
 
+/** A stage's outcome and its test reports, from the command line. A report that is missing counts as a failure. */
+export function resultOf(outcome, flags) {
+  const suites = [];
+  const extra = {};
+  for (let i = 0; i < flags.length; i += 2) {
+    const v = flags[i + 1];
+    if (flags[i] === "--suite") {
+      const [name, file] = [v.slice(0, v.indexOf("=")), v.slice(v.indexOf("=") + 1)];
+      if (existsSync(file)) suites.push(readSuite(name, readFileSync(file, "utf8")));
+      else if (outcome !== "running") suites.push({ name, passed: 0, failed: 1, problems: [{ title: `${name} left no report`, error: "The tests stopped before they could write their results." }] });
+    } else if (flags[i] === "--site" && v) extra.site = v;
+    else if (flags[i] === "--note" && v) extra.note = v;
+  }
+  const broken = suites.some((s) => s.failed);
+  const status = outcome === "running" ? "running" : outcome === "success" && !broken ? "passed" : "failed";
+  return { status, suites, ...extra };
+}
+
 /* ------------------------------------------------------------ the commands */
 
 const commands = {
@@ -210,42 +232,68 @@ const commands = {
     const title = (prs.at(-1)?.title ?? git("log", "-1", "--format=%s", sha)) + (prs.length > 1 ? ` (and ${prs.length - 1} more)` : "");
     const site = env.LIVE_URL;
     const r = await portal({
-      action: "open", title: title.slice(0, 300), sha, prs: prs.map((p) => ({ n: p.number, title: p.title.slice(0, 300) })), ...facts, data: d.data, reasons: [...asked, ...d.reasons], run: run(),
+      action: "open", title: title.slice(0, 300), sha, prs: prs.map((p) => ({ n: p.number, title: p.title.slice(0, 300) })), ...facts, data: d.data, reasons: [...asked, ...d.reasons], run: run(), settings: true,
+      ...(env.BROWSER_TESTS_SHORT_SET === "true" && { shortSet: true }),
       ...(env.CANDIDATE_URL && { candidate: env.CANDIDATE_URL }), ...(site && { liveUrl: site }), ...(env.ROLLBACK_URL && { rollback: env.ROLLBACK_URL }),
     });
     output("CHANGE_ID", r.id);
     output("SKIP", !!r.skip);
+    output("TESTS_HOLD", r.settings?.holds ?? true); // a portal that doesn't know the settings yet: they hold it, as before
     if (r.skip) await gate(sha, "success", `Tested before, as CHG-${r.id}`);
     else await gate(sha, "pending", `CHG-${r.id}: testing`);
   },
 
-  async stage(stage, outcome, ...flags) {
-    const suites = [];
-    const extra = {};
-    for (let i = 0; i < flags.length; i += 2) {
-      const v = flags[i + 1];
-      if (flags[i] === "--suite") {
-        const [name, file] = [v.slice(0, v.indexOf("=")), v.slice(v.indexOf("=") + 1)];
-        if (existsSync(file)) suites.push(readSuite(name, readFileSync(file, "utf8")));
-        else if (outcome !== "running") suites.push({ name, passed: 0, failed: 1, problems: [{ title: `${name} left no report`, error: "The tests stopped before they could write their results." }] });
-      } else if (flags[i] === "--site" && v) extra.site = v;
-      else if (flags[i] === "--note" && v) extra.note = v;
+  /**
+   * After a merge: did the release of this version start? The hosting service's signal normally starts it. When
+   * that hasn't come, this says where the version was built, so the workflow can start the release itself.
+   */
+  async merged() {
+    const sha = env.RELEASE_SHA;
+    const prs = (await github(`commits/${sha}/pulls`)).map((p) => ({ n: p.number, title: p.title.slice(0, 300) }));
+    for (let s = 0; s < Number(env.WAIT_SECONDS || 720); s += 30) {
+      const { started } = await portal({ action: "merged", sha, prs });
+      if (started) return console.log(`Its release started within ${s} seconds.`);
+      await wait(30);
     }
-    const broken = suites.some((s) => s.failed);
-    const status = outcome === "running" ? "running" : outcome === "success" && !broken ? "passed" : "failed";
-    const r = await portal({ action: "stage", id: Number(env.CHANGE_ID), stage, status, suites, run: run(), ...extra });
-    console.log(`CHG-${env.CHANGE_ID}: ${stage} ${status}`);
-    if (status === "failed") {
+    for (const d of await github(`deployments?sha=${sha}&environment=${encodeURIComponent(env.PRODUCTION_ENVIRONMENT || "Production")}`)) {
+      const [last] = await github(`deployments/${d.id}/statuses?per_page=1`);
+      if (last?.environment_url) return output("START_URL", last.environment_url);
+    }
+    throw new Error("Its release didn't start, and the hosting service shows no build of it.");
+  },
+
+  async stage(stage, outcome, ...flags) {
+    const result = resultOf(outcome, flags);
+    const r = await portal({ action: "stage", id: Number(env.CHANGE_ID), stage, ...result, run: run() });
+    console.log(`CHG-${env.CHANGE_ID}: ${stage} ${result.status}`);
+    // The live check stops nothing: the version is live and stays live.
+    if (result.status === "failed" && stage === "live") process.exitCode = 1;
+    else if (result.status === "failed") {
       await gate(env.RELEASE_SHA, "failure", `CHG-${env.CHANGE_ID}: stopped`);
       process.exitCode = 1;
       output("REPORTED", true);
     }
-    if (stage === "golive" && status === "passed" && r.release) output("RELEASE", `v${r.release}`);
+    if (stage === "golive" && result.status === "passed" && r.release) output("RELEASE", `v${r.release}`);
+    if (stage === "golive" && result.status === "passed") output("BESIDE", !!(r.beside?.live || r.beside?.tests));
+  },
+
+  async beside() {
+    const r = await portal({ action: "beside", sha: env.RELEASE_SHA, run: run() });
+    output("CHANGE_ID", r.id ?? "");
+    output("RUN_TESTS", !!r.tests);
+    output("RUN_LIVE", !!r.live);
+  },
+
+  async late(outcome, ...flags) {
+    const result = resultOf(outcome, flags);
+    await portal({ action: "late", id: Number(env.CHANGE_ID), ...result, run: run() });
+    console.log(`CHG-${env.CHANGE_ID}: tests beside the release ${result.status}`);
+    if (result.status === "failed") process.exitCode = 1;
   },
 
   async gate() {
     const { go } = await portal({ action: "gate", id: Number(env.CHANGE_ID) });
-    await gate(env.RELEASE_SHA, go ? "success" : "pending", `CHG-${env.CHANGE_ID}: ${go ? "tests passed" : "waiting for an answer"}`);
+    await gate(env.RELEASE_SHA, go ? "success" : "pending", `CHG-${env.CHANGE_ID}: ${go ? "may go live" : "waiting for an answer"}`);
     output("GO", go);
   },
 

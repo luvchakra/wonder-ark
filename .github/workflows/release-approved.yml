@@ -1,10 +1,10 @@
-# Picks up the answers given in the portal: lets an approved version through and runs its live check, and
-# runs the live check after a rollback. It also notices a release that went quiet. See docs/ops/releases.md.
+# Picks up an approval the portal couldn't carry out itself (no hosting key, or the switch failed): lets the
+# version through. It also notices a release, or a test beside one, that went quiet. See docs/ops/releases.md.
 name: Release approved
 
 on:
   repository_dispatch:
-    types: [vercel.deployment.promoted] # the portal switched the live version: an approval or a rollback
+    types: [vercel.deployment.promoted]
   schedule:
     - cron: "*/10 * * * *" # a backstop only: GitHub can start scheduled runs hours late
   workflow_dispatch:
@@ -44,37 +44,28 @@ jobs:
     permissions:
       contents: read
       statuses: write
+      actions: write # starts release-tests.yml
       id-token: write
     env:
       CHANGE_ID: ${{ matrix.change.id }}
       RELEASE_SHA: ${{ matrix.change.sha }}
       LIVE_URL: https://ark.wonderapps.biz
     steps:
-      # The checks come from the version that is going live, so an older version gets its own.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.change.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund && cd apps/web && npx playwright install --with-deps chromium
       - name: Open the gate and wait for the live address to switch
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs await-live --open
-      - run: node scripts/release.mjs stage golive success && node scripts/release.mjs stage live running
-      - name: Live check
-        id: live
-        continue-on-error: true
-        run: node scripts/smoke.mjs "$LIVE_URL" test-results/live.json
-      - name: Report the live check
+      - run: node scripts/release.mjs stage golive success
+      - name: Start what runs beside it
+        if: env.BESIDE == 'true'
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/release.mjs stage live "${{ steps.live.outcome }}" --site "$LIVE_URL" --suite "Checks of the live site=apps/web/test-results/live.json"
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-tests.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$RELEASE_SHA"
       - name: Say so if the run itself died
-        if: (failure() || cancelled()) && env.REPORTED != 'true'
+        if: (failure() || cancelled()) && env.REPORTED != 'true' && env.BESIDE == ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs abort

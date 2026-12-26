@@ -7,6 +7,7 @@
  *
  *   --signed  the address is behind the Vercel sign-in: prove who is asking with the short-lived
  *             identity token GitHub signs for this run (Vercel's Trusted Sources). Nothing is stored.
+ *             It also fails if a visitor without that token can get in.
  *   --wait    first wait until the address shows RELEASE_SHA
  *
  * The report path is relative to apps/web. The token is masked in the log and removed from the report.
@@ -40,6 +41,12 @@ async function identity() {
   return value;
 }
 
+/** Does a visitor without the pass still meet the Vercel sign-in? */
+export async function closed(site, ask = fetch) {
+  const res = await ask(`${site}/api/version`, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
+  return res.status === 401 || (res.status === 302 && new URL(res.headers.get("location"), site).hostname === "vercel.com");
+}
+
 async function waitFor(site, signed, minutes) {
   const giveUp = Date.now() + minutes * 60_000;
   let last = "nothing";
@@ -61,6 +68,7 @@ async function main([address, report, ...flags]) {
   if (signed && !mayGetToken(site)) throw new Error(`${site} isn't one of this project's Vercel addresses, so it gets no identity token.`);
   if (flags.includes("--wait")) await waitFor(site, signed, Number(flags[flags.indexOf("--wait") + 1]));
 
+  if (signed && !(await closed(site))) throw new Error(`${site} opens without the pass, so its Vercel sign-in is off.`);
   const token = signed ? await identity() : "";
   const { status } = spawnSync("npx", ["playwright", "test", "-c", "playwright.smoke.config.ts"], {
     cwd: web,

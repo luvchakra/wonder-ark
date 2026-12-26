@@ -7,7 +7,7 @@ its own database, so nothing done there touches the live site.
 |---|---|---|
 | Address | https://wonderark-test.vercel.app | https://ark.wonderapps.biz |
 | Database (Supabase project) | `wonder-ark-test`, `sguptirnadimaibenlyz` | `wonder-ark`, `jazdtomcgqjxjueedmck` |
-| What it shows | The newest release, or the branch last put on it | `main` |
+| What it shows | The version or branch last put on it | `main` |
 | Emails, WhatsApp, Instagram, Messenger, Google review replies | Refused, and shown as not sent | Sent |
 | Scheduled jobs | Never start by themselves | Daily |
 | Who can open it | Someone signed in to Vercel with access to the project | Anyone |
@@ -26,8 +26,8 @@ A black bar at the top of every page says "Test site".
 
 ## Using it
 
-**By itself:** the release pipeline puts every new version here before it goes live
-(`releases.md`).
+**By itself:** the release pipeline puts each new version here when its automatic tests are
+switched on (`releases.md`).
 
 **Put a change on it:** push the branch, then
 
