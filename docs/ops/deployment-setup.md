@@ -59,7 +59,7 @@ this same mailbox, with the published branding. Supabase Auth still makes the li
 emails; its **Send Email Hook** (Supabase dashboard → **Authentication → Hooks**) hands each one to
 `https://<main address>/api/webhooks/auth-email`, signed with `AUTH_EMAIL_HOOK_SECRET`. Set the same
 value (`v1,whsec_<base64>`) in both places, the app's first. Supabase waits 5 seconds, so a slow
-send finishes after the answer; failures are in the server log as `[auth-email]`.
+send finishes after the answer; failures are in the server log as `[auth-email]`, on Platform Admin's System Health page and in an email to platform admins (`AccountEmailNotSent`).
 
 **If these emails stop arriving, switch the hook off.** Supabase then sends its own versions again,
 through its own SMTP settings (**Authentication → Emails → SMTP Settings**), which must stay filled

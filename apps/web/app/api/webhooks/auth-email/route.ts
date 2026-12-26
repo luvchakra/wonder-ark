@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { reportCrash } from "@cofounderai/core/admin/crash-alerts";
 import { platformKey } from "@cofounderai/core/admin/platform-key-store";
 import { readAuthEmail, sendAuthEmail, signedByAuth } from "@cofounderai/core/email/auth-email";
 import type { SendResult } from "@cofounderai/core/email/smtp";
@@ -23,7 +24,7 @@ function timeLeft(headers: Headers): number {
  *
  * A mail server can take longer than Supabase waits. So a failure known in time is returned,
  * and the person is told; otherwise the answer is "accepted" and the send finishes after it,
- * with a late failure logged. Never 429 or 503: Supabase would call again and could send twice.
+ * with a late failure recorded and emailed to operators, since nobody else hears of it. Never 429 or 503: Supabase would call again and could send twice.
  */
 export async function POST(request: Request) {
   const body = await request.text();
@@ -41,13 +42,19 @@ export async function POST(request: Request) {
     after(async () => report(kind, await sending));
     return NextResponse.json({});
   }
-  report(kind, early);
+  after(() => report(kind, early));
   return early.status === "failed" ? refuse(500, "The email couldn't be sent. Try again in a few minutes.") : NextResponse.json({});
 }
 
-/** The kind and the reason only: never the address, the link or the code. */
-function report(kind: string, result: SendResult) {
-  if (result.status !== "sent") console.error(`[auth-email] ${kind.slice(0, 60)}: ${result.status}. ${result.reason}`);
+/** Logs an email that didn't go out and raises it as an alert (Platform Admin, System Health, and
+ * an email to operators). The kind and the reason only: never the address, the link or the code. */
+async function report(kind: string, result: SendResult) {
+  if (result.status === "sent") return;
+  const text = `${kind.slice(0, 60)}: ${result.status}. ${result.reason}`;
+  console.error(`[auth-email] ${text}`);
+  const error = new Error(text);
+  error.name = "AccountEmailNotSent";
+  await reportCrash({ source: "server", error, route: "/api/webhooks/auth-email", routeType: "route" });
 }
 
 function refuse(status: number, message: string) {
