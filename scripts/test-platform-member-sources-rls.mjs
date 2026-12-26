@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ARK-84 (20261226210000_platform_member_sources.sql): where new members come from.
+ * ARK-84 (20261226210000_platform_member_sources.sql, 20261226210100_wonderapps_dashboard_new_members.sql): where new members come from.
  *   - written once, only by the server, only for an account made in the last 24 hours;
  *   - someone a business invited is "share", whatever was sent;
  *   - the portal's role reads the totals and none of the tables behind them;
