@@ -21,16 +21,17 @@ permissions:
   contents: read
 
 # One at a time. If several versions wait, only the newest runs; it carries the others' changes.
-# Other builds (a branch, a test site) start this workflow too and are skipped below. They queue apart, or
+# Other builds (a branch, a test site) start this workflow too and are skipped below, and so does the deletion
+# of an old build, which Vercel announces as an error ("deployment_deleted"). They queue apart, or
 # they would push a waiting release out of the queue.
 concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main')) && 'release' || format('not-a-release-{0}', github.run_id) }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main' && github.event.client_payload.state.detail != 'deployment_deleted')) && 'release' || format('not-a-release-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   release:
     name: Release
-    if: github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main')
+    if: github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main' && github.event.client_payload.state.detail != 'deployment_deleted')
     runs-on: ubuntu-latest
     timeout-minutes: 80
     permissions:
