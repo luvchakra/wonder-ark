@@ -39,7 +39,6 @@ export default async function BillingSettingsPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Billing</h1>
       </div>
-      <FreeUseNotice />
 
       <AiSection
         connection={connection}
@@ -67,6 +66,7 @@ export default async function BillingSettingsPage() {
       </section>
 
       {PLANS_PUBLISHED ? <SubscriptionPlans accountId={account.id} /> : null}
+      <FreeUseNotice />
     </main>
   );
 }

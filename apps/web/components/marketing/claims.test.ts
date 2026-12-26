@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { BuyCredits } from "../settings/buy-credits";
 import { Faq } from "./faq";
+import { Footer } from "./footer";
 import { Pricing } from "./pricing";
 import { Trust } from "./trust";
 
@@ -21,7 +22,10 @@ describe("home page claims", () => {
 
   // PLATFORM-P1-20.1
   it("says it is free until 31 March 2027 and shows no plan or price", () => {
-    expect(page).toContain("Free to use until 31 March 2027");
+    const footer = renderToStaticMarkup(createElement(Footer));
+    expect(footer).toContain("Free to use until 31 March 2027");
+    // Subtle (owner, 2026-12-26): no pricing section in the middle of the home page.
+    expect(renderToStaticMarkup(createElement(Pricing))).toBe("");
     expect(page).toContain("publish payment plans after that");
     expect(page).not.toMatch(/₹|paid plan|License exactly what you run|See plan prices/);
   });

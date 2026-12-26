@@ -5,7 +5,6 @@ import Link from "next/link";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { Menu, X } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
-import { FREE_USE_TITLE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { LandingButton } from "./landing-button";
 
 /**
@@ -33,11 +32,6 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-landing-surface-border bg-landing-bg/80 backdrop-blur-md">
-      {PLANS_PUBLISHED ? null : (
-        <p className="bg-landing-accent px-4 py-2 text-center text-sm font-medium text-landing-accent-foreground">
-          {FREE_USE_TITLE}. Enjoy it and tell us what you think.
-        </p>
-      )}
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <Link href="/" aria-label={brandName()} className="shrink-0">
           <WonderArkLogo variant="horizontal" size="md" alt={brandName()} priority />

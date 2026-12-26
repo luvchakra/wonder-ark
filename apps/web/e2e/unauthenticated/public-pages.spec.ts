@@ -33,7 +33,7 @@ test.describe("Public pages (signed out)", () => {
   test("pricing says it is free until 31 March 2027 and shows no price", async ({ page }) => {
     await page.goto("/pricing");
     await expect(page.getByRole("link", { name: /start free/i }).first()).toHaveAttribute("href", "/signup");
-    await expect(page.getByRole("heading", { name: "Free to use until 31 March 2027" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Free to use until 31 March 2027")).toBeVisible();
     await expect(page.getByRole("heading", { name: "AI usage" })).toBeVisible();
     await expect(page.getByRole("main")).not.toContainText("₹");
   });

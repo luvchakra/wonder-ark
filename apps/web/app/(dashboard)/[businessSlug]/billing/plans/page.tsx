@@ -38,10 +38,10 @@ export default async function PlansPage({ params }: { params: Promise<{ business
     return (
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6">
         {header}
-        <FreeUseNotice />
         <Button asChild className="self-start">
           <Link href="/dashboard/settings/licenses">Turn on modules</Link>
         </Button>
+        <FreeUseNotice />
       </main>
     );
   }

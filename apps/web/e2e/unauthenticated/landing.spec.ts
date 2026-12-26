@@ -8,8 +8,9 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("link", { name: /log in/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /start free/i }).first()).toBeVisible();
 
-    // PLATFORM-P1-20.1: free until the plans are published, so no tiers.
-    await expect(page.getByRole("heading", { name: "Free to use until 31 March 2027" })).toBeVisible();
+    // PLATFORM-P1-20.1: free until the plans are published, said once, in the footer's small print.
+    await expect(page.locator("footer").getByText("Free to use until 31 March 2027")).toBeVisible();
+    await expect(page.getByText("Free to use until 31 March 2027")).toHaveCount(1);
 
     await expect(page.locator("footer")).toBeVisible();
   });

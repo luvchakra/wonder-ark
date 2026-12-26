@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { moduleRegistry } from "@cofounderai/module-registry";
-import { FREE_UNTIL, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
+import { PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { Alert, AlertDescription, AlertTitle } from "@cofounderai/core/ui/alert";
 import { Button } from "@cofounderai/core/ui/button";
 import { getLaunchFeature } from "@cofounderai/core/lib/launch-features";
@@ -144,7 +144,7 @@ function describeReason(
   if (!PLANS_PUBLISHED) {
     return {
       title: `${moduleName} isn't turned on yet`,
-      description: `An owner or admin can turn on ${moduleName} for this business. It's free to use until ${FREE_UNTIL}.`,
+      description: `An owner or admin can turn on ${moduleName} for this business. It's free to turn on.`,
     };
   }
   return {
