@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import {
   getAiProviderRouting,
   listAiProviderRoutingOptions,
@@ -26,7 +27,7 @@ export default async function PlatformAiRoutingPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">AI Provider Routing</h1>
         <p className="text-sm text-zinc-400">
-          Which AI provider WonderArk&apos;s own keys use. A provider that is off or has no key is skipped, and a
+          Which AI provider {brandName()}&apos;s own keys use. A provider that is off or has no key is skipped, and a
           business&apos;s own AI key always comes first.
         </p>
       </div>

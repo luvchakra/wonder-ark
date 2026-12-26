@@ -22,7 +22,7 @@ import { openApiPaths as fsmOpenApiPaths } from "@cofounderai/module-fsm/api-v1/
 import { openApiPaths as crmOpenApiPaths } from "@cofounderai/module-crm/api-v1/openapi";
 import { openApiPaths as gstOpenApiPaths } from "@cofounderai/module-gst/api-v1/openapi";
 import { jsonResponse, ApiError, errorResponse } from "@cofounderai/core/api-v1/response";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 
 type Handler = (request: Request, resource: string, id: string | undefined, query: URLSearchParams) => Promise<Response>;
 
@@ -55,17 +55,18 @@ export async function dispatchApiV1Request(
  * GET /api/v1/openapi.json, same as before this pass, just covering all four modules'
  * resources now instead of one. */
 export function serveOpenApiSpec(): Response {
+  const inventorySpec = inventoryOpenApiSpec();
   return jsonResponse({
-    ...inventoryOpenApiSpec,
+    ...inventorySpec,
     info: {
-      ...inventoryOpenApiSpec.info,
-      title: `${BRAND_NAME} Public API`,
+      ...inventorySpec.info,
+      title: `${brandName()} Public API`,
       description:
-        inventoryOpenApiSpec.info.description +
+        inventorySpec.info.description +
         " Also covers fsm (jobs), crm (tickets), and gst (einvoices) resources -- each still requires that module's own active license.",
     },
     paths: {
-      ...inventoryOpenApiSpec.paths,
+      ...inventorySpec.paths,
       ...fsmOpenApiPaths,
       ...crmOpenApiPaths,
       ...gstOpenApiPaths,

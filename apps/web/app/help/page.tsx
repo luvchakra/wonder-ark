@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { listGuides } from "@cofounderai/core/help/guides";
-import { FAQ, FAQ_CATEGORIES } from "@cofounderai/core/help/faq";
+import { FAQ_CATEGORIES, listFaq } from "@cofounderai/core/help/faq";
 import { sectionHref } from "@cofounderai/core/help/types";
 import { HelpAssistant } from "@/components/help/help-assistant";
 import { requireHelpSession } from "./session";
@@ -23,6 +23,7 @@ export const metadata = { title: "Get Help" };
 export default async function HelpPage() {
   await requireHelpSession("/help");
   const guides = listGuides();
+  const faq = listFaq();
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 p-4 sm:p-8">
@@ -53,7 +54,7 @@ export default async function HelpPage() {
         </div>
 
         {FAQ_CATEGORIES.map((category) => {
-          const entries = FAQ.filter((entry) => entry.category === category);
+          const entries = faq.filter((entry) => entry.category === category);
           if (entries.length === 0) return null;
           return (
             <div key={category} className="flex flex-col gap-2">

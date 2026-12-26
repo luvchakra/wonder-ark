@@ -10,6 +10,8 @@ import type { HelpGuide } from "./types";
  * heading can't quietly leave a dead answer behind.
  */
 
+import { withBrandName } from "../lib/brand";
+
 export type FaqCategory =
   | "Account & access"
   | "Businesses & modules"
@@ -563,6 +565,11 @@ export const FAQ: FaqEntry[] = [
     sectionId: "your-profile-your-data-and-appearance",
   },
 ];
+
+/** The FAQ with the published platform name in it (BRAND-14). */
+export function listFaq(): FaqEntry[] {
+  return FAQ.map((entry) => ({ ...entry, question: withBrandName(entry.question), answer: withBrandName(entry.answer) }));
+}
 
 export const FAQ_CATEGORIES: FaqCategory[] = [
   "Account & access",

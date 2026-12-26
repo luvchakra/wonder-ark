@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { requireSuperadmin } from "../rbac/platform-admin";
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { platformSender, sendPlatformEmail } from "../email/platform-mailer";
 import { renderEmailHtml, renderEmailText } from "../email/render";
 import { SITE_URL } from "../site";
@@ -34,13 +34,13 @@ export async function sendPlatformTestEmail(input: PlatformTestEmailInput): Prom
   // A value replaced moments ago is the one to test, not this server's minute-old copy.
   await loadPlatformKeys({ force: true });
   const from = (await platformSender())?.fromEmail ?? "";
-  const subject = `${BRAND_NAME} test email`;
-  const body = `This is a test from ${BRAND_NAME}'s admin portal. If you can read it, the mailbox on the Keys page can send email.`;
+  const subject = `${brandName()} test email`;
+  const body = `This is a test from ${brandName()}'s admin portal. If you can read it, the mailbox on the Keys page can send email.`;
   const result = await sendPlatformEmail({
     to,
     subject,
     text: renderEmailText(body),
-    html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, websiteUrl: SITE_URL, replyToEmail: from, platform: true }),
+    html: renderEmailHtml({ brandName: brandName(), heading: subject, body, websiteUrl: SITE_URL, replyToEmail: from, platform: true }),
   });
   console.info(`[platform-email-test] outcome=${result.status}`);
   if (result.status !== "sent") return { status: result.status, reason: result.reason };

@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import { useState, useTransition, type FormEvent } from "react";
 import { Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -89,7 +90,7 @@ export function EmailTemplateDialog({ template }: { template: EmailTemplate }) {
               id="subject"
               name="subject"
               defaultValue={template.subject ?? ""}
-              placeholder="e.g. Welcome to WonderArk"
+              placeholder={`e.g. Welcome to ${brandName()}`}
               className={FIELD_CLASS}
               aria-invalid={Boolean(fieldErrors.subject)}
             />

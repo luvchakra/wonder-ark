@@ -1,8 +1,9 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
 import { cache } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { SITE_URL } from "@cofounderai/core/site";
 import { consentText, descriptionParagraphs } from "@cofounderai/core/careers/format";
 import { getCareerJob } from "@cofounderai/core/careers/wonderjobs";
@@ -21,6 +22,7 @@ const loadJob = cache((id: string) => getCareerJob(id));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
+  await loadBrand();
   const result = await loadJob(id);
   if (!result.ok) return { title: "Careers", robots: { index: false } };
   const path = `/careers/${encodeURIComponent(result.data.job.id)}`;
@@ -29,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${result.data.job.title} · Careers`,
     description,
     alternates: { canonical: path },
-    openGraph: { title: `${result.data.job.title} · ${BRAND_NAME}`, description, url: path, type: "website" },
+    openGraph: { title: `${result.data.job.title} · ${brandName()}`, description, url: path, type: "website" },
   };
 }
 
@@ -39,6 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * action; the browser never talks to WonderJobs.
  */
 export default async function CareerJobPage({ params }: Props) {
+  await loadBrand();
   const { id } = await params;
   const [result, isAdmin] = await Promise.all([loadJob(id), viewerIsPlatformAdmin()]);
 
@@ -63,7 +66,7 @@ export default async function CareerJobPage({ params }: Props) {
 
   const { job, site } = result.data;
   const path = `/careers/${encodeURIComponent(job.id)}`;
-  const ld = jobPostingLd(job, { url: `${SITE_URL}${path}`, hiringOrganization: BRAND_NAME });
+  const ld = jobPostingLd(job, { url: `${SITE_URL}${path}`, hiringOrganization: brandName() });
 
   return (
     <CareersShell>
@@ -100,7 +103,7 @@ export default async function CareerJobPage({ params }: Props) {
         <h2 id="apply-heading" className="text-xl font-semibold text-landing-fg">
           Apply for this position
         </h2>
-        <ApplyForm jobId={job.id} consent={consentText(BRAND_NAME, site.retentionMonths)} />
+        <ApplyForm jobId={job.id} consent={consentText(brandName(), site.retentionMonths)} />
       </section>
     </CareersShell>
   );

@@ -3,7 +3,7 @@ import { createClient } from "@cofounderai/core/db/server";
 import Link from "next/link";
 import { buttonVariants } from "@cofounderai/core/ui/button-variants";
 import { ProfileCard } from "@/components/settings/profile-card";
-import { CONTACT_EMAIL } from "@/lib/legal";
+import { contactEmail } from "@/lib/legal";
 import { PasswordSection } from "@/components/settings/password-section";
 import { changePasswordAction, emailPasswordLinkAction, updateAvatarAction, updateProfileAction } from "./actions";
 
@@ -61,8 +61,8 @@ export default async function ProfilePage() {
           </a>
           <p className="text-xs text-muted-foreground">
             To correct or delete your data or close your account, email{" "}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
-              {CONTACT_EMAIL}
+            <a href={`mailto:${contactEmail()}`} className="underline">
+              {contactEmail()}
             </a>{" "}
             (<Link href="/privacy#rights" className="underline">your rights</Link>).
           </p>

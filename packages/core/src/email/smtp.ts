@@ -32,6 +32,8 @@ export type OutboundEmail = {
   html: string;
   headers?: Record<string, string>;
   replyTo?: string;
+  /** BRAND-14: pictures the HTML shows as `cid:<cid>`, sent inside the message. */
+  inlineImages?: { cid: string; filename: string; contentType: string; content: Buffer }[];
 };
 
 export type MailboxConnection = { host: string; port: number; username: string; password: string };
@@ -159,6 +161,9 @@ export async function sendViaSmtp(mailbox: MailboxConnection, email: OutboundEma
       html: email.html,
       headers: email.headers ?? {},
       ...(email.replyTo ? { replyTo: email.replyTo } : {}),
+      ...(email.inlineImages?.length
+        ? { attachments: email.inlineImages.map((image) => ({ ...image, contentDisposition: "inline" })) }
+        : {}),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
     // One recipient: a server that accepted the session but not the recipient sent nothing.

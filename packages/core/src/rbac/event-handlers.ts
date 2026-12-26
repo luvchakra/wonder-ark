@@ -3,7 +3,7 @@ import { platformSender, sendPlatformEmail } from "../email/platform-mailer";
 import { renderEmailHtml, renderEmailText } from "../email/render";
 import { registerEventHandler } from "../events/registry";
 import type { DomainEvent } from "../events/types";
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { SITE_URL } from "../site";
 
 /**
@@ -69,12 +69,12 @@ export async function sendMemberEmail(event: DomainEvent): Promise<"sent" | "ski
     }
   }
   if (!to) return "skipped";
-  const action = { label: `Open ${BRAND_NAME}`, url: `${SITE_URL}/dashboard` };
+  const action = { label: `Open ${brandName()}`, url: `${SITE_URL}/dashboard` };
   // Thrown only when it surely didn't go, so the event's retry can't send it twice.
   const result = await sendPlatformEmail({
     to,
     subject,
-    html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+    html: renderEmailHtml({ brandName: brandName(), heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
     text: renderEmailText(body, null, action),
   });
   if (result.status === "failed") throw new Error(`Member email failed: ${result.reason}`);

@@ -1,5 +1,5 @@
 import { Target, Boxes, CalendarClock, MessagesSquare, ShieldCheck, Sparkles } from "lucide-react";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 
 const MODULE_HIGHLIGHTS = [
   { icon: Target, label: "Discovery", detail: "AI finds and scores the accounts worth chasing" },
@@ -23,7 +23,7 @@ export function AuthInfoPanel() {
           One login, every part of your business
         </p>
         <h2 className="mt-3 text-3xl font-semibold tracking-tight text-landing-fg">
-          {BRAND_NAME} replaces the pile of disconnected apps a growing business ends up
+          {brandName()} replaces the pile of disconnected apps a growing business ends up
           with.
         </h2>
       </div>
@@ -46,7 +46,7 @@ export function AuthInfoPanel() {
         <Sparkles className="mt-0.5 size-4 shrink-0 text-landing-accent" aria-hidden="true" />
         <p className="text-sm text-landing-muted">
           A built-in AI assistant can answer questions using data from every module you
-          license -- bring your own AI key, or use {BRAND_NAME}&apos;s own provider.
+          license -- bring your own AI key, or use {brandName()}&apos;s own provider.
         </p>
       </div>
 

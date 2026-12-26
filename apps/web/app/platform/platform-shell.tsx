@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { cn } from "@cofounderai/core/lib/utils";
@@ -66,7 +66,7 @@ export function PlatformShell({
               themes, so the artwork is pinned to its light-fill variant rather than
               following the theme. */}
           <WonderArkLogo variant="mark-dark" size="md" decorative />
-          <span className="text-sm font-semibold tracking-wide">{BRAND_NAME} Platform Administration</span>
+          <span className="text-sm font-semibold tracking-wide">{brandName()} Platform Administration</span>
           <Badge variant="destructive">SUPERADMIN</Badge>
         </div>
         {/* PLATFORM-P1-10.16: the console had no way out. A platform admin who signs in on

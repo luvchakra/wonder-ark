@@ -9,6 +9,10 @@ import {
 
 const validInput = {
   platformName: "WonderArk",
+  tagline: "Business in One Place",
+  metaDescription: "",
+  companyName: "WonderArk Pvt Ltd",
+  logoDarkUrl: "",
   logoUrl: "https://cdn.example.com/logo.svg",
   faviconUrl: "https://cdn.example.com/favicon.ico",
   primaryColor: "#2563eb",
@@ -57,6 +61,17 @@ describe("platformBrandingInputSchema (PLATFORM-P0-03.1)", () => {
   it("rejects a primary color that isn't a 6-digit hex value", () => {
     expect(platformBrandingInputSchema.safeParse({ ...validInput, primaryColor: "blue" }).success).toBe(false);
     expect(platformBrandingInputSchema.safeParse({ ...validInput, primaryColor: "#fff" }).success).toBe(false);
+  });
+
+  it("BRAND-14: refuses a main or menu color that would make white text unreadable, and says so", () => {
+    const pale = platformBrandingInputSchema.safeParse({ ...validInput, primaryColor: "#ffd400", secondaryColor: "#7dd3fc" });
+    expect(pale.success).toBe(false);
+    expect(pale.error?.issues.map((i) => [i.path[0], /darker/.test(i.message)])).toEqual([
+      ["primaryColor", true],
+      ["secondaryColor", true],
+    ]);
+    // An accent never carries text, so any shade is fine.
+    expect(platformBrandingInputSchema.safeParse({ ...validInput, accentColor: "#ffd400" }).success).toBe(true);
   });
 
   it("rejects an optional color that is set but malformed", () => {
@@ -159,7 +174,11 @@ describe("platformBrandingInputSchema login background (PLATFORM-P0-03.3)", () =
 describe("toInputFromBranding (PLATFORM-P0-03.5)", () => {
   const liveBranding: PlatformBranding = {
     platformName: "WonderArk",
+    tagline: null,
+    metaDescription: null,
+    companyName: null,
     logoUrl: "https://cdn.example.com/logo.svg",
+    logoDarkUrl: null,
     faviconUrl: null,
     primaryColor: "#2563eb",
     secondaryColor: null,

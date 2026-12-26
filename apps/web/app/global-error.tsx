@@ -1,6 +1,7 @@
 "use client";
 
-import { BRAND_HEX } from "@cofounderai/core/brand/identity";
+import { brand, brandName } from "@cofounderai/core/lib/brand";
+import { brandHex } from "@cofounderai/core/brand/hex";
 import { useReportCrash } from "@cofounderai/core/hooks/use-report-crash";
 import { BRAND_ICON } from "@cofounderai/core/brand/generated/assets";
 
@@ -26,7 +27,7 @@ export default function GlobalError({
   useReportCrash(error);
   return (
     <html lang="en">
-      <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", color: BRAND_HEX.dark }}>
+      <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", color: brandHex().dark }}>
         <div
           style={{
             display: "flex",
@@ -42,9 +43,9 @@ export default function GlobalError({
           {/* Platform identity on the last-resort error page (§29). A plain <img> of the
               fixed-name icon: nothing here may depend on next/image or the stylesheet. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={BRAND_ICON.favicon64} alt="WonderArk" width={64} height={64} />
+          <img src={brand().iconUrl ?? BRAND_ICON.favicon64} alt={`${brandName()}`} width={64} height={64} />
           <h1 style={{ fontSize: "1.125rem", fontWeight: 600, margin: 0 }}>Something went wrong</h1>
-          <p style={{ maxWidth: "28rem", fontSize: "0.875rem", color: BRAND_HEX.slate, margin: 0 }}>
+          <p style={{ maxWidth: "28rem", fontSize: "0.875rem", color: brandHex().slate, margin: 0 }}>
             An unexpected error occurred. Please try again.
           </p>
           <button
@@ -53,7 +54,7 @@ export default function GlobalError({
               padding: "0.5rem 1rem",
               borderRadius: "0.375rem",
               border: "none",
-              background: BRAND_HEX.blueAction,
+              background: brandHex().blueAction,
               color: "white",
               fontSize: "0.875rem",
               cursor: "pointer",

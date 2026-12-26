@@ -130,7 +130,7 @@ test("icons are the sizes each platform asks for, and opaque", async () => {
     const { isOpaque } = await sharp(file).stats();
     assert.equal(isOpaque, true, `${key} must not be transparent`);
   }
-  const og = await meta(join(APP_DIR, "opengraph-image.png"));
+  const og = await meta(join(OUT_DIR, "share-image.png"));
   assert.deepEqual([og.width, og.height], [OG_WIDTH, Math.round((TILES.darkPanel.height * OG_WIDTH) / TILES.darkPanel.width)]);
   const email = await meta(join(OUT_DIR, FIXED_FILES.emailHeader));
   assert.equal(email.width, EMAIL_HEADER_WIDTH);

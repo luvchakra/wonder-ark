@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { FadeIn } from "./fade-in";
 
 const BEFORE = [
@@ -72,7 +72,7 @@ export function Transformation() {
             <Path title="The old way" steps={BEFORE} accent={false} />
           </FadeIn>
           <FadeIn delayMs={100}>
-            <Path title={BRAND_NAME} steps={AFTER} accent />
+            <Path title={brandName()} steps={AFTER} accent />
           </FadeIn>
         </div>
 

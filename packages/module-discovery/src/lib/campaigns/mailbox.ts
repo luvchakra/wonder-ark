@@ -8,9 +8,9 @@ import { createAdminClient } from "../../db/admin";
 import { createClient } from "../../db/server";
 import { getBusinessIdForWorkspace } from "../tenancy/queries";
 import { getBusiness } from "../tenancy/queries";
-import { HOST_REFUSAL_MESSAGE, IMAP_PORT, SMTP_PORTS, resolveSafeHost, type HostLookup } from "./host-guard";
+import { IMAP_PORT, SMTP_PORTS, hostRefusalMessages, resolveSafeHost, type HostLookup } from "./host-guard";
 import { suggestMailSettings, type MxResolver } from "./mail-provider";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { renderEmailHtml } from "@cofounderai/core/email/render";
 import { sendViaSmtp, type MailboxConnection, type SmtpDeps } from "./smtp";
 
@@ -164,11 +164,11 @@ export async function saveSenderMailbox(
   }
 
   const smtp = await resolveSafeHost(smtpHost, smtpPort ?? 587, SMTP_PORTS, deps.lookup);
-  if (!smtp.ok) return { status: "invalid", message: HOST_REFUSAL_MESSAGE[smtp.reason] };
+  if (!smtp.ok) return { status: "invalid", message: hostRefusalMessages()[smtp.reason] };
   let imapHost: string | null = null;
   if (imapInput) {
     const imap = await resolveSafeHost(imapInput, IMAP_PORT, [IMAP_PORT], deps.lookup);
-    if (!imap.ok) return { status: "invalid", message: HOST_REFUSAL_MESSAGE[imap.reason] };
+    if (!imap.ok) return { status: "invalid", message: hostRefusalMessages()[imap.reason] };
     imapHost = imap.host;
   }
 
@@ -278,16 +278,16 @@ export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}):
   const mailbox = toSending(row);
   if (!mailbox) return { status: "failed", message: "The stored password couldn't be read. Enter it again and save." };
 
-  const text = `This is a test from WonderArk. Your mailbox ${mailbox.fromEmail} is connected.\n\nCampaign emails for this offering will be sent from it.`;
+  const text = `This is a test from ${brandName()}. Your mailbox ${mailbox.fromEmail} is connected.\n\nCampaign emails for this offering will be sent from it.`;
   const result = await sendViaSmtp(
     mailbox.connection,
     {
       fromName: mailbox.fromName,
       fromEmail: mailbox.fromEmail,
       to: user.email,
-      subject: "WonderArk test: your mailbox is connected",
+      subject: `${brandName()} test: your mailbox is connected`,
       text,
-      html: renderEmailHtml({ brandName: BRAND_NAME, body: text, websiteUrl: null, replyToEmail: mailbox.fromEmail, platform: true }),
+      html: renderEmailHtml({ brandName: brandName(), body: text, websiteUrl: null, replyToEmail: mailbox.fromEmail, platform: true }),
     },
     deps,
   );

@@ -1,3 +1,4 @@
+import { brandName } from "../lib/brand";
 import { createAdminClient } from "../db/admin";
 import { findPlanPriceByProviderId } from "./catalog";
 import { auditBilling, logBilling } from "./observability";
@@ -131,7 +132,7 @@ export async function syncSubscription(
     if (session && incoming.metadata.business_id && incoming.metadata.business_id !== session.business_id) session = null;
   }
   if (!businessId) businessId = session?.business_id ?? null;
-  if (!businessId) throw new UnknownBillingReferenceError("Subscription is not linked to a WonderArk checkout.");
+  if (!businessId) throw new UnknownBillingReferenceError(`Subscription is not linked to a ${brandName()} checkout.`);
 
   const { planId: resolvedPlanId, clearPending } = resolveSubscriptionPlan(existing, billedPrice?.planId ?? session?.plan_id ?? null);
   if (!resolvedPlanId) throw new UnknownBillingReferenceError("Subscription bills a price that isn't mapped to a plan.");

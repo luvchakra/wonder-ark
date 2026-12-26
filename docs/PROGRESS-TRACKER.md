@@ -19,14 +19,14 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 649 |
+| ✅ Done | 650 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 1 |
-| **Total** | **733** |
+| **Total** | **734** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ file is stale, so it cannot quietly drift out of date.
 | [CSV / Excel export](./plan/13-DATA-EXPORT-BACKLOG.md) | 89 | 1 | 0 | 90 |
 | [Subscriptions & billing (Razorpay + Stripe)](./plan/14-SUBSCRIPTION-BILLING-BACKLOG.md) | 40 | 0 | 0 | 40 |
 | [Multi-user / multi-business RBAC](./plan/15-MULTI-USER-RBAC-BACKLOG.md) | 39 | 0 | 0 | 39 |
-| [WonderArk branding](./plan/16-BRANDING-BACKLOG.md) | 13 | 0 | 0 | 13 |
+| [WonderArk branding](./plan/16-BRANDING-BACKLOG.md) | 14 | 0 | 0 | 14 |
 | [Discovery — prospect data and consumer discovery](./plan/17-DISCOVERY-DATA-AND-CONSUMER.md) | 31 | 0 | 0 | 31 |
 | [Module menus](./plan/18-MODULE-MENUS.md) | 10 | 0 | 0 | 10 |
 | [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 24 | 0 | 0 | 24 |
@@ -208,9 +208,9 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
-| `PLATFORM-P0-03.1` | WonderArk Branding | ✅ Done | `apps/web/app/(auth)/login/page.tsx` +15 |
+| `PLATFORM-P0-03.1` | WonderArk Branding | ✅ Done | `apps/web/app/(auth)/login/page.tsx` +14 |
 | `PLATFORM-P0-03.2` | Global Design Tokens | ✅ Done | `packages/core/src/admin/platform-branding.ts` +2 |
-| `PLATFORM-P0-03.3` | Platform Login Branding | ✅ Done | `apps/web/app/(auth)/layout.tsx` +12 |
+| `PLATFORM-P0-03.3` | Platform Login Branding | ✅ Done | `apps/web/app/(auth)/layout.tsx` +11 |
 | `PLATFORM-P0-03.4` | Customer-Facing Branding Scope | ✅ Done | `packages/core/src/admin/platform-branding.ts` +9 |
 | `PLATFORM-P0-03.5` | Preview Before Publish | ✅ Done | `apps/web/app/(auth)/layout.tsx` +14 |
 
@@ -415,7 +415,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 |---|---|---|---|
 | `PLATFORM-P1-09.1` | Terms & Privacy Version | ✅ Done | `apps/web/app/platform/(protected)/legal/actions.ts` +11 |
 | `PLATFORM-P1-09.2` | Cookie / Consent Configuration | ✅ Done | `apps/web/app/platform/(protected)/legal/page.tsx` +3 |
-| `PLATFORM-P1-09.3` | Legal Link Management | ✅ Done | `apps/web/app/platform/(protected)/branding/page.tsx` +1 |
+| `PLATFORM-P1-09.3` | Legal Link Management | ✅ Done | `supabase/migrations/20260911020000_platform_login_branding.sql` |
 | `PLATFORM-P1-09.4` | Policy Acceptance Tracking | ✅ Done | `apps/web/app/(auth)/actions.test.ts` +13 |
 
 ### Platform Security Controls
@@ -1258,7 +1258,7 @@ Source: [`docs/plan/16-BRANDING-BACKLOG.md`](./plan/16-BRANDING-BACKLOG.md)
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
 | `BRAND-01` | Audit existing branding | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +6 |
-| `BRAND-02` | Brand tokens | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +4 |
+| `BRAND-02` | Brand tokens | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +5 |
 | `BRAND-03` | Canonical assets | ✅ Done | `scripts/build-brand-assets.mjs` +1 |
 | `BRAND-04` | Logo component | ✅ Done | `packages/core/src/components/shell/wonderark-logo.test.tsx` +1 |
 | `BRAND-05` | Application shell | ✅ Done | `apps/web/app/(dashboard)/loading.tsx` +1 |
@@ -1270,6 +1270,7 @@ Source: [`docs/plan/16-BRANDING-BACKLOG.md`](./plan/16-BRANDING-BACKLOG.md)
 | `BRAND-11` | Email/documents | ✅ Done | `packages/core/src/email/render.test.ts` +1 |
 | `BRAND-12` | Visual QA | ✅ Done | `apps/web/e2e/authenticated/branding.spec.ts` +1 |
 | `BRAND-13` | Install banner | ✅ Done | `apps/web/app/layout.tsx` +8 |
+| `BRAND-14` | Name, logo and colours managed from the admin portal | ✅ Done | `apps/web/app/api/brand/icon/route.ts` +36 |
 
 ## Discovery — prospect data and consumer discovery
 

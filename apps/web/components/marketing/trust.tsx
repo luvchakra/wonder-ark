@@ -13,7 +13,7 @@ import {
   ScanText,
   CreditCard,
 } from "lucide-react";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { FadeIn } from "./fade-in";
 
 const AI_CONTROL_FLOW = ["AI Researches", "AI Recommends", "You Review", "You Approve", "AI Learns"];
@@ -99,13 +99,13 @@ export function Trust() {
               </h2>
               <p className="mt-4 text-landing-muted">
                 Choose your preferred AI provider and securely connect your own API key.{" "}
-                {BRAND_NAME} selects the appropriate model internally for each Discovery
-                task. Don&apos;t have a key yet? {BRAND_NAME} can run on its own built-in
+                {brandName()} selects the appropriate model internally for each Discovery
+                task. Don&apos;t have a key yet? {brandName()} can run on its own built-in
                 AI provider instead, so you&apos;re never blocked -- connect your own
                 anytime to take full control.
               </p>
               <p className="mt-4 font-medium text-landing-fg">
-                Your key, or ours. {BRAND_NAME} handles the intelligence layer either way.
+                Your key, or ours. {brandName()} handles the intelligence layer either way.
               </p>
             </div>
             <div className="grid grid-cols-3 gap-4">

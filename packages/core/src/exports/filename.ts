@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { toDateOnly } from "./format";
 import type { ExportFormat } from "./types";
 
@@ -24,5 +24,5 @@ export function exportFilename(
   timeZone: string,
 ): string {
   const date = toDateOnly(generatedAt, timeZone) ?? generatedAt.toISOString().slice(0, 10);
-  return `${slugPart(BRAND_NAME).replace(/-/g, "")}_${slugPart(module)}_${slugPart(resource)}_${date}.${format}`;
+  return `${slugPart(brandName()).replace(/-/g, "")}_${slugPart(module)}_${slugPart(resource)}_${date}.${format}`;
 }

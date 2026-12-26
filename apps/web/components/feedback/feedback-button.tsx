@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import { useState, useTransition, type FormEvent } from "react";
 import { MessageSquarePlus } from "lucide-react";
 import { toast } from "sonner";
@@ -64,7 +65,7 @@ export function FeedbackButton({ businessId, inMenu = false }: { businessId: str
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Send feedback</DialogTitle>
-          <DialogDescription>It goes to the WonderArk team with your name and the page you&apos;re on.</DialogDescription>
+          <DialogDescription>It goes to the {brandName()} team with your name and the page you&apos;re on.</DialogDescription>
         </DialogHeader>
         <form onSubmit={send} className="flex flex-col gap-4">
           <Textarea

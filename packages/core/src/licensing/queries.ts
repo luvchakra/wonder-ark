@@ -1,3 +1,4 @@
+import { brandName } from "../lib/brand";
 import { moduleRegistry } from "@cofounderai/module-registry";
 import { createClient } from "../db/server";
 import type { License, PlatformModuleStatus } from "./types";
@@ -109,7 +110,7 @@ export async function getPlatformModuleStatus(
 export function defaultPlatformBlockedMessage(moduleName: string, status: "maintenance" | "disabled"): string {
   return status === "maintenance"
     ? `${moduleName} is temporarily down for maintenance. We'll be back soon.`
-    : `${moduleName} has been temporarily disabled platform-wide by WonderArk.`;
+    : `${moduleName} has been temporarily disabled platform-wide by ${brandName()}.`;
 }
 
 /** Default WonderArk copy for a platform-wide `read_only` module -- PLATFORM-P0-07.3's own
@@ -117,7 +118,7 @@ export function defaultPlatformBlockedMessage(moduleName: string, status: "maint
  * shape exactly. Used only when no superadmin-set `customer_facing_message` overrides
  * it. */
 export function defaultPlatformReadOnlyMessage(moduleName: string): string {
-  return `${moduleName} is temporarily read-only platform-wide by WonderArk; changes can't be saved right now, but existing data is fully available.`;
+  return `${moduleName} is temporarily read-only platform-wide by ${brandName()}; changes can't be saved right now, but existing data is fully available.`;
 }
 
 /**

@@ -55,11 +55,12 @@ if (blocked.length > 0) {
   );
 }
 /** The projects that sign in as the seeded platform admin (e2e/platform/). A module's
- * platform-wide switch closes it to every business, so its spec may not overlap any other:
+ * platform-wide switch closes it to every business, and publishing a new name renames the app
+ * for everyone, so those specs may not overlap any other, nor each other:
  * in a full run it waits for every other project, and is reported as not run if one failed.
  * A run of chosen files sets E2E_SPECS, because Playwright runs a project's dependencies in
  * full whatever the filter; there, one worker keeps the files from overlapping. */
-const SWITCHES_SPEC = "module-switches.spec.ts";
+const SWITCHES_SPEC = /module-switches\.spec\.ts|branding\.publish\.spec\.ts/;
 const chosenSpecs = process.env.E2E_SPECS?.trim() ?? "";
 /** Comma-separated extra engines for the cross-browser smoke ("firefox,webkit"; WebKit is
  * Safari's engine). The nightly run sets both (ARK-08); elsewhere it's opt-in, because they
@@ -76,7 +77,7 @@ export default defineConfig({
   // One retry in CI: a test that passes only on it is reported as flaky
   // (scripts/e2e-summary.mjs) so it gets a root cause, never as a pass.
   retries: isCI ? 1 : 0,
-  workers: chosenSpecs.includes(SWITCHES_SPEC) ? 1 : isCI ? 2 : undefined,
+  workers: SWITCHES_SPEC.test(chosenSpecs) ? 1 : isCI ? 2 : undefined,
   // results.json feeds the run summary (passed / failed / flaky / not run and the slowest
   // spec files); it sits in the output folder, which is cleared at the start of a run.
   reporter: isCI
@@ -161,7 +162,7 @@ export default defineConfig({
     {
       name: "platform",
       testMatch: /(^|\/)platform\/.*\.spec\.ts/,
-      testIgnore: `**/${SWITCHES_SPEC}`,
+      testIgnore: SWITCHES_SPEC,
       dependencies: ["platform-setup"],
       use: { ...devices["Desktop Chrome"], storageState: "playwright/.auth/platform-admin.json" },
     },
@@ -174,7 +175,8 @@ export default defineConfig({
     },
     {
       name: "platform-switches",
-      testMatch: `**/platform/${SWITCHES_SPEC}`,
+      testMatch: SWITCHES_SPEC,
+      workers: 1,
       dependencies: ["platform-setup", ...(chosenSpecs ? [] : everyOtherProject.filter((name) => !blocked.includes(name)))],
       use: { ...devices["Desktop Chrome"], storageState: "playwright/.auth/platform-admin.json" },
     },

@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { NextResponse } from "next/server";
 import { createClient } from "@cofounderai/core/db/server";
 
@@ -25,7 +26,7 @@ export async function refuseHelperRequest(request: Request): Promise<NextRespons
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Sign in to WonderArk first." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: `Sign in to ${brandName()} first.` }, { status: 401 });
   return null;
 }
 

@@ -1,3 +1,5 @@
+import { brandName } from "@cofounderai/core/lib/brand";
+import { loadBrand } from "@cofounderai/core/brand/load";
 import { getPublicLoginBranding } from "@cofounderai/core/admin/platform-branding";
 import { FREE_USE_TITLE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { getEnabledOAuthProviders } from "@cofounderai/core/auth/oauth-providers";
@@ -8,12 +10,13 @@ export default async function SignupPage() {
   const [branding, providers] = await Promise.all([
     getPublicLoginBranding(),
     getEnabledOAuthProviders(),
+    loadBrand(),
   ]);
   return (
     <div className="w-full max-w-sm rounded-2xl border border-landing-surface-border bg-landing-surface p-8">
       <h1 className="text-2xl font-semibold text-landing-fg">Let&apos;s find your first customers.</h1>
       <p className="mt-2 text-sm text-landing-muted">
-        Create your {branding.platformName} account and start building your customer pipeline.
+        Create your {brandName()} account and start building your customer pipeline.
       </p>
       {PLANS_PUBLISHED ? null : <p className="mt-2 text-sm font-medium text-landing-fg">{FREE_USE_TITLE}. No card needed.</p>}
       <div className="mt-8">

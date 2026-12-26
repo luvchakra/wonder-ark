@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import { useActionState } from "react";
 import { Label } from "@cofounderai/core/ui/label";
 import { Input } from "@cofounderai/core/ui/input";
@@ -100,7 +101,7 @@ export function EinvoicingForm({
             type="url"
             placeholder="https://…/eicore/v1.03/Invoice/irn"
           />
-          <p className="text-xs text-muted-foreground">Lets WonderArk look up an IRN&apos;s current status. Leave blank if your GSP doesn&apos;t expose this separately.</p>
+          <p className="text-xs text-muted-foreground">Lets {brandName()} look up an IRN&apos;s current status. Leave blank if your GSP doesn&apos;t expose this separately.</p>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="einv-fetch-url">Fetch URL (optional)</Label>
@@ -110,7 +111,7 @@ export function EinvoicingForm({
             type="url"
             placeholder="https://…/eicore/v1.03/Invoice/irn"
           />
-          <p className="text-xs text-muted-foreground">Lets WonderArk retrieve the full invoice details the IRP holds for an IRN.</p>
+          <p className="text-xs text-muted-foreground">Lets {brandName()} retrieve the full invoice details the IRP holds for an IRN.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">

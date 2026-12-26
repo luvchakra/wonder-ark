@@ -160,7 +160,7 @@ from the logomark master; every other logo and icon file is a crop of the board.
 prepared by `npm run build:brand` (`scripts/build-brand-assets.mjs`). Nothing is drawn,
 recoloured or composed; the only processing is removing a lockup's panel background,
 trimming, resizing, and padding a light/navy twin to its partner's size. Nothing under
-`apps/web/public/brand/` or `apps/web/app/opengraph-image.png` is edited by hand —
+`apps/web/public/brand/` is edited by hand —
 replace a master and rebuild.
 
 Components never name a file. They render `WonderArkLogo`
@@ -176,7 +176,7 @@ generated manifest (`@cofounderai/core/brand/generated/assets`).
 | `favicon-16/32/64.png` | "Favicon" panel's 16, 32 and 64 tiles (48 from its 256 tile) | The browser tab |
 | `apple-icon.png`, `icon-192/512.png` | "Logomark" panel's light app icon | Home screen and install (app/manifest.ts) |
 | `email-header.png` | "Horizontal logo" panel, on its white | Platform emails sent before 2026-12-25, which still load it; new ones use text (EMAIL-BRAND-02) |
-| `app/opengraph-image.png` | "Logo on dark" panel | Every link preview |
+| `share-image.png` | "Logo on dark" panel | Every link preview |
 
 Decisions worth not re-litigating:
 
@@ -193,8 +193,31 @@ Decisions worth not re-litigating:
   minimum TTL. Icons and the email header keep fixed names, because the web manifest,
   browsers' favicon caches and sent emails reference them by name.
 
-The brand colours are the `--brand-*` tokens in `packages/core/src/ui-theme.css` (hex
-equivalents in `@cofounderai/core/brand/identity` for metadata, email and hosted
-checkout). The board's lockups are the platform's *default*: a superadmin can override the
-login logo from the Platform portal's Branding page, and each business can set its own
-logo for the business switcher — neither replaces the platform identity in the shell.
+The brand colours are the `--brand-*` tokens in `packages/core/src/ui-theme.css`. They and
+the board's artwork are the platform's *default*. Each business can also set its own logo for
+the business switcher; that never replaces the platform identity in the shell.
+
+## Branding from the admin portal (BRAND-14)
+
+Platform admin → Branding sets the product's name, tagline, logo (light and dark), icon,
+three colours, contact details, sign-in wording, footer and search description, for the whole
+product at once. Code asks `@cofounderai/core/lib/brand` (`brandName()`, `brand()`), never
+writes the name out, and never reads it at module level: `brand/brand-usage.test.ts` fails
+otherwise. Guides, the FAQ and the key help are written with "WonderArk" and renamed as they
+are shown (`withBrandName()`). `brand/colors.ts` works out every other shade from the three
+colours and refuses ones that would make white text unreadable. With a new name and no logo,
+the lockups give way to the name as text. In emails an uploaded logo travels inside the message
+(`email/logo.ts`), so no mail app asks to "show images".
+
+What can't follow a publish by itself:
+
+- the three emails Supabase sends (confirm your address, reset password, password changed) and
+  their sender name: docs/ops/deployment-setup.md §Email says how to update them;
+- the web address, and the mailbox address emails come from;
+- the product screenshots on the landing page (`public/screens/`), which are pictures;
+- the Instagram helper for Chrome, whose name is packed into the download;
+- apps already installed on a phone, which keep their old name and icon until the browser
+  refreshes them, and emails already sent;
+- text people typed into the portal or their own records (announcements, plan descriptions,
+  saved AI answers and drafts), and accounts with outside services (Google sign-in's consent
+  screen, the payment provider, Meta).

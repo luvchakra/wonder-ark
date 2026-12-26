@@ -1,6 +1,7 @@
-import { BRAND_HEX, BRAND_TAGLINE } from "../brand/identity";
+import { brandHex } from "../brand/hex";
+import { brand, wordmarkParts } from "../lib/brand";
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -69,11 +70,13 @@ const linkBelowHtml = (url: string, color: string) => `
  * EMAIL-BRAND-02 (owner, 2026-12-25: no email may make a mail app ask to "show images"):
  * the platform's name set in the logo's two colours, as text. The logo picture had to be
  * fetched from the web, which mail apps block until the reader agrees, and Supabase's
- * emails can't carry an attached one.
+ * emails can't carry an attached one. BRAND-14: when a logo is uploaded, the platform's
+ * mailer puts it in this place as part of the message itself (platform-mailer.ts).
  */
-function wordmarkHtml(name: string): string {
-  const [, first = "", last = name] = name.match(/^(.+?)([A-Z][a-z]+)$/) ?? [];
-  return `<p style="margin:0;font-size:24px;line-height:1.2;font-weight:700;color:${BRAND_HEX.navy};">${escapeHtml(first)}<span style="color:${BRAND_HEX.blueAction};">${escapeHtml(last)}</span></p><p style="margin:4px 0 0;font-size:12px;line-height:1.4;color:${BRAND_HEX.slate};">${escapeHtml(BRAND_TAGLINE)}</p>`;
+export function wordmarkHtml(name: string): string {
+  const [first, last] = wordmarkParts(name);
+  const hex = brandHex();
+  return `<p style="margin:0;font-size:24px;line-height:1.2;font-weight:700;color:${hex.navy};">${escapeHtml(first)}<span style="color:${hex.blueAction};">${escapeHtml(last)}</span></p><p style="margin:4px 0 0;font-size:12px;line-height:1.4;color:${hex.slate};">${escapeHtml(brand().tagline)}</p>`;
 }
 
 /**
@@ -116,9 +119,10 @@ export function renderEmailHtml(input: {
   // Platform mail with nothing to press has no button: "Reply to this email" is for a
   // business writing to someone it wants an answer from.
   const button = action ? { ...action } : platform ? null : { label: "Reply to this email", url: `mailto:${replyToEmail}` };
-  const buttonColor = platform ? BRAND_HEX.blueAction : "#18181b";
-  const headingColor = platform ? BRAND_HEX.navy : "#18181b";
-  const footerColor = platform ? BRAND_HEX.slate : "#71717a";
+  const hex = brandHex();
+  const buttonColor = platform ? hex.blueAction : "#18181b";
+  const headingColor = platform ? hex.navy : "#18181b";
+  const footerColor = platform ? hex.slate : "#71717a";
   const footerLink = websiteUrl
     ? ` · <a href="${escapeHtml(websiteUrl)}" style="color:${footerColor};text-decoration:none;">${escapeHtml(
         websiteUrl.replace(/^https?:\/\//, ""),

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useAppPathname } from "./org-address-context";
 import { ChevronDown, Lock, Plus, X } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { BRAND_NAME } from "../../lib/brand";
+import { brandName } from "../../lib/brand";
 import { isPromiseLike } from "../../lib/promise-like";
 import {
   isNavGroupExpanded,
@@ -23,7 +23,7 @@ import { isHiddenHref, visibleNavGroups } from "../../lib/launch-features";
 import { readOfferingFocus, writeOfferingFocus, type OfferingFocus } from "../../lib/offering-focus";
 import { useSidebar } from "./sidebar-context";
 import { SidebarAccountMenu } from "./sidebar-account-menu";
-import { WonderArkLogo } from "./wonderark-logo";
+import { BrandWordmark, WonderArkLogo } from "./wonderark-logo";
 import { ModuleAppIcon, ModuleIcon } from "./module-icon";
 import type { ShellBusiness, ShellNavModule, ShellProduct, ShellUser } from "./types";
 
@@ -507,7 +507,7 @@ export function AppSidebar({
         <Link
           href="/dashboard"
           onClick={closeDrawer}
-          aria-label={BRAND_NAME}
+          aria-label={brandName()}
           className="flex shrink-0 items-center gap-2.5 px-5 py-5"
         >
           {/* The rail is brand navy in both themes, so the mark is the one from the board's
@@ -516,13 +516,7 @@ export function AppSidebar({
               specify: "Wonder" white, "Ark" brand blue, in the brand typeface. */}
           <WonderArkLogo variant="mark-dark" size="md" decorative priority />
           <span className="min-w-0 truncate text-lg font-bold tracking-tight text-white">
-            {BRAND_NAME === "WonderArk" ? (
-              <>
-                Wonder<span className="text-brand-blue">Ark</span>
-              </>
-            ) : (
-              BRAND_NAME
-            )}
+            <BrandWordmark />
           </span>
         </Link>
 

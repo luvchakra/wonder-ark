@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { getMyManagedOrganizations, type ManagedBusiness, type ManagedOrganization } from "@cofounderai/core/businesses/manage-organizations";
 import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { ENVIRONMENT_LABEL, ORGANIZATION_ENVIRONMENTS, orgUrl } from "@cofounderai/core/lib/org-address";
@@ -21,7 +22,7 @@ export const dynamic = "force-dynamic";
 
 function Toggle({ business, organizationOff }: { business: ManagedBusiness; organizationOff: boolean }) {
   if (business.status === "suspended" && !business.disabledByOwner) {
-    return <span className="text-xs text-muted-foreground">Suspended by WonderArk</span>;
+    return <span className="text-xs text-muted-foreground">Suspended by {brandName()}</span>;
   }
   if (organizationOff && business.parentId) return null;
   const disabled = business.status === "suspended";

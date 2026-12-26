@@ -1,5 +1,5 @@
 import { createAdminClient } from "../db/admin";
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { SITE_URL } from "../site";
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "./platform-mailer";
 import { renderEmailHtml, renderEmailText } from "./render";
@@ -35,7 +35,7 @@ export async function emailOperators(to: string[], subject: string, body: string
   const result = await sendPlatformEmail({
     to,
     subject,
-    html: renderEmailHtml({ brandName: BRAND_NAME, heading: subject, body, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+    html: renderEmailHtml({ brandName: brandName(), heading: subject, body, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
     text: renderEmailText(body),
   });
   return result.status === "sent" ? { status: "sent" } : { status: result.status, reason: result.reason };

@@ -1,5 +1,7 @@
 import { platformKey } from "../admin/platform-key-store";
-import { BRAND_NAME } from "../lib/brand";
+import { ensureBrand } from "../brand/load";
+import { brand, brandName, withBrandName } from "../lib/brand";
+import { withLogo } from "./logo";
 import { sendViaSmtp, type OutboundEmail, type SendResult, type SmtpDeps } from "./smtp";
 
 /**
@@ -26,6 +28,8 @@ export type PlatformSender = { fromEmail: string; fromName: string };
 type Connection = PlatformSender & { host: string; port: number; username: string; password: string };
 
 async function connection(): Promise<Connection | null> {
+  // Every platform email starts here, so its wording is built with the current brand.
+  await ensureBrand();
   const [host, port, username, password, fromEmail, fromName] = await Promise.all([
     platformKey("SMTP_HOST"),
     platformKey("SMTP_PORT"),
@@ -36,7 +40,7 @@ async function connection(): Promise<Connection | null> {
   ]);
   const portNumber = Number(port ?? "465");
   if (!host || !username || !password || !fromEmail || !Number.isInteger(portNumber)) return null;
-  return { host, port: portNumber, username, password, fromEmail, fromName: fromName || BRAND_NAME };
+  return { host, port: portNumber, username, password, fromEmail, fromName: brand().emailFromName ?? (withBrandName(fromName ?? "") || brandName()) };
 }
 
 /** Who platform email comes from, or null while the SMTP mailbox isn't set up. Never the password. */
@@ -53,7 +57,7 @@ export async function sendPlatformEmail(email: PlatformEmail, deps: SmtpDeps = {
   if (!found) return { status: "failed", reason: EMAIL_NOT_SET_UP, mailbox: true };
   return sendViaSmtp(
     { host: found.host, port: found.port, username: found.username, password: found.password },
-    { ...email, fromEmail: found.fromEmail, fromName: email.fromName ?? found.fromName },
+    { ...(await withLogo(email)), fromEmail: found.fromEmail, fromName: email.fromName ?? found.fromName },
     deps,
   );
 }

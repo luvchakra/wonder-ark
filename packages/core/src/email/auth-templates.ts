@@ -1,4 +1,4 @@
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { renderEmailHtml, type EmailAction } from "./render";
 
 /**
@@ -19,31 +19,31 @@ const link = (type: "email" | "recovery") => `{{ .RedirectTo }}&token_hash={{ .T
 
 type AuthTemplate = { subject: string; heading: string; body: string; action?: EmailAction };
 
-const TEMPLATES = {
+const templates = () => ({
   confirmation: {
-    subject: `Confirm your email for ${BRAND_NAME}`,
+    subject: `Confirm your email for ${brandName()}`,
     heading: "Confirm your email",
-    body: `Thanks for signing up for ${BRAND_NAME}. Confirm this email address to finish creating your account.\n\nThe link works once, for one hour. If you didn't sign up, you can ignore this email.`,
+    body: `Thanks for signing up for ${brandName()}. Confirm this email address to finish creating your account.\n\nThe link works once, for one hour. If you didn't sign up, you can ignore this email.`,
     action: { label: "Confirm email", url: link("email") },
   },
   recovery: {
-    subject: `Reset your ${BRAND_NAME} password`,
+    subject: `Reset your ${brandName()} password`,
     heading: "Reset your password",
-    body: `We received a request to reset the password for your ${BRAND_NAME} account.\n\nThe link works once, for one hour. If you didn't ask for this, you can ignore this email and your password stays the same.`,
+    body: `We received a request to reset the password for your ${brandName()} account.\n\nThe link works once, for one hour. If you didn't ask for this, you can ignore this email and your password stays the same.`,
     action: { label: "Choose a new password", url: link("recovery") },
   },
   password_changed_notification: {
-    subject: `Your ${BRAND_NAME} password was changed`,
+    subject: `Your ${brandName()} password was changed`,
     heading: "Your password was changed",
-    body: `The password for your ${BRAND_NAME} account {{ .Email }} was just changed.\n\nIf this wasn't you, use "Forgot password?" on the sign-in page straight away, then reply to this email.`,
+    body: `The password for your ${brandName()} account {{ .Email }} was just changed.\n\nIf this wasn't you, use "Forgot password?" on the sign-in page straight away, then reply to this email.`,
   },
-} satisfies Record<string, AuthTemplate>;
+}) satisfies Record<string, AuthTemplate>;
 
-export type AuthTemplateName = keyof typeof TEMPLATES;
-export const AUTH_TEMPLATE_NAMES = Object.keys(TEMPLATES) as AuthTemplateName[];
+export type AuthTemplateName = keyof ReturnType<typeof templates>;
+export const AUTH_TEMPLATE_NAMES = Object.keys(templates()) as AuthTemplateName[];
 
 export function authEmailTemplate(name: AuthTemplateName): { subject: string; html: string } {
-  const { subject, ...content }: AuthTemplate = TEMPLATES[name];
-  const html = renderEmailHtml({ brandName: BRAND_NAME, ...content, websiteUrl: "{{ .SiteURL }}", replyToEmail: "", platform: true });
+  const { subject, ...content }: AuthTemplate = templates()[name];
+  const html = renderEmailHtml({ brandName: brandName(), ...content, websiteUrl: "{{ .SiteURL }}", replyToEmail: "", platform: true });
   return { subject, html: `${html}\n` };
 }

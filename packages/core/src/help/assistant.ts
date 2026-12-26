@@ -1,3 +1,4 @@
+import { brandName } from "../lib/brand";
 import { generateObject } from "ai";
 import { z } from "zod";
 import { createAdminClient } from "../db/admin";
@@ -136,15 +137,15 @@ async function writeCache(row: {
   }
 }
 
-const NOTHING_FOUND =
-  "I couldn't find anything in the user guides about that. Try different words, or browse the guides below — and if it's something WonderArk doesn't do yet, the guides won't cover it.";
+const nothingFound = () =>
+  `I couldn't find anything in the user guides about that. Try different words, or browse the guides below — and if it's something ${brandName()} doesn't do yet, the guides won't cover it.`;
 
 export async function answerHelpQuestion(rawQuestion: string): Promise<HelpAnswer> {
   const question = rawQuestion.trim().slice(0, MAX_QUESTION_LENGTH);
   const matches = searchHelp(question, MAX_SECTIONS);
 
   if (matches.length === 0) {
-    return { answer: NOTHING_FOUND, sources: [], mode: "unknown", cached: false };
+    return { answer: nothingFound(), sources: [], mode: "unknown", cached: false };
   }
 
   const sources = matches.map(toSource);
@@ -189,8 +190,8 @@ export async function answerHelpQuestion(rawQuestion: string): Promise<HelpAnswe
       model,
       schema: AnswerSchema,
       system: [
-        "You answer questions about WonderArk, a business platform, for the people who use it.",
-        "You are given sections of WonderArk's own user guides. Answer ONLY from those sections.",
+        `You answer questions about ${brandName()}, a business platform, for the people who use it.`,
+        `You are given sections of ${brandName()}'s own user guides. Answer ONLY from those sections.`,
         "If they do not contain the answer, set answered to false and say briefly what you could not find. Never guess, and never describe a feature the sections do not mention.",
         "Be direct and concrete: name the screen or the button. Two to four short sentences, plain prose, no headings and no bullet lists.",
         "Do not include links — the interface shows the source sections alongside your answer.",

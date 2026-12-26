@@ -1,10 +1,11 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MailCheck } from "lucide-react";
 import { createClient } from "@cofounderai/core/db/server";
 import { previewInvitation } from "@cofounderai/core/rbac/members";
 import { Button } from "@cofounderai/core/ui/button";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brandName } from "@cofounderai/core/lib/brand";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { AcceptInvitationButton } from "./accept-button";
 
@@ -32,6 +33,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+  await loadBrand();
   const { token } = await params;
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) redirect("/");
 
@@ -45,7 +47,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
       <Shell>
         <h1 className="text-2xl font-semibold">You&apos;ve been invited</h1>
         <p className="text-muted-foreground">
-          Sign in to {BRAND_NAME} to see and accept your invitation — or create an account with the email address it was sent to.
+          Sign in to {brandName()} to see and accept your invitation — or create an account with the email address it was sent to.
         </p>
         <div className="flex w-full flex-col gap-2">
           <Button asChild>

@@ -1,21 +1,22 @@
 import { z } from "zod";
-import { createClient } from "../db/server";
 import { createAdminClient } from "../db/admin";
 import { requireSuperadmin } from "../rbac/platform-admin";
-import { BRAND_NAME } from "../lib/brand";
+import { MIN_PRIMARY_CONTRAST, MIN_SECONDARY_CONTRAST, contrast } from "../brand/colors";
+import { loadBrandUncached } from "../brand/load";
+import { DEFAULT_BRAND } from "../lib/brand";
+import { createClient } from "../db/server";
 
 /**
  * PLATFORM-P0-03.1: "WonderArk Branding" (docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md
  * §7). `platform.branding` is a singleton row -- there is exactly one WonderArk brand, so
  * this reads/writes it directly rather than accepting/returning an id.
  *
- * Uses the request-scoped, cookie-authenticated client (not `createAdminClient`) for both
- * read and write: `platform.branding`'s own RLS policies (`platform.is_superadmin()`) are
- * the authoritative enforcement layer here, matching the architecture's "RLS
- * (authoritative)" rule for every other licensed/tenant table -- this is the platform-scope
- * equivalent even though there's no tenant/license axis. `requireSuperadmin()` below is the
- * defense-in-depth layer on top of that (mirrors `requireModule()`'s role for tenant
- * mutations), not a replacement for RLS.
+ * BRAND-14: the published row drives the whole product, through `loadBrand()`
+ * (brand/load.ts) and lib/brand.ts. This file is only the editing side.
+ *
+ * Reads and writes go through the service role after `requireSuperadmin()`: an admin
+ * allowed by PLATFORM_ADMIN_EMAILS has no `platform.admins` row, so with their own session
+ * RLS would show them no branding at all. RLS still refuses everybody else's direct access.
  *
  * PLATFORM-P0-03.3 ("Platform Login Branding") added the `login*` background/legal-link
  * columns below and `getPublicLoginBranding()` -- the one exception to "RLS is
@@ -60,7 +61,11 @@ import { BRAND_NAME } from "../lib/brand";
 
 export type PlatformBranding = {
   platformName: string;
+  tagline: string | null;
+  metaDescription: string | null;
+  companyName: string | null;
   logoUrl: string | null;
+  logoDarkUrl: string | null;
   faviconUrl: string | null;
   primaryColor: string;
   secondaryColor: string | null;
@@ -84,7 +89,11 @@ const LOGIN_BACKGROUND_STYLES = ["gradient", "solid", "image"] as const;
 
 type BrandingRow = {
   platform_name: string;
+  tagline: string | null;
+  meta_description: string | null;
+  company_name: string | null;
   logo_url: string | null;
+  logo_dark_url: string | null;
   favicon_url: string | null;
   primary_color: string;
   secondary_color: string | null;
@@ -109,7 +118,11 @@ type BrandingRow = {
 function toBranding(row: BrandingRow): PlatformBranding {
   return {
     platformName: row.platform_name,
+    tagline: row.tagline,
+    metaDescription: row.meta_description,
+    companyName: row.company_name,
     logoUrl: row.logo_url,
+    logoDarkUrl: row.logo_dark_url,
     faviconUrl: row.favicon_url,
     primaryColor: row.primary_color,
     secondaryColor: row.secondary_color,
@@ -140,7 +153,11 @@ function toBranding(row: BrandingRow): PlatformBranding {
 export function toInputFromBranding(branding: PlatformBranding): PlatformBrandingInput {
   return {
     platformName: branding.platformName,
+    tagline: branding.tagline ?? "",
+    metaDescription: branding.metaDescription ?? "",
+    companyName: branding.companyName ?? "",
     logoUrl: branding.logoUrl ?? "",
+    logoDarkUrl: branding.logoDarkUrl ?? "",
     faviconUrl: branding.faviconUrl ?? "",
     primaryColor: branding.primaryColor,
     secondaryColor: branding.secondaryColor ?? "",
@@ -165,7 +182,7 @@ export function toInputFromBranding(branding: PlatformBranding): PlatformBrandin
  * reasoning every other `requireModule()`-guarded query in this codebase follows). */
 export async function getPlatformBranding(): Promise<PlatformBranding> {
   await requireSuperadmin();
-  const supabase = await createClient({ schema: "platform" });
+  const supabase = createAdminClient({ schema: "platform" });
   const { data, error } = await supabase.from("branding").select("*").eq("id", true).single();
   if (error) throw error;
   return toBranding(data as BrandingRow);
@@ -177,7 +194,7 @@ export async function getPlatformBranding(): Promise<PlatformBranding> {
 const hexColor = z
   .string()
   .trim()
-  .regex(/^#[0-9a-fA-F]{6}$/, "Enter a 6-digit hex color, e.g. #2563eb");
+  .regex(/^#[0-9a-fA-F]{6}$/, "Enter a 6-digit hex color, e.g. #0067D9");
 const optionalHexColor = z
   .string()
   .trim()
@@ -193,6 +210,12 @@ const optionalEmail = z
   .trim()
   .transform((v) => (v === "" ? null : v))
   .pipe(z.string().email("Enter a valid email address").nullable());
+const shortText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Use ${max} characters or fewer`)
+    .transform((v) => (v === "" ? null : v));
 const optionalText = z
   .string()
   .trim()
@@ -215,11 +238,21 @@ const optionalBackgroundValue = z
 
 export const platformBrandingInputSchema = z
   .object({
-    platformName: z.string().trim().min(1, "Platform name is required"),
+    platformName: z.string().trim().min(1, "Platform name is required").max(40, "Use 40 characters or fewer"),
+    tagline: shortText(80),
+    metaDescription: shortText(300),
+    companyName: shortText(120),
     logoUrl: optionalUrl,
+    logoDarkUrl: optionalUrl,
     faviconUrl: optionalUrl,
-    primaryColor: hexColor,
-    secondaryColor: optionalHexColor,
+    // Buttons and the menu carry white text, so a pale colour is refused here rather than
+    // making them unreadable.
+    primaryColor: hexColor.refine((v) => contrast(v, "#ffffff") >= MIN_PRIMARY_CONTRAST, {
+      error: "Too light: white button text wouldn't be readable. Pick a darker shade.",
+    }),
+    secondaryColor: optionalHexColor.refine((v) => v === null || contrast(v, "#ffffff") >= MIN_SECONDARY_CONTRAST, {
+      error: "Too light: the menu's white text wouldn't be readable. Pick a darker shade.",
+    }),
     accentColor: optionalHexColor,
     loginHeadline: optionalText,
     loginSupportText: optionalText,
@@ -276,7 +309,12 @@ function fieldErrorsFrom(error: z.ZodError): Record<string, string> {
 function toRowUpdate(input: PlatformBrandingValues) {
   return {
     platform_name: input.platformName,
+    // `?? null`: a draft saved before BRAND-14 has none of the new fields.
+    tagline: input.tagline ?? null,
+    meta_description: input.metaDescription ?? null,
+    company_name: input.companyName ?? null,
     logo_url: input.logoUrl,
+    logo_dark_url: input.logoDarkUrl ?? null,
     favicon_url: input.faviconUrl,
     primary_color: input.primaryColor,
     secondary_color: input.secondaryColor,
@@ -309,10 +347,10 @@ export async function saveBrandingDraft(
     return { ok: false, fieldErrors: fieldErrorsFrom(parsed.error) };
   }
 
-  const supabase = await createClient({ schema: "platform" });
+  const supabase = createAdminClient({ schema: "platform" });
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await (await createClient()).auth.getUser();
   const draftUpdatedAt = new Date().toISOString();
 
   const { error } = await supabase
@@ -340,7 +378,7 @@ export async function getPlatformBrandingDraft(): Promise<{
   draftUpdatedAt: string | null;
 }> {
   await requireSuperadmin();
-  const supabase = await createClient({ schema: "platform" });
+  const supabase = createAdminClient({ schema: "platform" });
   const { data, error } = await supabase.from("branding").select("*").eq("id", true).single();
   if (error) throw error;
   const row = data as BrandingRow;
@@ -369,7 +407,7 @@ export async function publishBrandingDraft(): Promise<
   { ok: true; branding: PlatformBranding } | { ok: false; error: string }
 > {
   await requireSuperadmin();
-  const supabase = await createClient({ schema: "platform" });
+  const supabase = createAdminClient({ schema: "platform" });
 
   const { data: existing, error: readError } = await supabase
     .from("branding")
@@ -384,7 +422,7 @@ export async function publishBrandingDraft(): Promise<
 
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await (await createClient()).auth.getUser();
 
   const { data, error } = await supabase
     .from("branding")
@@ -401,6 +439,8 @@ export async function publishBrandingDraft(): Promise<
     .single();
   if (error) throw error;
 
+  // This server now; the caller clears the shared cache for the others.
+  await loadBrandUncached();
   return { ok: true, branding: toBranding(data as BrandingRow) };
 }
 
@@ -410,7 +450,7 @@ export async function publishBrandingDraft(): Promise<
  * get back to a clean slate). A no-op, not an error, when there is no draft to discard. */
 export async function discardBrandingDraft(): Promise<void> {
   await requireSuperadmin();
-  const supabase = await createClient({ schema: "platform" });
+  const supabase = createAdminClient({ schema: "platform" });
   const { error } = await supabase
     .from("branding")
     .update({ draft_data: null, draft_updated_by: null, draft_updated_at: null })
@@ -436,7 +476,7 @@ export type PublicLoginBranding = {
  * defaults to before a superadmin publishes anything, so falling back to this is
  * indistinguishable from a platform that simply hasn't been branded yet. */
 export const DEFAULT_PUBLIC_LOGIN_BRANDING: PublicLoginBranding = {
-  platformName: BRAND_NAME,
+  platformName: DEFAULT_BRAND.name,
   logoUrl: null,
   loginHeadline: null,
   loginSupportText: null,

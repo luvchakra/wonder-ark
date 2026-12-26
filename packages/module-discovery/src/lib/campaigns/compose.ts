@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { emailSendCheck } from "../messages/email-status";
 import { MERGE_FIELD_LABEL, cityOf, companyInWords, lineOfWorkInWords, renderTemplate, type MergeValues } from "./render";
 import { asLetter, oneName } from "./letter";
@@ -258,7 +259,7 @@ export function scheduleLines(input: {
       ? steps.length === 1
         ? "One email to each prospect, with no follow-up."
         : `${steps.length} emails to each prospect: ${gaps.join(", ")}.`
-      : `${steps.length} steps for each prospect: ${gaps.join(", ")}. WonderArk sends the emails. A step for you appears on the Today list when it is due; nothing is sent or dialled for it, and the steps after it wait until you mark it done.`;
+      : `${steps.length} steps for each prospect: ${gaps.join(", ")}. ${brandName()} sends the emails. A step for you appears on the Today list when it is due; nothing is sent or dialled for it, and the steps after it wait until you mark it done.`;
   return [
     `Emails go out on ${days}, between ${campaign.send_from_hour}:00 and ${campaign.send_to_hour}:00 (${campaign.timezone}), at the daily check at ${check.time}.`,
     own !== null && own < mailboxDailyLimit

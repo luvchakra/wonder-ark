@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
@@ -157,7 +158,7 @@ export function MailboxForm({ mailbox, action, defaultLimit }: { mailbox: Sender
             <p className="text-xs text-muted-foreground sm:col-span-2">
               {mailbox
                 ? "Change these only if your mail provider's settings differ."
-                : "Leave these blank and they are filled in from your address when its mail provider is one WonderArk knows (GoDaddy, Google, Microsoft 365, Zoho)."}
+                : `Leave these blank and they are filled in from your address when its mail provider is one ${brandName()} knows (GoDaddy, Google, Microsoft 365, Zoho).`}
             </p>
             <Field label="From name" name="fromName" defaultValue={mailbox?.fromName} autoComplete="off" />
             <Field label="Username (blank uses the address)" name="username" defaultValue={mailbox?.username} autoComplete="off" />
@@ -276,7 +277,7 @@ export function ScheduleForm({ campaign, steps, mailboxLimit, action }: { campai
         <legend className="text-sm font-medium">Follow-ups</legend>
         <p className="text-xs text-muted-foreground">
           The first email is sent first. For each later step, enter how many days after the step before it comes ({MIN_FOLLOW_UP_DAYS} to {MAX_FOLLOW_UP_DAYS}); leave it blank to
-          end the sequence there. WonderArk sends an email step. A call, WhatsApp or LinkedIn step is yours to do: it appears on the Today list with a draft when it is due,
+          end the sequence there. {brandName()} sends an email step. A call, WhatsApp or LinkedIn step is yours to do: it appears on the Today list with a draft when it is due,
           nothing is sent or dialled for it, and the steps after it wait until you mark it done. A new step needs its text written before the preview. One that has already
           been sent or done for someone can&apos;t be removed.
         </p>

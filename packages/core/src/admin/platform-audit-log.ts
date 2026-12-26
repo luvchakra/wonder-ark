@@ -83,6 +83,8 @@ export const NEW_RESOURCE_TYPES: AuditResourceType[] = [
   "platform_key",
   // PLATFORM-P1-19.1 -- the Feedback button switched on or off.
   "feedback_settings",
+  // BRAND-14 -- the name, logo, colours and contact details published.
+  "branding",
 ];
 
 /** The resource types with their own history table: the eleven PLATFORM-P0-17 built, and

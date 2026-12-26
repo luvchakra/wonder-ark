@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { BRAND_NAME } from "../lib/brand";
+import { brandName } from "../lib/brand";
 import { neutralizeFormula, toDateOnly, toNumber, toText, toZonedIso, zonedParts } from "./format";
 import type { ExportColumn, ExportColumnType, ExportRenderOptions, ExportWorkbookDefinition } from "./types";
 
@@ -103,7 +103,7 @@ function widthFor(column: ExportColumn<unknown>, rows: unknown[], timeZone: stri
 
 export async function toXlsx(workbook: ExportWorkbookDefinition, options: ExportRenderOptions): Promise<Uint8Array> {
   const book = new ExcelJS.Workbook();
-  book.creator = BRAND_NAME;
+  book.creator = brandName();
   book.created = options.generatedAt;
   book.modified = options.generatedAt;
 

@@ -1,3 +1,4 @@
+import { ensureBrand } from "@cofounderai/core/brand/load";
 import { resolveApiKey } from "@cofounderai/core/api-v1/auth.server";
 import { errorResponse } from "@cofounderai/core/api-v1/response";
 import { readReleaseInfo } from "@cofounderai/core/admin/platform-release";
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
     return response;
   }
 
+  await ensureBrand();
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) {
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large." } }, { status: 413 });

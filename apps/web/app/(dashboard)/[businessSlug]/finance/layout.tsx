@@ -1,6 +1,4 @@
-import type { Metadata } from "next";
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
-import { BRAND_TITLE_TEMPLATE } from "@cofounderai/core/brand/identity";
+import { moduleMetadata } from "@cofounderai/core/brand/identity";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import type { ReactNode } from "react";
@@ -17,7 +15,7 @@ import { setComplianceCountryAction, setComplianceRegimeAction } from "./actions
 /** BRAND-07: "Finance | WonderArk" in the browser tab. Absolute, with the template
  * re-declared: a plain title here would stop the root "%s | WonderArk" template from
  * reaching the pages below. */
-export const metadata: Metadata = { title: { absolute: `Finance | ${BRAND_NAME}`, template: BRAND_TITLE_TEMPLATE } };
+export const generateMetadata = moduleMetadata("Finance");
 
 const MODULE_NAME = moduleRegistry.find((m) => m.key === "gst")?.name ?? "Finance";
 

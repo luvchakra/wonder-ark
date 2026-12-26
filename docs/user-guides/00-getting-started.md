@@ -456,6 +456,15 @@ their business and the page. **Turn off feedback** removes the button for everyo
 a page loads and refuses new messages at once; what was already sent stays. **Turn on feedback**
 brings it back. Both need a reason and appear in Audit Search.
 
+**Branding** sets the name, tagline, logo, icon and colors used across the whole product: every
+page, the browser tab, exports and the emails it sends. The contact email, company name in
+the Terms, sign-in page wording, website footer and search description are there too, in the
+folded sections. **Save draft** changes nothing for anyone; **Preview draft** shows how it will
+look, and **Publish** makes it live for everyone straight away. If you change the name without
+uploading a logo, the new name appears as text where the logo was. Colors that would make
+white text unreadable are refused. The sign-up and password-reset emails, the web address and
+the screenshots on the landing page don't follow and are changed separately.
+
 **Email Provider** only keeps a record of the provider and addresses; nothing entered there
 connects or sends email. **Connect mailbox** on that page opens **Keys**, where WonderArk's own
 mailbox is set. A business connects its own mailbox under **Sending from** on a Discovery campaign.

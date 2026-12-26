@@ -1,3 +1,4 @@
+import { brandName } from "../lib/brand";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 
@@ -73,12 +74,12 @@ export type SafeHost =
   | { ok: false; reason: "invalid_host" | "invalid_port" | "private_address" | "not_found" };
 
 /** The words the page uses for a refusal. Fixed: nothing a server said is echoed. */
-export const HOST_REFUSAL_MESSAGE: Record<Extract<SafeHost, { ok: false }>["reason"], string> = {
+export const hostRefusalMessages = (): Record<Extract<SafeHost, { ok: false }>["reason"], string> => ({
   invalid_host: "Enter the mail server's host name, such as smtp.example.com, without http:// or a port.",
   invalid_port: "Use port 465 or 587 for sending, and 993 for reading replies.",
-  private_address: "That mail server's address is on a private network, so WonderArk won't connect to it.",
+  private_address: `That mail server's address is on a private network, so ${brandName()} won't connect to it.`,
   not_found: "That mail server's host name couldn't be found.",
-};
+});
 
 /**
  * Checks a user-supplied mail host and port, and returns the public address to connect

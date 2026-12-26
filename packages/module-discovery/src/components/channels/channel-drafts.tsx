@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import { Input } from "@cofounderai/core/ui/input";
 import { NativeSelect } from "@cofounderai/core/ui/native-select";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
@@ -28,7 +29,7 @@ export function ChannelDrafts({
     <section id="channel-drafts" className="flex scroll-mt-4 flex-col gap-3 rounded-md border p-4">
       <div className="flex flex-col gap-1">
         <h2 className="font-medium">Drafts for this channel</h2>
-        <p className="text-sm text-muted-foreground">WonderArk never posts or sends these. Copy a draft and use it yourself.</p>
+        <p className="text-sm text-muted-foreground">{brandName()} never posts or sends these. Copy a draft and use it yourself.</p>
       </div>
       <AiActionForm action={writeAction} buttonLabel="Write draft" pendingText="Writing..." formClassName="flex flex-wrap items-center gap-2">
         <NativeSelect name="variant" defaultValue="pitch" className="w-auto" aria-label="Draft">

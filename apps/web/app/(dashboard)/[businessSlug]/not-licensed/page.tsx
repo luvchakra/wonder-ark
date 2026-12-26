@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Lock } from "lucide-react";
@@ -54,7 +55,7 @@ export default async function NotLicensedPage({
   const { title, description } = isNotReleased
     ? {
         title: `Not available yet: ${featureName}`,
-        description: "WonderArk is adding features step by step, and this one isn't switched on for your business. Anything you already saved in it is kept.",
+        description: `${brandName()} is adding features step by step, and this one isn't switched on for your business. Anything you already saved in it is kept.`,
       }
     : describeReason(moduleName, reason, graceEndsAt, platformStatus, message);
   // PLATFORM-P0-07.2/07.3: a platform-wide full block (kill switch OR maintenance mode --
@@ -137,7 +138,7 @@ function describeReason(
       title: `${moduleName} is temporarily unavailable`,
       description:
         message ??
-        `${moduleName} has been temporarily disabled platform-wide by WonderArk. This is not a licensing issue on your account -- your license and data are unaffected, and access will return automatically once the module is re-enabled.`,
+        `${moduleName} has been temporarily disabled platform-wide by ${brandName()}. This is not a licensing issue on your account -- your license and data are unaffected, and access will return automatically once the module is re-enabled.`,
     };
   }
   if (!PLANS_PUBLISHED) {

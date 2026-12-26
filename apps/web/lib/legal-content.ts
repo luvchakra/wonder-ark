@@ -1,6 +1,6 @@
-import { BRAND_NAME } from "@cofounderai/core/lib/brand";
+import { brand, brandName } from "@cofounderai/core/lib/brand";
+import { WEBSITE_URL, contactEmail } from "./legal";
 import { FREE_UNTIL } from "@cofounderai/core/billing/free-period";
-import { CONTACT_EMAIL, WEBSITE_URL } from "./legal";
 
 /**
  * The words on /terms and /privacy. Each document is a list of sections, rendered in
@@ -16,24 +16,27 @@ import { CONTACT_EMAIL, WEBSITE_URL } from "./legal";
  */
 export type LegalSection = { id: string; title: string; body: string };
 
-const email = `[${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL})`;
+/** Who the agreement is with: the company set on Platform admin → Branding, or the product. */
+const companyName = () => brand().companyName ?? brandName();
 
-export const TERMS_INTRO = `These Terms of Service ("Terms") govern your use of ${BRAND_NAME} — the website at ${WEBSITE_URL}, the ${BRAND_NAME} web application, and every module offered through it (together, the "Service"). The Service is provided by ${BRAND_NAME} ("${BRAND_NAME}", "we", "us"). By creating an account or using the Service you agree to these Terms. If you use the Service on behalf of a company or other organisation, you confirm that you are authorised to accept these Terms for it, and "you" means that organisation.`;
+const emailLink = () => `[${contactEmail()}](mailto:${contactEmail()})`;
 
-export const TERMS_SECTIONS: LegalSection[] = [
+export const termsIntro = () => `These Terms of Service ("Terms") govern your use of ${brandName()} — the website at ${WEBSITE_URL}, the ${brandName()} web application, and every module offered through it (together, the "Service"). The Service is provided by ${companyName()} ("${brandName()}", "we", "us"). By creating an account or using the Service you agree to these Terms. If you use the Service on behalf of a company or other organisation, you confirm that you are authorised to accept these Terms for it, and "you" means that organisation.`;
+
+export const termsSections = (): LegalSection[] => [
   {
     id: "accounts",
     title: "Your account",
     body: `- You must be at least 18 years old and able to enter into a binding contract to use the Service.
 - Give us accurate information when you sign up, and keep it up to date.
 - Keep your password and sign-in methods secure. You are responsible for everything done through your account, including by people you invite to your businesses.
-- Tell us straight away at ${email} if you believe your account has been accessed without your permission.
+- Tell us straight away at ${emailLink()} if you believe your account has been accessed without your permission.
 - The Service is for business use. You may not resell it or give access to anyone outside your organisation other than the team members you invite through the product.`,
   },
   {
     id: "service",
     title: "The Service and its modules",
-    body: `${BRAND_NAME} is one portal with separately licensed modules — currently Discovery (customer acquisition, marketing and funding), Inventory, Service (field service management), CRM and Finance/GST compliance. You can use only the modules licensed to your business.
+    body: `${brandName()} is one portal with separately licensed modules — currently Discovery (customer acquisition, marketing and funding), Inventory, Service (field service management), CRM and Finance/GST compliance. You can use only the modules licensed to your business.
 
 We keep improving the Service, so features may be added, changed or retired over time. If we remove a feature you pay for in a way that materially reduces what you get, we will tell you in advance where we reasonably can.
 
@@ -55,7 +58,7 @@ Some features may be labelled beta or preview. They are provided for evaluation,
     body: `You can stop using a module or the whole Service at any time.
 
 - **Cancelling a module never deletes its data.** For 30 days after a module licence ends, its data stays available to you read-only. After that, access to the module is paused but the data is kept, and reactivating the licence restores everything.
-- **Closing your account.** Email ${email} from the account owner's address. We will delete or anonymise your data within 90 days of confirming the request, except for anything we must keep by law (for example, tax and invoicing records) or that remains in encrypted backups until they expire.
+- **Closing your account.** Email ${emailLink()} from the account owner's address. We will delete or anonymise your data within 90 days of confirming the request, except for anything we must keep by law (for example, tax and invoicing records) or that remains in encrypted backups until they expire.
 - **Getting a copy of your data.** Before you leave, you can export records wherever a module offers an export, or email us and we will provide a copy of your data.`,
   },
   {
@@ -96,23 +99,23 @@ When you use an AI feature, the content needed for that request is sent to the A
     body: `The Service helps you run your business; it does not replace professional advice.
 
 - **Tax and compliance.** GST, e-invoicing, e-way bill and other compliance features are tools to help you prepare and file. You remain responsible for the accuracy of your returns and filings and for meeting your deadlines.
-- **Funding.** The Funding features help you organise a fundraise — your investor pipeline, outreach, data room and diligence. They are not investment, legal or securities advice, and ${BRAND_NAME} is not a broker, exchange or fundraising platform. You are responsible for complying with the laws that apply to any offer of securities you make.
+- **Funding.** The Funding features help you organise a fundraise — your investor pipeline, outreach, data room and diligence. They are not investment, legal or securities advice, and ${brandName()} is not a broker, exchange or fundraising platform. You are responsible for complying with the laws that apply to any offer of securities you make.
 - **Accounting and financial reports** are produced from the data you enter; check them with a qualified professional before relying on them.`,
   },
   {
     id: "third-parties",
     title: "Third-party services",
-    body: `The Service works with third-party services — for example Google sign-in, email delivery, payment processing, messaging channels and AI providers. Your use of a third-party service is governed by that provider's own terms, and we are not responsible for the services they provide. If a third-party service changes or stops being available, the related feature of ${BRAND_NAME} may stop working.`,
+    body: `The Service works with third-party services — for example Google sign-in, email delivery, payment processing, messaging channels and AI providers. Your use of a third-party service is governed by that provider's own terms, and we are not responsible for the services they provide. If a third-party service changes or stops being available, the related feature of ${brandName()} may stop working.`,
   },
   {
     id: "availability",
     title: "Availability and support",
-    body: `We work to keep the Service available and secure, but we do not promise that it will be uninterrupted or error-free. We may carry out maintenance, which we will try to schedule to keep disruption low. Support is provided by email at ${email} unless your plan includes something more.`,
+    body: `We work to keep the Service available and secure, but we do not promise that it will be uninterrupted or error-free. We may carry out maintenance, which we will try to schedule to keep disruption low. Support is provided by email at ${emailLink()} unless your plan includes something more.`,
   },
   {
     id: "ip",
     title: "Our intellectual property",
-    body: `The Service, including its software, design, text and branding, belongs to ${BRAND_NAME} and its licensors. These Terms give you the right to use the Service while your account is active; they do not transfer any ownership to you. If you send us feedback or suggestions, we may use them without any obligation to you.`,
+    body: `The Service, including its software, design, text and branding, belongs to ${brandName()} and its licensors. These Terms give you the right to use the Service while your account is active; they do not transfer any ownership to you. If you send us feedback or suggestions, we may use them without any obligation to you.`,
   },
   {
     id: "disclaimers",
@@ -132,7 +135,7 @@ Nothing in these Terms limits liability that cannot be limited by law, such as l
   {
     id: "indemnity",
     title: "Indemnity",
-    body: `You agree to indemnify ${BRAND_NAME} against claims, losses and reasonable costs arising from your Customer Data, from your breach of these Terms, or from your breach of any law or third-party right in your use of the Service.`,
+    body: `You agree to indemnify ${brandName()} against claims, losses and reasonable costs arising from your Customer Data, from your breach of these Terms, or from your breach of any law or third-party right in your use of the Service.`,
   },
   {
     id: "termination",
@@ -152,19 +155,19 @@ Nothing in these Terms limits liability that cannot be limited by law, such as l
   {
     id: "contact",
     title: "Contact",
-    body: `Questions about these Terms? Email us at ${email}.`,
+    body: `Questions about these Terms? Email us at ${emailLink()}.`,
   },
 ];
 
-export const PRIVACY_INTRO = `This Privacy Policy explains how ${BRAND_NAME} ("we", "us") collects, uses, shares and protects personal data when you visit ${WEBSITE_URL} or use the ${BRAND_NAME} application (the "Service"), and the choices you have. It is written to meet India's Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000 and its rules.`;
+export const privacyIntro = () => `This Privacy Policy explains how ${brandName()} ("we", "us") collects, uses, shares and protects personal data when you visit ${WEBSITE_URL} or use the ${brandName()} application (the "Service"), and the choices you have. It is written to meet India's Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000 and its rules.`;
 
-export const PRIVACY_SECTIONS: LegalSection[] = [
+export const privacySections = (): LegalSection[] => [
   {
     id: "roles",
     title: "Who is responsible for your data",
-    body: `- **Your account information** — your name, email address and how you use ${BRAND_NAME} — is handled by us, and we decide how it is used. This policy covers it.
-- **Customer Data** — the records a business puts into the Service, such as its prospects, customers, contacts, employees and investors — belongs to that business. We process it on the business's behalf and only under its instructions. If your details are held in a business's ${BRAND_NAME} account and you want to access, correct or delete them, please contact that business; we will help them respond.
-- **Emails a business sends you through ${BRAND_NAME}** — such as outreach to prospects or investors — carry an unsubscribe link. One click stops further emails from that business through the Service; we keep only a one-way fingerprint of your address so the opt-out is honoured, not the address itself.`,
+    body: `- **Your account information** — your name, email address and how you use ${brandName()} — is handled by us, and we decide how it is used. This policy covers it.
+- **Customer Data** — the records a business puts into the Service, such as its prospects, customers, contacts, employees and investors — belongs to that business. We process it on the business's behalf and only under its instructions. If your details are held in a business's ${brandName()} account and you want to access, correct or delete them, please contact that business; we will help them respond.
+- **Emails a business sends you through ${brandName()}** — such as outreach to prospects or investors — carry an unsubscribe link. One click stops further emails from that business through the Service; we keep only a one-way fingerprint of your address so the opt-out is honoured, not the address itself.`,
   },
   {
     id: "collect",
@@ -172,7 +175,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     body: `- **Account details:** your name, email address and password (stored only as a secure hash by our authentication provider). If you sign in with Google, we receive your name, email address and profile picture from Google.
 - **Business details:** your business name, address, contact details and registration details such as a GSTIN, and the team members you invite.
 - **Content you add:** the records, messages and files you and your team enter or upload — for example prospects, contacts, inventory, jobs, invoices, marketing content, investor records and data-room documents.
-- **Messages sent through the Service:** emails you send from ${BRAND_NAME} and the replies they receive, and — if you connect them — messages from channels such as WhatsApp, Instagram or Facebook.
+- **Messages sent through the Service:** emails you send from ${brandName()} and the replies they receive, and — if you connect them — messages from channels such as WhatsApp, Instagram or Facebook.
 - **Payment details:** when you buy something, our payment provider collects your card or bank details. We receive only the payment status, amount and reference numbers — never your full card number.
 - **AI provider keys:** if you connect your own AI provider API key, we store it encrypted.
 - **Technical information:** your IP address, browser and device type, and logs of requests and errors, which our hosting providers record so the Service can run securely.`,
@@ -247,7 +250,7 @@ No system is perfectly secure. If we become aware of a personal data breach that
 - nominate another person to exercise your rights if you die or become incapacitated;
 - have a grievance about our handling of your data addressed.
 
-You can download a copy of the personal data we hold about you at any time from **Settings → Profile → Download my data**. To exercise any other right, email ${email} from the address on your account. We will respond within 30 days. If you are not satisfied with our response, you may complain to the Data Protection Board of India.`,
+You can download a copy of the personal data we hold about you at any time from **Settings → Profile → Download my data**. To exercise any other right, email ${emailLink()} from the address on your account. We will respond within 30 days. If you are not satisfied with our response, you may complain to the Data Protection Board of India.`,
   },
   {
     id: "cookies",
@@ -267,6 +270,6 @@ You can download a copy of the personal data we hold about you at any time from 
   {
     id: "contact",
     title: "Contact and grievance officer",
-    body: `For any question or complaint about privacy or this policy, contact our Grievance Officer at ${email}. We will acknowledge your complaint within 24 hours and aim to resolve it within 15 days.`,
+    body: `For any question or complaint about privacy or this policy, contact our Grievance Officer at ${emailLink()}. We will acknowledge your complaint within 24 hours and aim to resolve it within 15 days.`,
   },
 ];

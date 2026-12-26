@@ -1,3 +1,4 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
 import { Navbar } from "@/components/marketing/navbar";
 import { Hero } from "@/components/marketing/hero";
 import { FounderProblem } from "@/components/marketing/founder-problem";
@@ -18,7 +19,8 @@ import { Footer } from "@/components/marketing/footer";
 // straight to their dashboard by the proxy (packages/core/src/db/middleware.ts) before
 // this ever renders -- deliberately not decided here, so the page reads nothing at
 // request time and is prerendered once at build and served from the CDN.
-export default function Home() {
+export default async function Home() {
+  await loadBrand();
   return (
     <div className="landing-theme flex flex-1 flex-col bg-landing-bg text-landing-fg">
       <Navbar />

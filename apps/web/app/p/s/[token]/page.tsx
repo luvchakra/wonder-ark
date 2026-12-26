@@ -1,3 +1,5 @@
+import { loadBrand } from "@cofounderai/core/brand/load";
+import { brandName } from "@cofounderai/core/lib/brand";
 import type { Metadata } from "next";
 import { getSurvey } from "@cofounderai/module-discovery/lib/audience/public";
 import { SurveyForm } from "@cofounderai/module-discovery/components/audience/survey-form";
@@ -7,6 +9,7 @@ export const metadata: Metadata = { robots: { index: false } };
 
 /** DISC-CONS-P0-04.1: where a person answers the questions a business emailed them. */
 export default async function SurveyPage({ params }: { params: Promise<{ token: string }> }) {
+  await loadBrand();
   const { token } = await params;
   const survey = await getSurvey(token).catch(() => null);
   if (!survey) {
@@ -25,7 +28,7 @@ export default async function SurveyPage({ params }: { params: Promise<{ token: 
           <p className="text-sm text-muted-foreground">{survey.businessName} would like to hear from you.</p>
         </div>
         <SurveyForm action={answerSurveyAction.bind(null, token)} questions={survey.questions} />
-        <p className="text-center text-xs text-muted-foreground">Powered by WonderArk</p>
+        <p className="text-center text-xs text-muted-foreground">Powered by {brandName()}</p>
       </main>
     </div>
   );

@@ -1,3 +1,4 @@
+import { withBrandName } from "@cofounderai/core/lib/brand";
 import Link from "next/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { getPlatformKeysOverview, type PlatformKeyStatus } from "@cofounderai/core/admin/platform-keys";
@@ -121,7 +122,7 @@ function KeyRow({ status }: { status: PlatformKeyStatus }) {
     <li className="flex items-start justify-between gap-3 p-4">
       <div className="min-w-0">
         <p className="font-medium text-zinc-100">{status.label}</p>
-        <p className="text-xs text-zinc-500">{status.usedBy}</p>
+        <p className="text-xs text-zinc-500">{withBrandName(status.usedBy)}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           <StateBadge status={status} />
           {status.shown ? <span className="break-all font-mono text-zinc-400">{status.shown}</span> : null}

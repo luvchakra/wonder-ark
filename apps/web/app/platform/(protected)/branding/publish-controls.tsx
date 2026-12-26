@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -63,7 +64,7 @@ export function PublishControls({
         <p className="font-semibold text-amber-100">Unpublished draft</p>
         <p>
           {draftUpdatedAt ? `Saved ${formatDateTime(draftUpdatedAt)}. ` : null}
-          Live pages (e.g. the login screen) still show the last published version.
+          Everyone still sees the last published version.
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -116,12 +117,11 @@ export function PublishControls({
           </AlertDialogTrigger>
           <AlertDialogContent className={DIALOG_CLASS}>
             <AlertDialogHeader>
-              <AlertDialogTitle>Publish WonderArk branding?</AlertDialogTitle>
+              <AlertDialogTitle>Publish {brandName()} branding?</AlertDialogTitle>
               <AlertDialogDescription className="text-zinc-400">
-                This makes the draft live everywhere it&apos;s read -- immediately, for
-                every WonderArk customer (e.g. the public login page). This cannot be
-                undone from here; you would need to edit and publish again to change it
-                back.
+                The name, logo, colors and wording change for everyone straight away: the app,
+                the public pages and the emails it sends. To go back, edit and publish again.
+                Sign-up and password-reset emails are updated separately.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -135,11 +135,12 @@ export function PublishControls({
                     startTransition(async () => {
                       const result = await publishBrandingAction();
                       if (result.ok) {
-                        toast.success("Branding published.");
+                        // A full load: the name and colors are set when a page first opens.
+                        window.location.assign("/platform/branding");
                       } else {
                         toast.error(result.error);
+                        router.refresh();
                       }
-                      router.refresh();
                     })
                   }
                 >

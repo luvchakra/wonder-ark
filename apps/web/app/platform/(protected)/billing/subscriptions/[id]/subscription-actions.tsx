@@ -1,5 +1,6 @@
 "use client";
 
+import { brandName } from "@cofounderai/core/lib/brand";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Ban, GitCompare, RefreshCw, ShieldCheck } from "lucide-react";
@@ -118,7 +119,7 @@ function ComparisonResult({ differences, providerName }: { differences: SyncDiff
   if (differences.length === 0) {
     return (
       <p className="rounded-xl border border-emerald-900/60 bg-emerald-950/30 p-3 text-sm text-emerald-300">
-        In sync — WonderArk&apos;s record matches {providerName}.
+        In sync — {brandName()}&apos;s record matches {providerName}.
       </p>
     );
   }
@@ -134,7 +135,7 @@ function DifferencesTable({ differences, providerName }: { differences: SyncDiff
           <thead>
             <tr className="text-left text-xs text-zinc-400">
               <th className="py-1 pr-4 font-medium">Field</th>
-              <th className="py-1 pr-4 font-medium">WonderArk</th>
+              <th className="py-1 pr-4 font-medium">{brandName()}</th>
               <th className="py-1 font-medium">{providerName}</th>
             </tr>
           </thead>
@@ -288,7 +289,7 @@ function CancelDialog({ subscriptionId, cancelAtPeriodEnd }: { subscriptionId: s
         <DialogHeader>
           <DialogTitle>Cancel subscription</DialogTitle>
           <DialogDescription className="text-zinc-400">
-            The cancellation is sent to the provider first; WonderArk&apos;s record and licences follow what the provider
+            The cancellation is sent to the provider first; {brandName()}&apos;s record and licences follow what the provider
             returns. Cancelling never deletes the business&apos;s data.
           </DialogDescription>
         </DialogHeader>

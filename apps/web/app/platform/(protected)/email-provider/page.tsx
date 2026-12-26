@@ -1,3 +1,4 @@
+import { brandName } from "@cofounderai/core/lib/brand";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { getEmailProviderConfig } from "@cofounderai/core/admin/platform-email-provider";
@@ -33,7 +34,7 @@ export default async function PlatformEmailProviderPage() {
           <Link href="/platform/keys#email" className="font-medium underline hover:text-amber-100">
             Connect mailbox
           </Link>{" "}
-          for the emails WonderArk sends itself: invitations, billing notices, reminders, invoices and alerts.
+          for the emails {brandName()} sends itself: invitations, billing notices, reminders, invoices and alerts.
         </p>
         <p>
           A business connects its own mailbox for campaigns.{" "}

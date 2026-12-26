@@ -24,6 +24,7 @@ export const BRAND_ICON = {
   icon192: "/brand/icon-192.png",
   icon512: "/brand/icon-512.png",
   emailHeader: "/brand/email-header.png",
+  shareImage: "/brand/share-image.png",
 } as const;
 
 /** Intrinsic size of the email header, for its <img> width/height attributes. */

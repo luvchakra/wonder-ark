@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { PRIVACY_INTRO, PRIVACY_SECTIONS, TERMS_INTRO, TERMS_SECTIONS } from "./legal-content";
+import { privacyIntro, privacySections, termsIntro, termsSections } from "./legal-content";
 
 /**
  * PLATFORM-P1-09.1: a SHA-256 of the text /terms and /privacy serve, stored with each
@@ -7,6 +7,6 @@ import { PRIVACY_INTRO, PRIVACY_SECTIONS, TERMS_INTRO, TERMS_SECTIONS } from "./
  * active version. Server-only (node:crypto).
  */
 export function legalContentHash(document: "terms" | "privacy"): string {
-  const content = document === "terms" ? { intro: TERMS_INTRO, sections: TERMS_SECTIONS } : { intro: PRIVACY_INTRO, sections: PRIVACY_SECTIONS };
+  const content = document === "terms" ? { intro: termsIntro(), sections: termsSections() } : { intro: privacyIntro(), sections: privacySections() };
   return createHash("sha256").update(JSON.stringify(content)).digest("hex");
 }

@@ -97,6 +97,24 @@ async function main() {
       );
       assertEqual(psqlAsZoe(`select count(*) from platform.admins`), "1", "Zoe can see the superadmin roster");
 
+      console.log("Verifying BRAND-14: publishing is audited with the person who did it, a draft isn't, and only the server writes logos...");
+      psql(`
+        set local role service_role;
+        update platform.branding set draft_data = '{"platformName":"Draft"}'::jsonb, draft_updated_at = now() where id = true;
+        update platform.branding set platform_name = 'Northwind', updated_by = '${ZOE}', draft_data = null where id = true;
+      `);
+      assertEqual(
+        psql(`select string_agg(coalesce(actor_id::text, 'nobody') || ' ' || (new_value ->> 'platform_name'), ', ' order by performed_at) from platform.audit_log where resource_type = 'branding'`),
+        `${ZOE} Zoe's WonderArk, ${ZOE} Northwind`,
+        "both published names are in the audit log under Zoe; saving a draft is not",
+      );
+      for (const [who, as] of [["Alice", psqlAsAlice], ["Zoe", psqlAsZoe]]) {
+        assertThrows(
+          () => as(`insert into storage.objects (bucket_id, name) values ('platform-brand', 'logo-x.png')`),
+          `${who} cannot put a file in the brand bucket directly -- only the server can`,
+        );
+      }
+
       console.log("Verifying nobody -- superadmin included -- can INSERT a 2nd row or DELETE the singleton via RLS/grants...");
       assertThrows(
         () => psqlAsZoe(`insert into platform.branding (id, platform_name) values (false, 'Rogue')`),

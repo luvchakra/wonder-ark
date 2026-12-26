@@ -1137,6 +1137,7 @@ these ids (e.g. `BRAND-04`) as evidence of implementation. Brand board:
 | `BRAND-11` | Email/documents |
 | `BRAND-12` | Visual QA |
 | `BRAND-13` | Install banner (phones and tablets) |
+| `BRAND-14` | Name, logo and colours managed from the admin portal |
 
 ---
 
@@ -1220,3 +1221,12 @@ top of the app inviting them to install it. Rules, all in
   screenshots (the landing mock-ups are device-framed marketing images, not app captures).
   No service worker: none is needed to install, so the banner claims no offline use.
 
+---
+
+# 39. Branding managed from the admin portal (BRAND-14, 2026-12-25)
+
+Owner's request: enter a name, logo and colours in one place in the platform admin portal and
+have every screen and email follow. The Branding page existed (PLATFORM-P0-03) but only the
+sign-in page read it. Now `platform.branding` drives the product at run time; how, and what
+can't follow, is in `docs/DESIGN.md`, "Branding from the admin portal". This replaces the
+fixed identity of §3 and §7 with a default: an unbranded platform looks exactly as before.
