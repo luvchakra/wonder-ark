@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import { FileText, FolderOpen } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { Button } from "@cofounderai/core/ui/button";
@@ -36,7 +37,7 @@ export function EvidenceList({ evidence, downloadUrls }: { evidence: ComplianceE
             </div>
             {row.description ? <p className="text-xs text-muted-foreground">{row.description}</p> : null}
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <span>{new Date(row.createdAt).toLocaleDateString()}</span>
+              <span>{formatDate(row.createdAt)}</span>
               {row.retentionUntil ? <span>Retain until {row.retentionUntil}</span> : null}
             </div>
             <div className="flex justify-end">
@@ -72,7 +73,7 @@ export function EvidenceList({ evidence, downloadUrls }: { evidence: ComplianceE
                 <Badge variant="outline">{EVIDENCE_TYPE_LABEL[row.evidenceType]}</Badge>
               </TableCell>
               <TableCell className="max-w-64 truncate text-muted-foreground">{row.description ?? "—"}</TableCell>
-              <TableCell className="whitespace-nowrap text-muted-foreground">{new Date(row.createdAt).toLocaleDateString()}</TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(row.createdAt)}</TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground">{row.retentionUntil ?? "—"}</TableCell>
               <TableCell className="text-right">
                 {downloadUrls.has(row.attachmentId) ? (

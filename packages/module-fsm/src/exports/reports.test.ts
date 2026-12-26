@@ -1,3 +1,4 @@
+import { dayInZone } from "@cofounderai/core/lib/business-time";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExportContext } from "@cofounderai/core/exports/server";
 import { renderExport } from "@cofounderai/core/exports/render";
@@ -18,6 +19,10 @@ const listRevenueReportsForExport = vi.hoisted(() => vi.fn(async () => state.rev
 const listBalanceReportsForExport = vi.hoisted(() => vi.fn(async () => state.balances));
 const listPaymentsForExport = vi.hoisted(() => vi.fn(async () => state.payments));
 const listTimeReportsForExport = vi.hoisted(() => vi.fn(async () => state.time));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  getBusinessTimeZone: async () => "Asia/Kolkata",
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("./queries", () => ({
   listJobsCompletedForExport,
   listRevenueReportsForExport,
@@ -88,7 +93,7 @@ describe("fsm.reports (EXP-FSM-08)", () => {
 
   it("runs every report for the resolved business and the selector's date range", async () => {
     await fsmReportsExport.load(context, { range: "90d" });
-    const range = resolveReportRange("90d");
+    const range = resolveReportRange("90d", dayInZone(new Date(), "Asia/Kolkata"));
     expect(range.from).toBeTruthy();
     for (const fn of [listJobsCompletedForExport, listRevenueReportsForExport, listPaymentsForExport, listTimeReportsForExport]) {
       expect(fn).toHaveBeenCalledWith("biz-a", range);

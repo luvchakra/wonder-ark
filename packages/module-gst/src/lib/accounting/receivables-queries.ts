@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -95,7 +96,7 @@ export const getReceivables = cache(async (businessId: string): Promise<Receivab
     allocatedByDocument,
     creditedByDocument,
     partyNames,
-    new Date(),
+    new Date(`${await businessToday(businessId)}T00:00:00Z`),
   );
   return { items, summary: summariseReceivables(items), byParty: agingByParty(items) };
 });

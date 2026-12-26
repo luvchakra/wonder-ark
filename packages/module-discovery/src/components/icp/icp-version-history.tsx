@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import { Badge } from "@cofounderai/core/ui/badge";
 import type { IcpProfileVersion, IcpProfileVersionSource } from "../../lib/icp/types";
 
@@ -10,10 +11,6 @@ const SOURCE_BADGE_VARIANT: Record<IcpProfileVersionSource, "secondary" | "outli
   ai_generated: "secondary",
   user_edit: "outline",
 };
-
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
 
 /** Only the fields most useful for telling one version apart from another at a glance --
  * not every one of `IcpProfile`'s dozen list fields, which would make each expanded

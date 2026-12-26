@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { hasPermission } from "@cofounderai/core/rbac/require-permission";
@@ -31,7 +32,7 @@ export default async function FinancePeriodsPage({
     getActivationSettings(businessId),
   ]);
 
-  const currentFiscalYear = fiscalYearOf(new Date().toISOString().slice(0, 10), fiscalYearStartMonth);
+  const currentFiscalYear = fiscalYearOf(await businessToday(businessId), fiscalYearStartMonth);
   const openedYears = new Set(periods.map((p) => p.fiscal_year));
   const openableFiscalYears = [currentFiscalYear + 1, currentFiscalYear, currentFiscalYear - 1].filter(
     (year) => !openedYears.has(year),

@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { EmptyState } from "@cofounderai/core/ui/empty-state";
 import type { WatchlistEntryWithProspect } from "../../lib/watchlist/types";
@@ -41,7 +42,7 @@ export function WatchlistDashboard({
             <p className="text-muted-foreground">{row.watch_reason}</p>
             <div className="flex flex-col gap-1 text-xs text-muted-foreground">
               <span>Last signal: {row.lastSignalDescription ?? "None yet"}</span>
-              <span>Next review: {row.next_review_at ? new Date(row.next_review_at).toLocaleDateString() : "Not set"}</span>
+              <span>Next review: {row.next_review_at ? formatDate(row.next_review_at) : "Not set"}</span>
             </div>
           </li>
         ))}
@@ -70,7 +71,7 @@ export function WatchlistDashboard({
                 <td className="px-3 py-2">{row.currentScore ?? "—"}</td>
                 <td className="px-3 py-2 text-muted-foreground">{row.lastSignalDescription ?? "None yet"}</td>
                 <td className="px-3 py-2 text-muted-foreground">
-                  {row.next_review_at ? new Date(row.next_review_at).toLocaleDateString() : "Not set"}
+                  {row.next_review_at ? formatDate(row.next_review_at) : "Not set"}
                 </td>
               </tr>
             ))}

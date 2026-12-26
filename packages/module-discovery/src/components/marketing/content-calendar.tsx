@@ -1,3 +1,4 @@
+import { localToday } from "@cofounderai/core/lib/business-time";
 import Link from "next/link";
 import { CONTENT_STATUS_LABEL, type MarketingContent } from "../../lib/marketing/types";
 
@@ -34,7 +35,7 @@ export function ContentCalendar({
 
   const cells: (number | null)[] = [...Array(leading).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
   while (cells.length % 7 !== 0) cells.push(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
 
   const chip = (item: MarketingContent) => (
     <Link

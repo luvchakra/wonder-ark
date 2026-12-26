@@ -1,3 +1,4 @@
+import { localToday } from "@cofounderai/core/lib/business-time";
 import { Input } from "@cofounderai/core/ui/input";
 import { Field } from "./field";
 
@@ -17,7 +18,7 @@ const COUNT_FIELDS = [
  * stored as null; type 0 only when the channel really reported zero (§10).
  */
 export function MetricFields({ currency }: { currency: string | null }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">

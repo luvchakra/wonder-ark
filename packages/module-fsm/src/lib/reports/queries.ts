@@ -1,3 +1,5 @@
+import { addDays, dayInZone, instantInZone } from "@cofounderai/core/lib/business-time";
+import { businessToday, getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
 import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createFsmClient } from "../../db/server";
@@ -35,17 +37,15 @@ function withDateRange(query: QueryBuilder, column: string, range?: ReportDateRa
 /** For `timestamptz`-typed columns (`completed_at`, `started_at`) -- a plain calendar
  * date on the upper bound would cut off at that day's midnight, excluding the rest of the
  * day, so `to` is pushed to the end of that day. */
-function withTimestampRange(query: QueryBuilder, column: string, range?: ReportDateRange): QueryBuilder {
+function withTimestampRange(query: QueryBuilder, column: string, timeZone: string, range?: ReportDateRange): QueryBuilder {
   let q = query;
-  if (range?.from) q = q.gte(column, `${range.from}T00:00:00.000Z`);
-  if (range?.to) q = q.lte(column, `${range.to}T23:59:59.999Z`);
+  if (range?.from) q = q.gte(column, instantInZone(range.from, timeZone).toISOString());
+  if (range?.to) q = q.lt(column, instantInZone(addDays(range.to, 1), timeZone).toISOString());
   return q;
 }
 
-function defaultToCurrentMonth(): ReportDateRange {
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  return { from: monthStart.toISOString().slice(0, 10) };
+function defaultToCurrentMonth(timeZone: string): ReportDateRange {
+  return { from: `${dayInZone(new Date(), timeZone).slice(0, 7)}-01` };
 }
 
 /** Every fsm-issued invoice for this business, its own job (when it has one), and that
@@ -87,11 +87,13 @@ interface RawCompletedJob {
 }
 
 export const listJobsCompletedReport = cache(async (businessId: string, range?: ReportDateRange): Promise<JobsCompletedRow[]> => {
+  const timeZone = await getBusinessTimeZone(businessId);
   const fsm = await createFsmClient();
   const { data, error } = await allRows(() =>
     withTimestampRange(
       fsm.from("jobs").select("id, number, party_id, service_type_id, completed_at").eq("business_id", businessId).eq("status", "completed"),
       "completed_at",
+      timeZone,
       range,
     ).order("completed_at", { ascending: false }),
   );
@@ -314,7 +316,7 @@ export const listAccountAgingReport = cache(async (businessId: string): Promise<
   if (partiesError) throw partiesError;
   const nameById = new Map(parties.map((p) => [p.id, p.name]));
 
-  const today = new Date();
+  const today = new Date(`${await businessToday(businessId)}T00:00:00Z`);
   return overdue
     .map(({ doc, balance }) => {
       const dueDate = doc.due_date ?? doc.doc_date;
@@ -393,12 +395,14 @@ export const listPaymentsReport = cache(async (businessId: string, range?: Repor
  * documented simplification rather than a fabricated pay-period setting. */
 export const listTimecardsReport = cache(async (businessId: string, range?: ReportDateRange): Promise<TimecardRow[]> => {
   const fsm = await createFsmClient();
-  const effectiveRange = range ?? defaultToCurrentMonth();
+  const timeZone = await getBusinessTimeZone(businessId);
+  const effectiveRange = range ?? defaultToCurrentMonth(timeZone);
 
   const { data, error } = await allRows(() =>
     withTimestampRange(
       fsm.from("time_entries").select("employee_id, duration_minutes, is_billable").eq("business_id", businessId).not("duration_minutes", "is", null),
       "started_at",
+      timeZone,
       effectiveRange,
     ),
   );
@@ -442,12 +446,14 @@ export const listTimecardsReport = cache(async (businessId: string, range?: Repo
  * two employee-facing reports. */
 export const listProductivityReport = cache(async (businessId: string, range?: ReportDateRange): Promise<ProductivityRow[]> => {
   const fsm = await createFsmClient();
-  const effectiveRange = range ?? defaultToCurrentMonth();
+  const timeZone = await getBusinessTimeZone(businessId);
+  const effectiveRange = range ?? defaultToCurrentMonth(timeZone);
 
   const { data, error } = await allRows(() =>
     withTimestampRange(
       fsm.from("time_entries").select("employee_id, job_id, duration_minutes").eq("business_id", businessId).not("duration_minutes", "is", null),
       "started_at",
+      timeZone,
       effectiveRange,
     ),
   );

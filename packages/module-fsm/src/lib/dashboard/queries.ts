@@ -1,3 +1,5 @@
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { todayWindow } from "../events/windows";
 import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -31,14 +33,10 @@ export async function getDispatcherDashboard(
 ): Promise<DispatcherDashboard> {
   const supabase = await createClient();
 
-  const now = new Date();
-  const todayStart = new Date(now);
-  todayStart.setUTCHours(0, 0, 0, 0);
-  const scheduleEnd = new Date(todayStart);
-  scheduleEnd.setUTCDate(scheduleEnd.getUTCDate() + (range === "week" ? 7 : 1));
+  const { day: todayIso, start, end } = todayWindow(await getBusinessTimeZone(businessId), range === "week" ? 7 : 1);
 
   const [todaysEvents, unassignedJobsRes, jobsInProgressRes, invoices, opportunities, jobs] = await Promise.all([
-    listEventsForRange(businessId, todayStart.toISOString(), scheduleEnd.toISOString()),
+    listEventsForRange(businessId, start, end),
     allRows(() => supabase.from("jobs").select("*").eq("business_id", businessId).eq("status", "unscheduled").order("created_at", { ascending: false })),
     allRows(() => supabase.from("jobs").select("*").eq("business_id", businessId).eq("status", "in_progress").order("created_at", { ascending: false })),
     listInvoices(businessId),
@@ -53,13 +51,12 @@ export async function getDispatcherDashboard(
     attachPartyNames(businessId, jobsInProgressRes.data),
   ]);
 
-  const todayIso = todayStart.toISOString().slice(0, 10);
   const overdueInvoices = invoices.filter(
     (i) => i.status !== "voided" && i.status !== "paid" && i.due_date !== null && i.due_date < todayIso && i.balance_amount > 0,
   );
   const estimatesAwaitingResponse = opportunities.filter((o) => o.status === "estimate_sent");
 
-  return { todaysEvents, unassignedJobs, jobsInProgress, overdueInvoices, estimatesAwaitingResponse, jobs, invoices, opportunities };
+  return { today: todayIso, todaysEvents, unassignedJobs, jobsInProgress, overdueInvoices, estimatesAwaitingResponse, jobs, invoices, opportunities };
 }
 
 /** Same "no PostgREST embed, join in JS" pattern `jobs/queries.ts#listJobs` already

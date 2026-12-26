@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@cofounderai/core/ui/button";
@@ -213,7 +214,7 @@ export function ProspectsCards({
                       <StatusPill status={p.status} />
                       {p.isStuck ? (
                         <span
-                          title={`No activity since ${new Date(p.lastActivityAt).toLocaleDateString()}`}
+                          title={`No activity since ${formatDate(p.lastActivityAt)}`}
                           className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
                         >
                           Needs next step
@@ -321,7 +322,7 @@ function ProspectCard({
         <StatusPill status={p.status} />
         {p.isStuck ? (
           <span
-            title={`No activity since ${new Date(p.lastActivityAt).toLocaleDateString()}`}
+            title={`No activity since ${formatDate(p.lastActivityAt)}`}
             className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
           >
             Needs next step

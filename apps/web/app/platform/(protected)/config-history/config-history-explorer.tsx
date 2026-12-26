@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import { useState, useTransition } from "react";
 import { History, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -178,7 +179,7 @@ function VersionRow({
           {version.isCurrent ? <Badge variant="secondary">Current</Badge> : null}
         </button>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-zinc-500">{new Date(version.performedAt).toLocaleString()}</span>
+          <span className="text-xs text-zinc-500">{formatDateTime(version.performedAt)}</span>
           {restorable && !version.isCurrent && version.after ? (
             <RestoreVersionDialog
               resourceType={resourceType}

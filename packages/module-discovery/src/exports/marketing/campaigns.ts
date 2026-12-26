@@ -1,4 +1,5 @@
 // EXP-MKT-03 -- Campaign list export (/discovery/marketing/campaigns).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import type { CampaignFilters } from "../../lib/marketing/queries";
@@ -57,7 +58,7 @@ export const marketingCampaignsExport: ExportAdapter<Filters> = {
   }),
   async load(context, filters) {
     const campaigns = await listCampaignsForExport(context.businessId, filters);
-    const window = periodWindow(parsePeriod("365d"));
+    const window = periodWindow(parsePeriod("365d"), new Date(`${await businessToday(context.businessId)}T00:00:00Z`));
     const metrics = await listCampaignMetricsForExport(
       context.businessId,
       window,

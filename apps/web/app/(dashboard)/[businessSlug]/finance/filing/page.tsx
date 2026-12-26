@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getBusiness } from "@cofounderai/module-gst/lib/tenancy/queries";
@@ -8,11 +9,6 @@ import {
 } from "@cofounderai/module-gst/lib/filing/queries";
 import { GstFilingView } from "@cofounderai/module-gst/components/filing/gst-filing-view";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
-
-function currentPeriod(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
 
 function periodBounds(period: string): { start: string; end: string } {
   const [yearStr, monthStr] = period.split("-");
@@ -38,7 +34,7 @@ export default async function GstFilingPage({
   const business = await getBusiness(businessId);
   if (!business) notFound();
 
-  const period = periodParam || currentPeriod();
+  const period = periodParam || (await businessToday(businessId)).slice(0, 7);
   const { start, end } = periodBounds(period);
 
   const [profile, purchaseRegister, salesRegister] = await Promise.all([

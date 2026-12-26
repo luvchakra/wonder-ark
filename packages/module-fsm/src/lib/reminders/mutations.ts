@@ -1,3 +1,4 @@
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
 import { allRows } from "@cofounderai/core/db/read-all";
 import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createAdminClient as createCoreAdmin } from "@cofounderai/core/db/admin";
@@ -84,7 +85,10 @@ export async function sendDueReminders(): Promise<{ internalSent: number; custom
 
     const leadHours = leadHoursByBusiness.get(event.business_id) ?? DEFAULT_LEAD_HOURS;
     const dueAt = new Date(new Date(event.starts_at).getTime() - leadHours * 60 * 60 * 1000);
-    if (dueAt > now) continue;
+    // ARK-64: this runs once a day, so anything starting before the next run is due now. With a
+    // lead time under a day it would otherwise never be sent.
+    const nextRun = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    if (dueAt > now && new Date(event.starts_at) > nextRun) continue;
 
     let licensed = licensedCache.get(event.business_id);
     if (licensed === undefined) {
@@ -167,10 +171,12 @@ async function sendCustomerReminder(
 
   const { data: business } = await core.from("businesses").select("name, website").eq("id", event.business_id).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
-  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  // ARK-58: the server runs in UTC; the customer reads this on the business's clock.
+  const timeZone = await getBusinessTimeZone(event.business_id, core);
+  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone });
   const arrivalWindow =
     event.arrival_window_start && event.arrival_window_end
-      ? `, between ${new Date(event.arrival_window_start).toLocaleTimeString("en-IN", { timeStyle: "short" })} and ${new Date(event.arrival_window_end).toLocaleTimeString("en-IN", { timeStyle: "short" })}`
+      ? `, between ${new Date(event.arrival_window_start).toLocaleTimeString("en-IN", { timeStyle: "short", timeZone })} and ${new Date(event.arrival_window_end).toLocaleTimeString("en-IN", { timeStyle: "short", timeZone })}`
       : "";
 
   const result = await sendPlatformEmail({
@@ -208,7 +214,9 @@ async function sendInternalReminder(
 
   const { data: business } = await core.from("businesses").select("name, website").eq("id", event.business_id).maybeSingle();
   const brandName = business?.name ?? "Your business";
-  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  // ARK-58: the server runs in UTC; the customer reads this on the business's clock.
+  const timeZone = await getBusinessTimeZone(event.business_id, core);
+  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone });
   const body = event.description ? `Reminder: ${event.description} -- ${when}.` : `Reminder for ${when}.`;
 
   const result = await sendPlatformEmail({

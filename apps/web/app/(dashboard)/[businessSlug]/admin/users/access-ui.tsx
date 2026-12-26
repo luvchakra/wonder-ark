@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { moduleRegistry } from "@cofounderai/module-registry";
@@ -64,7 +65,7 @@ export function NoMembersPermission() {
 
 export function formatDay(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(iso);
 }
 
 export function displayName(member: { name: string | null; email: string | null }): string {

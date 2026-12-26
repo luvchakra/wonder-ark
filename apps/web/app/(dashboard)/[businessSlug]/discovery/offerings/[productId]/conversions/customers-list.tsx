@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import type { ProspectWithPipeline } from "@cofounderai/module-discovery/lib/prospects/queries";
 import { getHandoffStatusForProspect } from "@cofounderai/module-fsm/contract/index";
@@ -52,7 +53,7 @@ export async function CustomersList({
         <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 text-sm">
           <Link href={`${basePath}/${c.id}`} className="flex-1 hover:underline">
             <span className="font-medium">{c.company_name}</span>
-            <span className="ml-2 text-xs text-muted-foreground">Closed {new Date(c.lastActivityAt).toLocaleDateString()}</span>
+            <span className="ml-2 text-xs text-muted-foreground">Closed {formatDate(c.lastActivityAt)}</span>
           </Link>
           {c.party_id ? (
             <CreateOpportunityButton

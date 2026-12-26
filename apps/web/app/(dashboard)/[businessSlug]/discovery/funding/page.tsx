@@ -1,3 +1,5 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import Link from "next/link";
 import { Landmark, Plus } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -80,6 +82,7 @@ export default async function FundingDashboardPage({
     dataRoom,
     diligence,
     financeAvailable: financeData !== null,
+    today: await businessToday(businessId),
   });
 
   const count = (value: number, definition: string): Figure => ({ value, kind: "actual", definition });
@@ -238,7 +241,7 @@ export default async function FundingDashboardPage({
                 value: financeData?.runwayMonths ?? null,
                 kind: "actual",
                 definition: financeData
-                  ? `Cash ÷ average monthly loss over the last three complete months, read from Finance at ${new Date(financeData.asOf).toLocaleString("en-IN")}. Blank when the business is not losing money.`
+                  ? `Cash ÷ average monthly loss over the last three complete months, read from Finance at ${formatDateTime(financeData.asOf)}. Blank when the business is not losing money.`
                   : "Finance metrics unavailable: Finance is not licensed or not set up for this business.",
               }}
             />
@@ -253,7 +256,7 @@ export default async function FundingDashboardPage({
           </ul>
           {financeData ? (
             <>
-              <p className="text-sm font-medium">From Finance · read-only, as of {new Date(financeData.asOf).toLocaleString("en-IN")}</p>
+              <p className="text-sm font-medium">From Finance · read-only, as of {formatDateTime(financeData.asOf)}</p>
               <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                 <Stat label="Cash" value={formatAmount(financeData.cash, financeData.currency)} />
                 <Stat label="Revenue, last 3 months" value={formatAmount(financeData.revenueLast3Months, financeData.currency)} />

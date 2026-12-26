@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import { useState, useTransition } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -163,7 +164,7 @@ function AuditRow({ entry, expanded, onToggle }: { entry: AuditLogEntry; expande
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
           <span>{entry.performedByLabel}</span>
-          <span>{new Date(entry.performedAt).toLocaleString()}</span>
+          <span>{formatDateTime(entry.performedAt)}</span>
         </span>
       </button>
       {entry.reason ? <p className="pl-6 text-xs text-zinc-400">{entry.reason}</p> : null}

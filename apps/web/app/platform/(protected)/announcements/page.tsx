@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import {
   isAnnouncementActive,
   listAnnouncementFormOptions,
@@ -126,8 +127,8 @@ function audienceLabel(a: Announcement): string {
 
 function windowLabel(a: Announcement): string | null {
   if (!a.publishAt && !a.expireAt) return null;
-  const from = a.publishAt ? new Date(a.publishAt).toLocaleString() : "now";
-  const to = a.expireAt ? new Date(a.expireAt).toLocaleString() : "indefinitely";
+  const from = a.publishAt ? formatDateTime(a.publishAt) : "now";
+  const to = a.expireAt ? formatDateTime(a.expireAt) : "indefinitely";
   return `${from} -> ${to}`;
 }
 

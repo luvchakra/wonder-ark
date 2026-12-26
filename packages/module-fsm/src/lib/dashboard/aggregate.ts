@@ -1,11 +1,10 @@
+import { addDays } from "@cofounderai/core/lib/business-time";
 import type { BreakdownItem } from "@cofounderai/core/ui/breakdown-bars";
 import type { InvoiceListItem } from "../invoices/types";
 import type { Job, JobStatus } from "../jobs/types";
 import type { OpportunityListItem } from "../opportunities/types";
 
 export type { BreakdownItem };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const JOB_STATUS_ORDER: { key: JobStatus; label: string }[] = [
   { key: "unscheduled", label: "Unscheduled" },
@@ -35,9 +34,7 @@ export type RevenueTrendPoint = { date: string; label: string; total: number };
  * day present even at zero, same continuous-timeline shape as discovery's prospect
  * trend. This is billed revenue (what was invoiced), not collected cash -- the module
  * has no payments ledger yet to compute the latter from. */
-export function buildRevenueTrend(invoices: InvoiceListItem[], days = 30): RevenueTrendPoint[] {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+export function buildRevenueTrend(invoices: InvoiceListItem[], today: string, days = 30): RevenueTrendPoint[] {
   const totals = new Map<string, number>();
   for (const inv of invoices) {
     if (!isBillable(inv)) continue;
@@ -47,23 +44,20 @@ export function buildRevenueTrend(invoices: InvoiceListItem[], days = 30): Reven
 
   const points: RevenueTrendPoint[] = [];
   for (let i = days - 1; i >= 0; i--) {
-    const day = new Date(today.getTime() - i * DAY_MS);
-    const key = day.toISOString().slice(0, 10);
+    const key = addDays(today, -i);
     points.push({
       date: key,
-      label: day.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+      label: new Date(key).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" }),
       total: totals.get(key) ?? 0,
     });
   }
   return points;
 }
 
-export function computeRevenueThisMonth(invoices: InvoiceListItem[]): number {
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
+export function computeRevenueThisMonth(invoices: InvoiceListItem[], today: string): number {
+  const monthStart = `${today.slice(0, 7)}-01`;
   return invoices
-    .filter((inv) => isBillable(inv) && new Date(inv.doc_date) >= monthStart)
+    .filter((inv) => isBillable(inv) && inv.doc_date.slice(0, 10) >= monthStart)
     .reduce((sum, inv) => sum + Number(inv.total_amount), 0);
 }
 

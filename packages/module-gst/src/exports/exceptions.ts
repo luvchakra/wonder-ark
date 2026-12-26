@@ -13,7 +13,7 @@ import {
   RECONCILIATION_EXCEPTION_STATUS_LABEL,
   RECONCILIATION_EXCEPTION_TYPE_LABEL,
 } from "./labels";
-import { calendarPeriodParam } from "./periods";
+import { calendarPeriod, calendarPeriodParam } from "./periods";
 import { FINANCE_FILE_MODULE, FINANCE_LICENCE, FINANCE_READ_PERMISSIONS } from "./shared";
 
 /** A member's name for an id the queue stores (owner, resolver) -- the same join the
@@ -83,7 +83,7 @@ export const financeExceptionsExport: ExportAdapter<Record<string, never>> = {
   },
 };
 
-type ReconFilters = { period: string };
+type ReconFilters = { period: string | null };
 
 /**
  * /finance/reconciliation -- the GSTR-2B / IMS exceptions for the page's `?period=YYYY-MM`
@@ -96,17 +96,18 @@ export const financeReconciliationExceptionsExport: ExportAdapter<ReconFilters> 
   module: FINANCE_LICENCE,
   permissions: FINANCE_READ_PERMISSIONS,
   parseFilters: (params) => ({ period: calendarPeriodParam(params.get("period")) }),
-  describeFilters: (f) => ({ Period: f.period }),
+  describeFilters: (f) => ({ Period: f.period ?? "This month" }),
   async load(context, filters) {
+    const period = await calendarPeriod(context.businessId, filters.period);
     const [exceptions, name] = await Promise.all([
-      listReconciliationExceptions(context.businessId, filters.period),
+      listReconciliationExceptions(context.businessId, period),
       memberNames(context.businessId),
     ]);
     return {
       module: FINANCE_FILE_MODULE,
       resource: "reconciliation-exceptions",
-      title: `GST reconciliation exceptions ${filters.period}`,
-      metadata: { "Return period": filters.period },
+      title: `GST reconciliation exceptions ${period}`,
+      metadata: { "Return period": period },
       sheets: [
         {
           sheetName: "Reconciliation exceptions",

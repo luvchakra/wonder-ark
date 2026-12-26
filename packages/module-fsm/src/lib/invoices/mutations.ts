@@ -1,5 +1,5 @@
+import { isDuplicate, stableId } from "../shared/stable-id";
 import { allRowsIn } from "@cofounderai/core/db/read-all";
-import { createHash } from "node:crypto";
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
@@ -48,13 +48,14 @@ export async function getOrCreateInvoiceForJob(businessId: string, jobId: string
   if (jobError) throw jobError;
 
   const core = await coreClient();
-  const { data: doc, error: docError } = await core
+  // ARK-62: two clicks get the same id, so the second finds the first one's draft instead of
+  // starting another. A new draft after a void is keyed on the voided invoice.
+  const invoiceId = stableId(`fsm-job-invoice:${jobId}:${existing?.id ?? "first"}`);
+  const { error: docError } = await core
     .from("documents")
-    .insert({ business_id: businessId, doc_type: "invoice", source_module: "fsm", source_ref: { job_id: jobId }, party_id: job.party_id, status: "draft" })
-    .select("id")
-    .single();
+    .insert({ id: invoiceId, business_id: businessId, doc_type: "invoice", source_module: "fsm", source_ref: { job_id: jobId }, party_id: job.party_id, status: "draft" });
+  if (docError && isDuplicate(docError)) return invoiceId;
   if (docError) throw docError;
-  const invoiceId: string = doc.id;
 
   let copyFrom: string | null = existing?.id ?? null;
   if (!copyFrom && job.opportunity_id) {
@@ -130,16 +131,16 @@ export async function issueInvoice(businessId: string, invoiceId: string): Promi
   await recomputeAndPersistTotals(businessId, invoiceId);
   const cost = await costOfPartsOn(core, businessId, lines);
 
-  const { data: number, error: numberError } = await core.rpc("next_number", { p_business_id: businessId, p_scope: "invoice", p_prefix: "INV" });
-  if (numberError) throw numberError;
-
-  const { error: updateError } = await core.from("documents").update({
-    status: "issued",
-    number,
-    doc_date: new Date().toISOString().slice(0, 10),
-    ...(cost === null ? {} : { source_ref: { ...doc.source_ref, cost_of_goods: cost } }),
-  }).eq("id", invoiceId);
-  if (updateError) throw updateError;
+  // ARK-62: numbered, dated and marked issued in one step in the database. No number back
+  // means another click issued it first, and has told Finance.
+  const fsm = await createFsmClient();
+  const { data: number, error: issueError } = await fsm.rpc("issue_invoice", {
+    p_business_id: businessId,
+    p_invoice_id: invoiceId,
+    p_cost_of_goods: cost,
+  });
+  if (issueError) throw issueError;
+  if (!number) return;
 
   await publish({ businessId, type: "document.issued", payload: { invoiceId, docType: "invoice" }, requiredModule: "gst" });
 }
@@ -248,6 +249,20 @@ async function syncInvoiceStatusFromBalance(businessId: string, invoiceId: strin
   if (error) throw error;
 }
 
+async function allocatedBy(businessId: string, invoiceId: string, paymentId: string | undefined): Promise<number> {
+  if (!paymentId) return 0;
+  const core = await coreClient();
+  const { data, error } = await core
+    .from("payment_allocations")
+    .select("amount")
+    .eq("business_id", businessId)
+    .eq("document_id", invoiceId)
+    .eq("id", paymentId)
+    .maybeSingle();
+  if (error) throw error;
+  return Number(data?.amount ?? 0);
+}
+
 /** "Record manual payment (cash/cheque/UPI/bank/card-offline)... partial payments"
  * (PRD §2 Invoicing row) -- reuses `core.payments`/`payment_allocations` (D-7) as-is,
  * zero new schema. */
@@ -258,6 +273,8 @@ export async function recordManualPayment(
   enteredAmount: number,
   reference?: string,
   notes?: string,
+  /** ARK-63: made by the form, and the same on every retry, so one payment is recorded once. */
+  paymentId?: string,
 ): Promise<void> {
   await requireModule(businessId, "fsm");
   const amount = Math.round(enteredAmount * 100) / 100;
@@ -270,14 +287,15 @@ export async function recordManualPayment(
   if (invoice.status === "voided") throw new Error("This invoice was voided and can't take a payment.");
   // Same rule as Inventory's invoices: more than is owed would leave Finance with a customer
   // in credit against an invoice that is already settled.
-  const balance = await getDocumentBalance(invoiceId);
-  const owed = Math.round(Number(balance ? balance.balance_amount : invoice.total_amount) * 100) / 100;
+  const [balance, alreadyRecorded] = await Promise.all([getDocumentBalance(invoiceId), allocatedBy(businessId, invoiceId, paymentId)]);
+  // On a retry this payment is already in the balance, so it isn't counted against itself.
+  const owed = Math.round((Number(balance ? balance.balance_amount : invoice.total_amount) + alreadyRecorded) * 100) / 100;
   if (amount > owed) {
     throw new Error(owed > 0 ? `Only ₹${owed.toFixed(2)} is still owed on this invoice.` : "Nothing is owed on this invoice.");
   }
 
-  const payment = await recordPayment({ businessId, partyId: invoice.party_id, method, amount, reference: reference || null, notes: notes || null });
-  await allocatePayment({ businessId, paymentId: payment.id, documentId: invoiceId, amount });
+  const payment = await recordPayment({ id: paymentId, businessId, partyId: invoice.party_id, method, amount, reference: reference || null, notes: notes || null });
+  await allocatePayment({ id: paymentId, businessId, paymentId: payment.id, documentId: invoiceId, amount });
   await syncInvoiceStatusFromBalance(businessId, invoiceId);
 }
 
@@ -311,10 +329,7 @@ export async function voidInvoicePayment(
 }
 
 /** One id per invoice, so two voids at once can't raise two credit notes. */
-function voidCreditNoteId(invoiceId: string): string {
-  const h = createHash("sha256").update(`fsm-void-credit-note:${invoiceId}`).digest("hex");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
+const voidCreditNoteId = (invoiceId: string) => stableId(`fsm-void-credit-note:${invoiceId}`);
 
 /** The credit note that voids an invoice, created once however often the void is retried. */
 async function ensureVoidCreditNote(businessId: string, invoice: Invoice, reason?: string): Promise<string> {

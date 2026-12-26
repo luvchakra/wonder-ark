@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
@@ -311,7 +312,7 @@ function OutboundMessageCard({
             ) : null}
             {message.status === "sent" && message.sent_at ? (
               <span className="text-xs text-muted-foreground">
-                Sent {new Date(message.sent_at).toLocaleString()}
+                Sent {formatDateTime(message.sent_at)}
               </span>
             ) : null}
           </>
@@ -341,7 +342,7 @@ function OutboundMessageCard({
             ) : null}
             {message.status === "sent" && message.sent_at ? (
               <span className="text-xs text-muted-foreground">
-                Sent {new Date(message.sent_at).toLocaleString()}
+                Sent {formatDateTime(message.sent_at)}
               </span>
             ) : null}
           </>
@@ -881,7 +882,7 @@ export default async function ProspectDetailPage({
                 {researchBrief.confidence === "high" ? "High" : researchBrief.confidence === "medium" ? "Medium" : "Low"} confidence
               </span>
               <span className="text-xs text-muted-foreground">
-                Generated {new Date(researchBrief.generated_at).toLocaleString()}
+                Generated {formatDateTime(researchBrief.generated_at)}
               </span>
             </div>
             <div>

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { EmptyState } from "@cofounderai/core/ui/empty-state";
@@ -25,9 +26,9 @@ const STATUS_LABEL: Record<PipelineRunStatus, string> = {
   awaiting_approval: "Waiting for review",
 };
 
-function formatDateTime(iso: string | null): string {
+function whenLabel(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return formatDateTime(iso);
 }
 
 /** Whole minutes/seconds only -- a run spans real AI calls (seconds to low minutes), so
@@ -69,7 +70,7 @@ export function RunHistoryList({ businessId, productId, runs }: { businessId: st
           <li key={run.id}>
             <Link href={`${basePath}/${run.id}`} className="flex flex-col gap-2 p-3 text-sm hover:bg-accent">
               <div className="flex items-start justify-between gap-2">
-                <span className="font-medium">{formatDateTime(run.started_at)}</span>
+                <span className="font-medium">{whenLabel(run.started_at)}</span>
                 <Badge variant={STATUS_BADGE_VARIANT[run.status]}>{STATUS_LABEL[run.status]}</Badge>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -100,7 +101,7 @@ export function RunHistoryList({ businessId, productId, runs }: { businessId: st
             <TableRow key={run.id}>
               <TableCell>
                 <Link href={`${basePath}/${run.id}`} className="font-medium hover:underline">
-                  {formatDateTime(run.started_at)}
+                  {whenLabel(run.started_at)}
                 </Link>
               </TableCell>
               <TableCell className="text-muted-foreground">{TRIGGER_LABEL[run.trigger]}</TableCell>

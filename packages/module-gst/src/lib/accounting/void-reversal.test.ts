@@ -100,6 +100,10 @@ function makeClient() {
   };
 }
 
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  getBusinessTimeZone: async () => "Asia/Kolkata",
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("@cofounderai/core/db/admin", () => ({ createAdminClient: () => makeClient() }));
 vi.mock("../../db/admin", () => ({ createAdminClient: () => makeClient() }));
 vi.mock("../../db/server", () => ({ createClient: async () => makeClient() }));

@@ -387,8 +387,27 @@ export function reserveStock(
   return adjustStock(businessId, itemId, warehouseId, "reserve", quantity, reference);
 }
 
+export type ContractReservation = { itemId: string; warehouseId: string; quantity: number };
+
+/** What a reference (a job, an order) still holds reserved, by item and warehouse. */
+export async function listReservations(businessId: string, reference: string): Promise<ContractResult<ContractReservation[]>> {
+  const licenseError = await requireLicensed(businessId);
+  if (licenseError) return { ok: false, error: licenseError };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("reserved_for_reference", { _business_id: businessId, _reference: reference });
+  if (error) return { ok: false, error: error.message };
+  return {
+    ok: true,
+    data: ((data ?? []) as { item_id: string; warehouse_id: string; quantity: number | string }[]).map((r) => ({
+      itemId: r.item_id,
+      warehouseId: r.warehouse_id,
+      quantity: Number(r.quantity),
+    })),
+  };
+}
+
 /** Releases a previously reserved quantity back to available -- rejected if it would
- * release more than is currently reserved. */
+ * release more than is currently reserved, or more than the reference itself reserved. */
 export function releaseStock(
   businessId: string,
   itemId: string,
@@ -485,7 +504,8 @@ export async function getAlerts(businessId: string): Promise<ContractResult<Shel
 }
 
 /** Permanently consumes on-hand stock (e.g. parts used on a completed job) -- rejected
- * if not enough is currently available. */
+ * if not enough is currently available. What the same reference had reserved is used first,
+ * in the same step. */
 export function consumeStock(
   businessId: string,
   itemId: string,

@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MarketingContent } from "../../lib/marketing/types";
 
 const h = vi.hoisted(() => ({ listScheduledContent: vi.fn(), listContentForExport: vi.fn(), listNamesForExport: vi.fn() }));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../../lib/marketing/queries", () => ({ listScheduledContent: h.listScheduledContent }));
 vi.mock("./queries", () => ({ listContentForExport: h.listContentForExport, listNamesForExport: h.listNamesForExport }));
 

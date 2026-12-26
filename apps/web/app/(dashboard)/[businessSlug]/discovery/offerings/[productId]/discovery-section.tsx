@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getProduct, getWorkspaceForProduct } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { listPipelineStages, getLastCompletedPipelineRun } from "@cofounderai/module-discovery/lib/pipeline/queries";
@@ -28,7 +29,7 @@ export async function DiscoverySection({ params }: { params: Promise<{ businessS
     getAiApprovalMode(businessId),
   ]);
   const aiApprovalSettingsHref = `/${businessSlug}/business#ai-approvals`;
-  const lastRunAt = lastRun?.completed_at ? new Date(lastRun.completed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : null;
+  const lastRunAt = lastRun?.completed_at ? formatDate(lastRun.completed_at) : null;
   const hint = `${lastRunAt ? `Last run ${lastRunAt}` : "Never run"} · ${workspace.rediscovery_interval === "off" ? "not scheduled" : `repeats ${workspace.rediscovery_interval}`}`;
 
   return (

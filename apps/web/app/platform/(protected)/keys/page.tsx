@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import { withBrandName } from "@cofounderai/core/lib/brand";
 import Link from "next/link";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -126,7 +127,7 @@ function KeyRow({ status }: { status: PlatformKeyStatus }) {
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           <StateBadge status={status} />
           {status.shown ? <span className="break-all font-mono text-zinc-400">{status.shown}</span> : null}
-          {status.updatedAt ? <span className="text-zinc-500">· {new Date(status.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span> : null}
+          {status.updatedAt ? <span className="text-zinc-500">· {formatDate(status.updatedAt)}</span> : null}
         </div>
       </div>
       <KeyDialog status={status} />

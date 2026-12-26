@@ -1,4 +1,5 @@
 // EXP-FND-03 -- Investor readiness export (/discovery/funding/readiness).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import { listReadinessItems } from "../../lib/funding/queries";
@@ -19,7 +20,7 @@ export const fundingReadinessExport: ExportAdapter<Record<string, never>> = {
   parseFilters: () => ({}),
   async load(context) {
     const items = await listReadinessItems(context.businessId);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await businessToday(context.businessId);
     const columns: ExportColumn<ReadinessItem>[] = [
       { key: "category", header: "Category", getValue: (i) => READINESS_CATEGORY_LABEL[i.category] ?? i.category },
       { key: "requirement", header: "Requirement", getValue: (i) => i.title },

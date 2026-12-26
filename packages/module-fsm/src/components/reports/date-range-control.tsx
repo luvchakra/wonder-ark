@@ -1,3 +1,4 @@
+import { addDays } from "@cofounderai/core/lib/business-time";
 import { cn } from "@cofounderai/core/lib/utils";
 
 export type ReportRangePreset = "7d" | "30d" | "90d" | "month" | "year" | "all";
@@ -12,30 +13,19 @@ const PRESETS: { key: ReportRangePreset; label: string }[] = [
 ];
 
 /** Resolves a preset key to an inclusive `{from, to}` date range (plain YYYY-MM-DD),
- * `to` always today. "all" returns an unbounded range -- the previous, pre-date-range
+ * `to` always `today`, the business's own. "all" returns an unbounded range -- the previous, pre-date-range
  * behavior for every report except timecards/productivity, so picking it never hides
  * data a user could already see. */
-export function resolveReportRange(preset: string | undefined): { from?: string; to?: string } {
-  const today = new Date();
-  const to = today.toISOString().slice(0, 10);
-
+export function resolveReportRange(preset: string | undefined, today: string): { from?: string; to?: string } {
   switch (preset) {
     case "7d":
     case "30d":
-    case "90d": {
-      const days = Number(preset.replace("d", ""));
-      const from = new Date(today);
-      from.setDate(from.getDate() - (days - 1));
-      return { from: from.toISOString().slice(0, 10), to };
-    }
-    case "month": {
-      const from = new Date(today.getFullYear(), today.getMonth(), 1);
-      return { from: from.toISOString().slice(0, 10), to };
-    }
-    case "year": {
-      const from = new Date(today.getFullYear(), 0, 1);
-      return { from: from.toISOString().slice(0, 10), to };
-    }
+    case "90d":
+      return { from: addDays(today, 1 - Number(preset.replace("d", ""))), to: today };
+    case "month":
+      return { from: `${today.slice(0, 7)}-01`, to: today };
+    case "year":
+      return { from: `${today.slice(0, 4)}-01-01`, to: today };
     default:
       return {};
   }

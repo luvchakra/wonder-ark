@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getBusiness } from "@cofounderai/module-gst/lib/tenancy/queries";
@@ -9,11 +10,6 @@ import { ExceptionsList } from "@cofounderai/module-gst/components/reconciliatio
 import { syncReconciliationExceptionsAction, resolveExceptionAction, dismissExceptionAction } from "./actions";
 import { PeriodPicker } from "./period-picker";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
-
-function currentPeriod(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
 
 /**
  * COMPLY-P0-08.6/COMPLY-P0-11 (Reconciliation Exceptions UI): the first real screen for
@@ -33,7 +29,7 @@ export default async function ComplianceReconciliationPage({
   const businessId = await resolveBusinessIdBySlug(businessSlug);
   if (!businessId) notFound();
   const { period: periodParam } = await searchParams;
-  const period = periodParam || currentPeriod();
+  const period = periodParam || (await businessToday(businessId)).slice(0, 7);
 
   const [business, exceptions, canManage] = await Promise.all([
     getBusiness(businessId),

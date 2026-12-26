@@ -1,4 +1,5 @@
 // EXP-FIN-01 -- Finance Dashboard export (/finance/dashboard).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportSheet } from "@cofounderai/core/exports/types";
 import { AGING_BUCKETS, AGING_BUCKET_LABELS, type AgingSummary } from "../lib/accounting/aging";
@@ -54,7 +55,7 @@ export const financeDashboardExport: ExportAdapter<Record<string, never>> = {
   parseFilters: () => ({}),
   async load(context) {
     const businessId = context.businessId;
-    const asOf = new Date().toISOString().slice(0, 10);
+    const asOf = await businessToday(businessId);
     const [gst, risk, calendar, snapshot, unposted, activation, receivables, payables, bankAccounts, currency] =
       await Promise.all([
         getComplianceDashboard(businessId),

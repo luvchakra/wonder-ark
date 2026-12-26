@@ -22,10 +22,15 @@ const listJobRowsForExport = vi.hoisted(() => vi.fn(async () => state.jobs));
 const listInvoicesForExport = vi.hoisted(() => vi.fn(async () => state.invoices));
 const listOpportunityRowsForExport = vi.hoisted(() => vi.fn(async () => state.opportunities));
 const describeEventsForExport = vi.hoisted(() => vi.fn(async () => state.details));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  getBusinessTimeZone: async () => "Asia/Kolkata",
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../lib/events/queries", () => ({ listEventsForRange }));
 vi.mock("./queries", () => ({ listJobRowsForExport, listInvoicesForExport, listOpportunityRowsForExport, describeEventsForExport }));
 
-import { dashboardScheduleWindow, fsmDashboardExport } from "./dashboard";
+import { fsmDashboardExport } from "./dashboard";
+import { todayWindow } from "../lib/events/windows";
 
 const context: ExportContext = {
   businessId: "biz-a",
@@ -77,11 +82,11 @@ describe("fsm.dashboard (EXP-FSM-01)", () => {
 
   it("reads the resolved business's data and the page's schedule window", async () => {
     await fsmDashboardExport.load(context, { range: "week" });
-    const window = dashboardScheduleWindow("week");
+    const window = todayWindow("Asia/Kolkata", 7);
     expect(listEventsForRange).toHaveBeenCalledWith("biz-a", window.start, window.end);
     for (const fn of [listJobRowsForExport, listInvoicesForExport, listOpportunityRowsForExport]) expect(fn).toHaveBeenCalledWith("biz-a");
-    const today = dashboardScheduleWindow("today", new Date("2026-09-26T20:00:00Z"));
-    expect(today).toEqual({ start: "2026-09-26T00:00:00.000Z", end: "2026-09-27T00:00:00.000Z", todayIso: "2026-09-26" });
+    const today = todayWindow("Asia/Kolkata", 1, new Date("2026-09-26T20:00:00Z"));
+    expect(today).toEqual({ start: "2026-09-26T18:30:00.000Z", end: "2026-09-27T18:30:00.000Z", day: "2026-09-27" });
   });
 
   it("has one sheet per dataset, Summary first (the CSV)", async () => {

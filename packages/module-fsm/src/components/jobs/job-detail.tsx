@@ -622,6 +622,9 @@ export function JobDetail({
                         <div key={line.itemId} className="flex flex-col gap-2 border-b border-border pb-2 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                           <p className="text-sm">
                             {line.itemName} <span className="text-xs text-muted-foreground">(planned {line.quantity} {line.unit})</span>
+                            {job.parts_consumption?.some((l) => l.itemId === line.itemId && l.notTaken) ? (
+                              <span className="block text-xs text-destructive">Not taken from stock: there wasn&apos;t enough.</span>
+                            ) : null}
                           </p>
                           <div className="flex gap-2">
                             <div className="flex flex-col gap-1">

@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import { loadBrand } from "@cofounderai/core/brand/load";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -109,7 +110,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         </div>
         <div className="mt-2 flex justify-between gap-3">
           <dt className="text-muted-foreground">Expires</dt>
-          <dd>{invitation.expiresAt ? new Date(invitation.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—"}</dd>
+          <dd>{invitation.expiresAt ? formatDate(invitation.expiresAt) : "—"}</dd>
         </div>
       </dl>
       <AcceptInvitationButton token={token} />

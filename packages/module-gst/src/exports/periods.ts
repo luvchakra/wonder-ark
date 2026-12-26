@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { getActivationSettings } from "../lib/activation/queries";
 import { fiscalYearLabel, fiscalYearOf, monthlyPeriodsForFiscalYear, type PeriodSeed } from "../lib/accounting/periods";
 
@@ -16,10 +17,6 @@ export function isIsoDate(value: string | null | undefined): value is string {
   return typeof value === "string" && ISO_DATE.test(value);
 }
 
-function todayUtc(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export type FiscalContext = {
   fiscalYear: number;
   fiscalYearStartMonth: number;
@@ -34,7 +31,7 @@ export type FiscalContext = {
  * finance/gst-ledger and finance/filing-readiness all derive it. */
 export async function getFiscalContext(businessId: string): Promise<FiscalContext> {
   const { fiscalYearStartMonth } = await getActivationSettings(businessId);
-  const today = todayUtc();
+  const today = await businessToday(businessId);
   const fiscalYear = fiscalYearOf(today, fiscalYearStartMonth);
   const year = monthlyPeriodsForFiscalYear(fiscalYear, fiscalYearStartMonth);
   const thisMonth = year.find((p) => p.startDate <= today && today <= p.endDate) ?? year[0]!;
@@ -45,7 +42,7 @@ export async function getFiscalContext(businessId: string): Promise<FiscalContex
  * the current fiscal year; anything else falls back to the current month. */
 export async function resolveFiscalMonth(businessId: string, period: string): Promise<PeriodSeed> {
   const { year } = await getFiscalContext(businessId);
-  const today = todayUtc();
+  const today = await businessToday(businessId);
   return (
     year.find((p) => p.gstPeriod === period) ??
     year.find((p) => p.startDate <= today && today <= p.endDate) ??
@@ -67,17 +64,14 @@ export async function resolveReportRange(
   };
 }
 
-/** finance/filing and finance/reconciliation's `currentPeriod()`: this calendar month,
- * `YYYY-MM`, on the server's clock. */
-export function currentCalendarPeriod(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+/** finance/filing and finance/reconciliation: a well-formed `?period=YYYY-MM`, or null,
+ * which `calendarPeriod` turns into the business's current month. */
+export function calendarPeriodParam(value: string | null | undefined): string | null {
+  return typeof value === "string" && YEAR_MONTH.test(value) ? value : null;
 }
 
-/** A `?period=` value the export will use: a well-formed `YYYY-MM`, or this month. The
- * pages pass the raw value through; an export only ever queries a real month. */
-export function calendarPeriodParam(value: string | null | undefined): string {
-  return typeof value === "string" && YEAR_MONTH.test(value) ? value : currentCalendarPeriod();
+export async function calendarPeriod(businessId: string, period: string | null): Promise<string> {
+  return period ?? (await businessToday(businessId)).slice(0, 7);
 }
 
 /** finance/filing's `periodBounds()`: first and last day of a `YYYY-MM` month. */
