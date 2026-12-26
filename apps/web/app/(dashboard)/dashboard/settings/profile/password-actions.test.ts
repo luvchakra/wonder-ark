@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   isCurrentPassword: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@cofounderai/core/auth/delete-account", () => ({ deleteAccount: vi.fn(), cleanUpDeletedAccount: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ origin: "https://app.example.com" }) }));
 vi.mock("@cofounderai/core/auth/current-password", () => ({ isCurrentPassword: h.isCurrentPassword }));
 vi.mock("@cofounderai/core/db/server", () => ({ createClient: async () => ({ auth: h }) }));

@@ -49,6 +49,27 @@ export async function platformSender(): Promise<PlatformSender | null> {
   return found ? { fromEmail: found.fromEmail, fromName: found.fromName } : null;
 }
 
+/**
+ * ARK-43: for an email to a business's own customer, sent from the platform's mailbox. The
+ * customer knows the business, not us: an estimate from "WonderArk Support" looked like it came
+ * from a stranger, and its replies went to our mailbox. "via" keeps the name honest, since the
+ * address is ours. Replies go to the business when it has given a contact email.
+ */
+export function onBehalfOf(businessName: string, contactEmail?: string | null): { fromName: string; replyTo?: string } {
+  const reply = contactEmail?.trim();
+  return { fromName: `${businessName} via ${brandName()}`, ...(reply ? { replyTo: reply } : {}) };
+}
+
+/**
+ * HUB-35: for an email that can be sent twice and whose button matters. Gmail groups emails
+ * with the same subject and folds the repeated part, button included, behind "•••". The time
+ * makes each subject its own. IST is named because the reader may be anywhere.
+ */
+export function distinctSubject(subject: string, now = new Date()): string {
+  const time = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", second: "2-digit" });
+  return `${subject} · ${time} IST`;
+}
+
 export type PlatformEmail = Omit<OutboundEmail, "fromEmail" | "fromName"> & { fromName?: string };
 
 /** Sends one email from the platform's mailbox. Not set up: "failed", with what to do. */

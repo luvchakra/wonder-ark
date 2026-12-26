@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireSuperadmin } from "../rbac/platform-admin";
 import { brandName } from "../lib/brand";
-import { platformSender, sendPlatformEmail } from "../email/platform-mailer";
+import { distinctSubject, platformSender, sendPlatformEmail } from "../email/platform-mailer";
 import { renderEmailHtml, renderEmailText } from "../email/render";
 import { SITE_URL } from "../site";
 import { loadPlatformKeys } from "./platform-key-store";
@@ -38,7 +38,7 @@ export async function sendPlatformTestEmail(input: PlatformTestEmailInput): Prom
   const body = `This is a test from ${brandName()}'s admin portal. If you can read it, the mailbox on the Keys page can send email.`;
   const result = await sendPlatformEmail({
     to,
-    subject,
+    subject: distinctSubject(subject),
     text: renderEmailText(body),
     html: renderEmailHtml({ brandName: brandName(), heading: subject, body, websiteUrl: SITE_URL, replyToEmail: from, platform: true }),
   });

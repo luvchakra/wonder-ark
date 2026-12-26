@@ -5,7 +5,7 @@ import { prepareOutreachEmail } from "@cofounderai/core/privacy/suppression";
 import { SITE_URL } from "@cofounderai/core/site";
 import { loadMailboxForSending } from "../campaigns/mailbox";
 import { sendViaSmtp, type SendResult, type SmtpDeps } from "../campaigns/smtp";
-import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { messagingRefusal } from "./rules";
 
 /**
@@ -105,7 +105,7 @@ export async function sendLeadEmail(input: {
       input.smtp,
     );
   } else {
-    result = await sendPlatformEmail({ to: lead.email, subject: input.subject, headers, text, html }, input.smtp);
+    result = await sendPlatformEmail({ ...onBehalfOf(brandName), to: lead.email, subject: input.subject, headers, text, html }, input.smtp);
   }
 
   const sent = result.status === "sent";

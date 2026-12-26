@@ -1,5 +1,5 @@
 import { allRows } from "@cofounderai/core/db/read-all";
-import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createAdminClient as createCoreAdmin } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { createAdminClient as createFsmAdmin } from "../../db/admin";
@@ -148,6 +148,13 @@ async function resolveSubjectLabelAndParty(
   return null;
 }
 
+/** The zone the business works in. The server runs in UTC, so without it a reminder named a time
+ * hours away from the real appointment. */
+async function businessTimeZone(core: ReturnType<typeof createCoreAdmin>, businessId: string): Promise<string> {
+  const { data } = await core.from("business_settings").select("timezone").eq("business_id", businessId).maybeSingle();
+  return (data?.timezone as string | null | undefined) || "Asia/Kolkata";
+}
+
 async function sendCustomerReminder(
   fsm: ReturnType<typeof createFsmAdmin>,
   core: ReturnType<typeof createCoreAdmin>,
@@ -168,15 +175,17 @@ async function sendCustomerReminder(
   }
   if (!toEmail) return false;
 
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", event.business_id).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", event.business_id).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
-  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const timeZone = await businessTimeZone(core, event.business_id);
+  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone });
   const arrivalWindow =
     event.arrival_window_start && event.arrival_window_end
-      ? `, between ${new Date(event.arrival_window_start).toLocaleTimeString("en-IN", { timeStyle: "short" })} and ${new Date(event.arrival_window_end).toLocaleTimeString("en-IN", { timeStyle: "short" })}`
+      ? `, between ${new Date(event.arrival_window_start).toLocaleTimeString("en-IN", { timeStyle: "short", timeZone })} and ${new Date(event.arrival_window_end).toLocaleTimeString("en-IN", { timeStyle: "short", timeZone })}`
       : "";
 
   const result = await sendPlatformEmail({
+    ...onBehalfOf(brandName, business?.contact_email),
     to: toEmail,
     subject: `Upcoming appointment reminder from ${brandName}`,
     text: renderEmailText(`This is a reminder about your upcoming appointment on ${when}${arrivalWindow}.`),
@@ -184,7 +193,7 @@ async function sendCustomerReminder(
       brandName,
       body: `This is a reminder about your **upcoming appointment** on ${when}${arrivalWindow}.`,
       websiteUrl: business?.website ?? null,
-      replyToEmail: fromAddress,
+      replyToEmail: business?.contact_email ?? fromAddress,
     }),
   });
   // An unknown outcome (the connection ended after the server may have taken it) is
@@ -209,9 +218,10 @@ async function sendInternalReminder(
   const emails = (profiles ?? []).map((p) => p.email).filter((e): e is string => Boolean(e));
   if (emails.length === 0) return false;
 
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", event.business_id).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", event.business_id).maybeSingle();
   const brandName = business?.name ?? "Your business";
-  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const timeZone = await businessTimeZone(core, event.business_id);
+  const when = new Date(event.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone });
   const body = event.description ? `Reminder: ${event.description} -- ${when}.` : `Reminder for ${when}.`;
 
   const result = await sendPlatformEmail({

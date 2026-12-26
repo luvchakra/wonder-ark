@@ -1,5 +1,5 @@
 import { allRows } from "@cofounderai/core/db/read-all";
-import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { inboundEmailKey } from "@cofounderai/core/messages/inbound-key";
@@ -69,7 +69,7 @@ async function sendParticipantNotification(businessId: string, jobId: string, me
   if (emails.length === 0) return;
 
   const core = createCoreAdminClient({ schema: "core" });
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", businessId).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", businessId).maybeSingle();
   const brandName = business?.name ?? "Your business";
   await sendPlatformEmail({
       to: emails,
@@ -98,13 +98,17 @@ export async function sendJobMessage(businessId: string, jobId: string, body: st
   const {
     data: { user },
   } = await core.auth.getUser();
-  const { data: business } = await core.from("businesses").select("name, website").eq("id", businessId).maybeSingle();
+  const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", businessId).maybeSingle();
   const brandName = business?.name ?? "Your service provider";
+  // Once inbound email is set up, a reply to the shared mailbox is filed on this job, so it must
+  // keep going there. Until then nobody would see it, so it goes to the business.
+  const replyTo = (await platformKey("EMAIL_INBOUND_WEBHOOK_SECRET")) ? null : business?.contact_email;
   const result = await sendPlatformEmail({
+    ...onBehalfOf(brandName, replyTo),
     to: toEmail,
     subject: subject?.trim() || `Message from ${brandName}`,
     text: renderEmailText(trimmed),
-    html: renderEmailHtml({ brandName, body: trimmed, websiteUrl: business?.website ?? null, replyToEmail: fromAddress }),
+    html: renderEmailHtml({ brandName, body: trimmed, websiteUrl: business?.website ?? null, replyToEmail: replyTo ?? fromAddress }),
   });
   if (result.status !== "sent") throw new Error(`Could not send the message: ${result.reason}`);
 

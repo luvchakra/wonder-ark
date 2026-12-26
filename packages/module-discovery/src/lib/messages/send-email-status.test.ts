@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
 }));
 
 // EMAIL-SMTP-01: the platform's SMTP mailbox sends when the workspace has none of its own.
-vi.mock("@cofounderai/core/email/platform-mailer", () => ({
+vi.mock("@cofounderai/core/email/platform-mailer", () => ({ onBehalfOf: (name: string, replyTo?: string | null) => ({ fromName: `${name} via WonderArk`, ...(replyTo ? { replyTo } : {}) }), 
   EMAIL_NOT_SET_UP: "Email sending isn't set up yet.",
   platformSender: async () => ({ fromEmail: "founder@widgets.example", fromName: "Widgets" }),
   sendPlatformEmail: (...args: unknown[]) => h.send(...(args as [never])),

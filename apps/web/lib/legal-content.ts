@@ -225,7 +225,8 @@ We may also disclose personal data if the law requires it, to protect the rights
     title: "How long we keep it",
     body: `- We keep your account and Customer Data for as long as your account is active.
 - **Cancelling a module does not delete its data.** It stays read-only for 30 days, is then kept but inaccessible, and is restored if you reactivate the module.
-- If you ask us to close your account, we delete or anonymise your data within 90 days of confirming the request, except for records we must keep by law (such as invoices and tax records) and copies in encrypted backups, which are deleted as the backups expire.
+- You can delete your account yourself on your Profile page. Your sign-in, profile and access are deleted at once. A business only you belong to is switched off, and its records are kept.
+- If you ask us to close your account or delete a business's data, we delete or anonymise your data within 90 days of confirming the request, except for records we must keep by law (such as invoices and tax records) and copies in encrypted backups, which are deleted as the backups expire.
 - Technical logs are kept for a limited period for security and troubleshooting.`,
   },
   {

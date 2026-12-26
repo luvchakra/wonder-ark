@@ -265,6 +265,18 @@ export async function platformGateRedirect(
   return null;
 }
 
+/** Whether the Auth server says this browser's session has ended. Anything else that goes wrong
+ * (a timeout, a rate limit) is not an answer. */
+async function sessionIsOver(supabase: { auth: { getUser(): Promise<{ error: unknown }> } }): Promise<boolean> {
+  try {
+    const { error } = await supabase.auth.getUser();
+    const { name, status } = (error ?? {}) as { name?: string; status?: number };
+    return name === "AuthSessionMissingError" || status === 401 || status === 403;
+  } catch {
+    return false;
+  }
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -307,7 +319,7 @@ export async function updateSession(request: NextRequest) {
     supabase.auth.getClaims(),
     host.kind === "organization" ? lookUpOrgHost(host.label) : Promise.resolve(null),
   ]);
-  const user = claims?.claims ?? null;
+  let user = claims?.claims ?? null;
 
   const { pathname } = request.nextUrl;
 
@@ -366,6 +378,22 @@ export async function updateSession(request: NextRequest) {
   // A button on a page, not someone arriving at one.
   const isServerAction = request.method === "POST" && request.headers.has("next-action");
 
+  // ARK-43: a session ended elsewhere (the password was changed, or the account deleted) still
+  // passes the local check above for up to an hour. Pressing Save then showed "Auth session
+  // missing!", and reloading bounced between sign-in and an error page. So the two moments it
+  // matters, a button press and arriving at a front door, ask the Auth server; other pages don't pay
+  // for the round trip. Only a clear "that session is over" signs the browser out: when the
+  // Auth server can't be reached, the person stays signed in.
+  const atFrontDoor = !isServerAction && (isAuthPath || (pathname === "/" && !orgSlug) || (landingOnly && pathname === "/dashboard"));
+  if (user && (atFrontDoor || (isServerAction && isProtected)) && (await sessionIsOver(supabase))) {
+    await supabase.auth.signOut({ scope: "local" });
+    user = null;
+  }
+  const withSessionCookies = (response: NextResponse) => {
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    return response;
+  };
+
   // Serve an organization's page from its internal route, keeping the refreshed session
   // cookies, and remember the address for the main address's hand-off.
   const respond = () => {
@@ -401,10 +429,12 @@ export async function updateSession(request: NextRequest) {
     // redirect re-posts the action to /login, which can't run it, and the person sees a raw
     // "unexpected response" error. This header is how Next tells its own client to navigate.
     if (isServerAction) {
-      return new NextResponse(null, {
-        status: 303,
-        headers: { "x-action-redirect": `${url.pathname}${url.search};push` },
-      });
+      return withSessionCookies(
+        new NextResponse(null, {
+          status: 303,
+          headers: { "x-action-redirect": `${url.pathname}${url.search};push` },
+        }),
+      );
     }
     return NextResponse.redirect(url);
   }
@@ -427,7 +457,7 @@ export async function updateSession(request: NextRequest) {
   // ARK-44: only for someone arriving, never for a button press. After sign-in the browser can
   // stay on /dashboard while showing another page, and redirecting a press sent it to /go,
   // which refuses a POST: Log Out and every other button there did nothing.
-  if (user && !isServerAction && (isAuthPath || (pathname === "/" && !orgSlug) || (landingOnly && pathname === "/dashboard"))) {
+  if (user && atFrontDoor) {
     const url = request.nextUrl.clone();
     url.pathname = orgSlug ? "/" : landingOnly ? "/go" : "/dashboard";
     return NextResponse.redirect(url);

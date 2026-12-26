@@ -1,4 +1,4 @@
-import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { distinctSubject, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { requireModule } from "@cofounderai/core/licensing/queries";
@@ -179,17 +179,18 @@ async function tryNotifyCustomerOnTheWay(businessId: string, eventId: string): P
     const toEmail = await resolveEventCustomerEmail(businessId, eventId);
 
     const core = await coreClient();
-    const { data: business } = await core.from("businesses").select("name, website").eq("id", businessId).maybeSingle();
+    const { data: business } = await core.from("businesses").select("name, website, contact_email").eq("id", businessId).maybeSingle();
     const brandName = business?.name ?? "Your service provider";
 
     // EMAIL-SMTP-01: the platform's SMTP mailbox (Platform admin → Keys).
     const fromAddress = (await platformSender())?.fromEmail;
     if (!fromAddress) return;
     const result = await sendPlatformEmail({
-      to: toEmail,
-      subject: `${brandName} is on the way`,
+      ...onBehalfOf(brandName, business?.contact_email),
+    to: toEmail,
+      subject: distinctSubject(`${brandName} is on the way`),
       text: renderEmailText("Your technician is on the way."),
-      html: renderEmailHtml({ brandName, body: "Your technician is **on the way**.", websiteUrl: business?.website ?? null, replyToEmail: fromAddress }),
+      html: renderEmailHtml({ brandName, body: "Your technician is **on the way**.", websiteUrl: business?.website ?? null, replyToEmail: business?.contact_email ?? fromAddress }),
     });
     if (result.status !== "sent") console.error(`notifyOnTheWay: the notification email wasn't confirmed sent: ${result.reason}`);
   } catch (err) {

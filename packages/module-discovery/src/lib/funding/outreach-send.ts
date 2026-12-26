@@ -1,4 +1,4 @@
-import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { prepareOutreachEmail } from "@cofounderai/core/privacy/suppression";
 
@@ -30,6 +30,7 @@ export async function deliverInvestorEmail(input: {
     return { ok: false, provider: "smtp", reason: "This investor unsubscribed from your emails, so it wasn't sent." };
   }
   const result = await sendPlatformEmail({
+    ...onBehalfOf(input.brandName),
     to: input.to,
     subject: input.subject,
     headers: compliance.headers,

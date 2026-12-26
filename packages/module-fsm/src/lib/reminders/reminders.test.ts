@@ -5,7 +5,7 @@ const s = vi.hoisted(() => ({ client: null as unknown, startsAt: "", lead: 48 })
 const send = vi.hoisted(() => vi.fn(async () => ({ status: "sent" })));
 vi.mock("@cofounderai/core/db/admin", () => ({ createAdminClient: () => s.client }));
 vi.mock("../../db/admin", () => ({ createAdminClient: () => s.client }));
-vi.mock("@cofounderai/core/email/platform-mailer", () => ({ platformSender: async () => ({ fromEmail: "a@example.com" }), sendPlatformEmail: send }));
+vi.mock("@cofounderai/core/email/platform-mailer", () => ({ onBehalfOf: () => ({}), platformSender: async () => ({ fromEmail: "a@example.com" }), sendPlatformEmail: send }));
 
 import { sendDueReminders } from "./mutations";
 

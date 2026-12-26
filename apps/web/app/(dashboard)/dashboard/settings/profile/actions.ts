@@ -1,8 +1,10 @@
 "use server";
 
-import { unstable_rethrow } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
+import { after } from "next/server";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { cleanUpDeletedAccount, deleteAccount } from "@cofounderai/core/auth/delete-account";
 import { isCurrentPassword } from "@cofounderai/core/auth/current-password";
 import { createClient } from "@cofounderai/core/db/server";
 import type { RenameActionState } from "@cofounderai/module-discovery/lib/tenancy/types";
@@ -151,4 +153,37 @@ export async function emailPasswordLinkAction(): Promise<PasswordActionState> {
   });
   if (error) return { error: error.message };
   return { success: `We've asked for a link to be sent to ${user.email}. It can take a few minutes.` };
+}
+
+/** ARK-43: delete your own account. The person proves it's them with their password, or by
+ * typing their address when they have none. Everything else is decided and done in one step by
+ * the database (core.delete_account). */
+export async function deleteAccountAction(
+  _prevState: PasswordActionState,
+  formData: FormData,
+): Promise<PasswordActionState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return { error: "Not authenticated." };
+
+  if ((user.identities ?? []).some((identity) => identity.provider === "email")) {
+    const password = String(formData.get("deletePassword") ?? "");
+    if (!password) return { error: "Enter your password." };
+    const check = await isCurrentPassword(user.email, password);
+    if ("error" in check) return { error: check.error };
+    if (!check.matches) return { error: "That isn't your password." };
+  } else if (String(formData.get("deleteEmail") ?? "").trim().toLowerCase() !== user.email.toLowerCase()) {
+    return { error: "Type your email address exactly as shown." };
+  }
+
+  const result = await deleteAccount({ id: user.id, email: user.email });
+  if (!result.ok) return { error: result.error };
+
+  // The account is gone whatever happens next: clear this browser, then the email and photo.
+  await supabase.auth.signOut({ scope: "local" });
+  const { id, email } = user;
+  after(() => cleanUpDeletedAccount({ id, email, plan: result.plan }));
+  redirect("/login?deleted=1");
 }

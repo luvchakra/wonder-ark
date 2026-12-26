@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { platformSender, sendPlatformEmail } from "../email/platform-mailer";
+import { distinctSubject, platformSender, sendPlatformEmail } from "../email/platform-mailer";
 import { z } from "zod";
 import { createAdminClient } from "../db/admin";
 import { createClient } from "../db/server";
@@ -287,13 +287,13 @@ async function sendInvitationEmail(businessId: string, email: string, roleId: st
   ]
     .filter(Boolean)
     .join("\n\n");
-  const subject = `You're invited to ${business?.name ?? brandName()}`;
+  const heading = `You're invited to ${business?.name ?? brandName()}`;
   const action = { label: "Accept the invitation", url: link };
   try {
     const result = await sendPlatformEmail({
       to: email,
-      subject,
-      html: renderEmailHtml({ brandName: brandName(), heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
+      subject: distinctSubject(heading),
+      html: renderEmailHtml({ brandName: brandName(), heading, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
       text: renderEmailText(body, null, action),
     });
     return result.status === "sent";
