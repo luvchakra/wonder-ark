@@ -15,7 +15,7 @@ const DB = [
   "test-platform-schema-manifest.mjs",
   "test-views-security-invoker.mjs",
 ];
-const select = (files, event) => selectAffected(files, DB, { event });
+const select = (files) => selectAffected(files, DB);
 const FULL = { code: true, unit: "all", lint: "all", build: true, db: "all" };
 
 test("docs-only changes skip typecheck, lint, unit tests, build and DB tests", () => {
@@ -87,17 +87,6 @@ test("changing CI itself runs every unit test, the whole lint, every DB test and
   assert.deepEqual(select(["scripts/lint-changed.mjs"]), FULL);
   assert.deepEqual(select(["scripts/lib/rls-test-harness.mjs"]), FULL);
   assert.deepEqual(select(["supabase/tests/local-stub.sql"]), FULL);
-});
-
-test("a merge to main runs every unit test and the whole lint, and stays affected-only otherwise", () => {
-  assert.deepEqual(select(["packages/module-fsm/src/lib/jobs.ts"], "push"), {
-    code: true,
-    unit: "all",
-    lint: "all",
-    build: true,
-    db: "",
-  });
-  assert.equal(select(["docs/x.md"], "push").code, false);
 });
 
 test("nothing selects end-to-end tests: they run nightly", () => {

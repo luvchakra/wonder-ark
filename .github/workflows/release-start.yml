@@ -1,11 +1,19 @@
-# A second way to start a release. Normally the hosting service tells GitHub that a new version is built, and
-# release.yml starts. If that signal hasn't come within 12 minutes of a merge, this starts it. If it can't, the
-# run fails, and the portal tells the founder after 25 minutes. See docs/ops/releases.md, "Signals that don't come".
+# Makes sure that every merge gets its release. release.yml starts at the merge itself; this is the second way:
+# Vercel's signal that a version is built starts it when nothing else has, or when its tests come first and need
+# the address. If both signals fail, the portal tells the founder after 25 minutes. See docs/ops/releases.md,
+# "Signals that don't come".
 name: Release start
 
 on:
   push:
     branches: [main]
+  repository_dispatch:
+    types: [vercel.deployment.ready, vercel.deployment.error, vercel.deployment.failed]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit that was just merged to main (full)"
+        required: true
 
 permissions:
   contents: read
@@ -13,6 +21,8 @@ permissions:
 jobs:
   started:
     name: Did its release start?
+    # Other builds (a branch, a test site) send the same signal and are skipped here. So does deleting an old build.
+    if: github.event_name != 'repository_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main' && github.event.client_payload.state.detail != 'deployment_deleted')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -23,17 +33,20 @@ jobs:
       actions: write # starts release.yml
       id-token: write
     env:
-      RELEASE_SHA: ${{ github.sha }}
+      RELEASE_SHA: ${{ github.event.client_payload.git.sha || inputs.sha || github.sha }}
+      CANDIDATE_URL: ${{ github.event.client_payload.url }}
+      FAILED: ${{ github.event.action == 'vercel.deployment.error' || github.event.action == 'vercel.deployment.failed' }}
+      VERCEL_CONFIG: apps/web/vercel.json # has the "skip this build" rule
       GITHUB_TOKEN: ${{ github.token }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
+          ref: ${{ env.RELEASE_SHA }}
           fetch-depth: 50 # the app's own "skip this build" rule compares with the commit before
           persist-credentials: false
-      # From apps/web, where vercel.json has that rule (vercel-ignore-build.sh).
-      - run: node ../../scripts/release.mjs merged
-        working-directory: apps/web
+      - run: node scripts/release.mjs ${{ github.event_name == 'repository_dispatch' && 'built' || 'merged' }}
       - name: Start it
         if: env.START == 'true'
-        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$RELEASE_SHA" -f url="$START_URL"
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$RELEASE_SHA" -f url="$START_URL" -f failed="$FAILED"

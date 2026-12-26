@@ -16,7 +16,7 @@
  * End-to-end tests never run here: they run nightly (.github/workflows/e2e-nightly.yml).
  *
  * Usage: node scripts/ci-affected.mjs <base-ref>   (no base, or an unknown one -> full run)
- * CI_EVENT=push (a merge to main) always runs every unit test and the whole lint.
+ * The nightly and manual runs of ci.yml pass no base, so they run everything.
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
@@ -72,7 +72,7 @@ const MIGRATION_AREAS = {
   platform: ["platform"],
 };
 
-export function selectAffected(changedFiles, dbScripts = allDbTestScripts(), { event = "pull_request" } = {}) {
+export function selectAffected(changedFiles, dbScripts = allDbTestScripts()) {
   const files = changedFiles.filter(Boolean);
   if (files.some((file) => FULL_RUN_TRIGGERS.some((re) => re.test(file)))) return { ...FULL };
 
@@ -101,7 +101,7 @@ export function selectAffected(changedFiles, dbScripts = allDbTestScripts(), { e
     if (script && dbScripts.includes(script[1])) db.add(script[1]);
   }
 
-  const everything = event === "push" || codeFiles.some((file) => CONFIG_TRIGGERS.some((re) => re.test(file)));
+  const everything = codeFiles.some((file) => CONFIG_TRIGGERS.some((re) => re.test(file)));
   return {
     code: codeFiles.length > 0,
     unit: everything ? "all" : "changed",
@@ -123,10 +123,9 @@ function changedFilesSince(base) {
 function main() {
   const base = process.argv[2];
   const changed = base && !/^0+$/.test(base) ? changedFilesSince(base) : null;
-  const event = process.env.CI_EVENT ?? "pull_request";
-  const result = changed ? selectAffected(changed, allDbTestScripts(), { event }) : { ...FULL };
+  const result = changed ? selectAffected(changed) : { ...FULL };
   const lines = Object.entries(result).map(([key, value]) => `${key}=${value}`);
-  console.log(changed ? `${changed.filter(Boolean).length} file(s) changed since ${base} (${event})` : "No usable base: full run");
+  console.log(changed ? `${changed.filter(Boolean).length} file(s) changed since ${base}` : "No usable base: full run");
   console.log(lines.join("\n"));
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
 }

@@ -16,7 +16,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
+          sparse-checkout: scripts
           persist-credentials: false
       - run: node scripts/release.mjs dropped
         continue-on-error: true
