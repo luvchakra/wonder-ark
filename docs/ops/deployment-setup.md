@@ -56,10 +56,14 @@ own address (PLATFORM-P1-14.4).
 
 **Sign-up, password-reset and other account emails (ARK-83)** are written and sent by the app from
 this same mailbox, with the published branding. Supabase Auth still makes the links and counts the
-emails; its **Send Email Hook** (Supabase dashboard → **Authentication → Hooks**) hands each one to
-`https://<main address>/api/webhooks/auth-email`, signed with `AUTH_EMAIL_HOOK_SECRET`. Set the same
-value (`v1,whsec_<base64>`) in both places, the app's first. Supabase waits 5 seconds, so a slow
-send finishes after the answer; failures are in the server log as `[auth-email]`, on Platform Admin's System Health page and in an email to platform admins (`AccountEmailNotSent`).
+emails. Its **Send Email Hook** (Supabase dashboard → **Authentication → Hooks**, type **Postgres**,
+schema `platform`, function `queue_auth_email`) puts each one in `platform.auth_emails`, and the
+database posts it to `<main address>/api/webhooks/auth-email`, so nobody signing up waits for a
+server or a mailbox. Before switching the hook on, say where the app is:
+`insert into platform.auth_email_settings (app_url) values ('https://<main address>');`
+Each row there says how that email ended, with the mail server's Message-ID, and is kept for 30
+days. One that surely didn't go is tried twice more; if it still fails it is on Platform Admin's System Health page and emailed to platform admins; one
+that never reached the app is found by the daily check.
 
 **If these emails stop arriving, switch the hook off.** Supabase then sends its own versions again,
 through its own SMTP settings (**Authentication → Emails → SMTP Settings**), which must stay filled

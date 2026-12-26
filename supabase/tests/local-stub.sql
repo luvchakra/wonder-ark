@@ -15,6 +15,9 @@ do $$ begin
   if not exists (select from pg_roles where rolname = 'service_role') then
     create role service_role nologin bypassrls;
   end if;
+  if not exists (select from pg_roles where rolname = 'supabase_auth_admin') then
+    create role supabase_auth_admin nologin;
+  end if;
 end $$;
 
 create schema if not exists auth;
@@ -38,6 +41,15 @@ create or replace function auth.uid() returns uuid
 language sql stable
 as $func$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$func$;
+
+-- pg_net's http_post, which only notes the request here (platform.queue_auth_email uses it).
+create schema if not exists net;
+create table if not exists net.http_request_queue (id bigserial primary key, url text, headers jsonb, body bytea, timeout_milliseconds int);
+create or replace function net.http_post(url text, body jsonb default '{}'::jsonb, params jsonb default '{}'::jsonb, headers jsonb default '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds int default 5000) returns bigint
+language sql
+as $func$
+  insert into net.http_request_queue (url, headers, body, timeout_milliseconds) values (url, headers, convert_to(body::text, 'UTF8'), timeout_milliseconds) returning id
 $func$;
 
 create schema if not exists storage;
