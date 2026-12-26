@@ -1,7 +1,7 @@
 # Releases: from a merge to the live site (ARK-01)
 
 WonderArk uses the release pipeline of wonderapps.biz. Every merge to `main` goes live by itself as
-soon as Vercel has built it, and is recorded in the day's change request (`CHG-12`) on the WonderApps
+soon as Vercel has built it (the release starts at the merge, beside the build), and is recorded in the day's change request (`CHG-12`) on the WonderApps
 portal with its tickets, version number, test results and history. The shared rules are in
 `docs/releases.md` in the `wonder-apps` repository; this page is what is particular to WonderArk.
 
@@ -31,6 +31,12 @@ tests can stop a release, the read-only checks also run on the exact version abo
 Whatever the switches say, a build that fails stays off the site, and a database change that can lose
 stored data waits for the owner. Nothing else asks.
 
+## Merging
+
+Merge as soon as the checks are green. No thread waits its turn: releases queue by themselves, and if
+several wait, the newest carries the others. Pull requests don't merge by themselves here, because
+migrations are run by hand before the merge.
+
 ## What a pull request says
 
 - `Fixes ARK-12` closes that ticket once the change is live. `Refs ARK-12` only comments on it.
@@ -46,7 +52,8 @@ release removes the old one once nothing reads it. Both the old and the new vers
 with the database at every moment.
 
 **A migration that can lose stored data** (drop, truncate, delete, rename, change of type, `set not
-null`) needs the owner's yes in the portal first:
+null`, or an `update` that overwrites existing values, also inside a `DO` block) needs the owner's yes
+in the portal first:
 
 1. Open the pull request before running the SQL on the live database.
 2. Its "Stored data" check turns red, and the owner is asked by email and in the portal.
@@ -56,6 +63,10 @@ null`) needs the owner's yes in the portal first:
    late, so to go on sooner run it by hand (Actions → Release approved → Run workflow).
 
 The yes covers those exact files. Editing one afterwards asks again.
+
+**The check can't see an upsert that overwrites rows** (`insert ... on conflict do update`, or `merge`).
+Look for those by hand in every migration, and say in the pull request what you found. If one
+overwrites values that matter, treat it as above: ask the owner before merging or running it.
 
 ## Getting past the Vercel sign-in
 
@@ -76,11 +87,12 @@ next tested release replaces it.
 ## When something is stuck
 
 - **A new version isn't going live.** The "Release gate" status on its commit says why. If the
-  status is missing, Vercel's signal didn't come: `release-start.yml` starts the release 12 minutes
-  after the merge. Or run `release.yml` by hand with the commit and the address Vercel gave the build.
+  status is missing, `release.yml` didn't start at the merge: `release-start.yml` starts it when Vercel
+  says that the version is built. Or run `release.yml` by hand with the commit (and the address Vercel
+  gave the build, if tests come first).
 - **Nothing started after a merge.** Vercel skips a merge that changes nothing the app is built
   from (docs, migrations, workflows), so there is no release and nothing is wrong.
-  `release-start.yml` asks the same rule, `apps/web/vercel-ignore-build.sh`, and tells the portal.
+  The pipeline asks the same rule, `apps/web/vercel-ignore-build.sh`, and tells the portal.
 - **The portal is down.** Vercel → the project → Deployments → the version → Promote. This skips
   the gate and leaves no change request, so it is for emergencies only.
 - **Rolling back.** One-click rollback on the portal needs a hosting key, which isn't set up for

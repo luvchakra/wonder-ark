@@ -7,9 +7,9 @@ labelled PR" rule.
 
 | When | Workflow | What runs | Typical time |
 |---|---|---|---|
-| Pull request | `ci.yml` | Parallel jobs: typecheck · ESLint on the changed files · unit tests related to the changed files · dependency audit · the repo's own lints and script tests. Also the DB/RLS scripts for a migrated area, and `next build` when app code changed. | ~1–2 min |
+| Pull request | `ci.yml` | One machine, side by side: typecheck · ESLint on the changed files · unit tests related to the changed files · dependency audit · the repo's own lints and script tests. Also `next build` when app code changed, and the DB/RLS scripts for a migrated area on a machine of their own. | ~2 min |
 | Pull request that changes dependencies, TS/test/lint/build config or CI | `ci.yml` | As above, with **every** unit test and the **whole** lint. A CI change also runs every DB test and the build. | ~2–3 min |
-| Push to `main` (a merge) | `ci.yml` | The same jobs with every unit test and the whole lint. No E2E. | ~2–3 min |
+| Nightly, 02:10 IST | `ci.yml` | Everything in `ci.yml`, in full, on `main`. | ~3 min |
 | Manual (Actions → CI → Run workflow) | `ci.yml` | Everything in `ci.yml`, in full. | ~3 min |
 | A new version on the live site | `release-tests.yml` | The read-only checks in `apps/web/smoke/` on the live site. When the owner switches automatic tests on: also every unit test, the full Playwright suite in Chromium on a fresh local stack, and the read-only checks on the test site. See `docs/ops/releases.md`. | ~2 min; ~20 min with tests |
 | Nightly, 03:00 IST | `e2e-nightly.yml` | The full Playwright suite (security, multi-user, signed-out, desktop, mobile) in Chromium, the signed-out specs again in Firefox and WebKit (Safari's engine), and the signed-in specs plus every business page in WebKit at iPhone size, against a fresh build and a fresh local Supabase stack. | ~9 min (~5 min of tests) |
@@ -27,9 +27,13 @@ labelled PR" rule.
   - A change to `package.json`, the lockfile, a `tsconfig`, the vitest, ESLint, Next,
     PostCSS or Playwright config, or CI itself runs everything instead. Those can change
     any file's result, and import-following can't see that.
-- **Full unit tests and the whole lint on `main`.** This catches anything the narrowing
-  missed, on the commit that deploys. A red `main` opens or comments on the issue
-  "CI failing on main".
+- **Everything in full on `main`, every night.** This catches anything the narrowing missed,
+  or two changes that only break together. A red run opens or comments on the issue
+  "CI failing on main". It ran at every merge until 2026-12-27; it took eight machines while
+  the release was waiting for one.
+- **As few machines as possible.** All the account's repositories share twenty, and waiting for
+  one was often the slowest step. So the checks share one, "Stored data" also works out which
+  database tests to run, and nothing runs only to list files.
 - **DB/RLS tests per migrated area** (`scripts/run-db-tests.mjs`). Tenant isolation and
   license gating are non-negotiable (CLAUDE.md), and a migration's own area takes
   seconds.
@@ -39,9 +43,8 @@ labelled PR" rule.
 - **The function attack test, for every migration** (`scripts/test-function-tenant-attacks.mjs`).
   It lists the functions a signed-in user can call from the database and calls each one with
   another customer's ids, so a new function is covered without anyone adding it.
-- **The build when app code changed.** With its cache it takes about 50 s, runs in
-  parallel, and catches a broken build before it costs a Vercel deployment.
-- **No E2E on PRs or on `main`.** The suite needs a whole Supabase stack, a browser and a
+- **The build when app code changed.** With its cache it takes about 50 s, and catches a broken build before it costs a Vercel deployment.
+- **No E2E on PRs or at a merge.** The suite needs a whole Supabase stack, a browser and a
   build, which is minutes of setup for about 5 minutes of tests. It runs nightly, by
   hand when a change is risky, and for a release when the owner has switched its tests on.
 - **Secret scanning** isn't set up in this repo's CI. GitHub's own secret scanning, where

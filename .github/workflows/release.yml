@@ -2,12 +2,14 @@
 # to do when it stops: docs/ops/releases.md.
 #
 # Vercel builds each merge to main but keeps it off ark.wonderapps.biz until the commit status "Release gate"
-# is green (a required deployment check on the project). This workflow tests the version and turns it green.
+# is green (a required deployment check on the project). This starts at the merge, beside that build, so the
+# gate is usually open before the build is done. When tests can stop a release it starts once the version is
+# built, because they need its address (release-start.yml).
 name: Release
 
 on:
-  repository_dispatch:
-    types: [vercel.deployment.ready, vercel.deployment.error, vercel.deployment.failed]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       sha:
@@ -16,22 +18,26 @@ on:
       url:
         description: "Address of the version Vercel built for it (needed only when tests can stop a release)"
         required: false
+      early:
+        description: "Just merged, still being built"
+        type: boolean
+        default: false
+      failed:
+        description: "Vercel couldn't build it"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 # One at a time. If several versions wait, only the newest runs; it carries the others' changes.
-# Other builds (a branch, a test site) start this workflow too and are skipped below, and so does the deletion
-# of an old build, which Vercel announces as an error ("deployment_deleted"). They queue apart, or
-# they would push a waiting release out of the queue.
 concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main' && github.event.client_payload.state.detail != 'deployment_deleted')) && 'release' || format('not-a-release-{0}', github.run_id) }}
+  group: release
   cancel-in-progress: false
 
 jobs:
   release:
     name: Release
-    if: github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main' && github.event.client_payload.state.detail != 'deployment_deleted')
     runs-on: ubuntu-latest
     timeout-minutes: 80
     permissions:
@@ -41,33 +47,27 @@ jobs:
       actions: write # starts release-tests.yml and release-test-site.yml
       id-token: write # proves to the portal, and to the Vercel sign-in, which repository this is
     env:
-      RELEASE_SHA: ${{ github.event.client_payload.git.sha || inputs.sha }}
-      CANDIDATE_URL: ${{ github.event.client_payload.url || inputs.url }}
+      RELEASE_SHA: ${{ inputs.sha || github.sha }}
+      CANDIDATE_URL: ${{ inputs.url }}
+      EARLY: ${{ github.event_name == 'push' || inputs.early }}
+      VERCEL_CONFIG: apps/web/vercel.json # has the "skip this build" rule
       LIVE_URL: https://ark.wonderapps.biz
       TEST_URL: https://wonderark-test.vercel.app
       ROLLBACK_URL: https://vercel.com/d?to=%2F%5Bteam%5D%2Fwonderark%2Fdeployments
     steps:
-      - name: What Vercel said
-        env:
-          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
-        run: echo "$PAYLOAD"
       - uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           ref: ${{ env.RELEASE_SHA }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
       - name: Open the change request
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs open
 
       - name: Vercel couldn't build it
-        if: env.SKIP == 'false' && (github.event.action == 'vercel.deployment.error' || github.event.action == 'vercel.deployment.failed')
+        if: env.SKIP == 'false' && inputs.failed
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs stage candidate failure --note "Vercel couldn't build this version."
@@ -75,6 +75,11 @@ jobs:
       # ---- Stages 2 and 3 only when the app's switches on the CI/CD page say its tests may stop a release.
       # Otherwise the version goes live now, and release-tests.yml runs whatever is switched on beside it.
       # ---- Stage 2: the tests, in .github/actions/release-tests.
+      - if: env.SKIP == 'false' && env.TESTS_HOLD == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - if: env.SKIP == 'false' && env.TESTS_HOLD == 'true'
         run: npm ci --no-audit --no-fund && cd apps/web && npx playwright install --with-deps chromium
       - name: Automatic tests
@@ -114,6 +119,8 @@ jobs:
         run: node scripts/release.mjs gate
       - name: Wait for the live address to switch
         if: env.GO == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs await-live
 
       - name: It is live

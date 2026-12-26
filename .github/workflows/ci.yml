@@ -2,20 +2,21 @@ name: CI
 
 # What runs where, and why: docs/testing/what-runs-where.md. In short --
 #
-#   pull request   fast checks only, as parallel jobs: typecheck, ESLint on the changed files,
-#                  the unit tests related to the changed files (`vitest --changed`), the
-#                  dependency audit -- plus the DB/RLS scripts for a migrated area and the
-#                  build when app code changed. A dependency, config or CI change runs every
-#                  unit test and the whole lint (scripts/ci-affected.mjs decides).
-#   push to main   the same jobs with every unit test and the whole lint.
-#   manual         Actions -> CI -> Run workflow: everything above, in full.
+#   pull request   fast checks only: typecheck, ESLint on the changed files, the unit tests
+#                  related to the changed files (`vitest --changed`), the dependency audit --
+#                  plus the build when app code changed and the DB/RLS scripts for a migrated
+#                  area. A dependency, config or CI change runs every unit test and the whole
+#                  lint (scripts/ci-affected.mjs decides).
+#   nightly        everything above, in full, on main.
+#   manual         Actions -> CI -> Run workflow: the same, on any branch.
 #
-# No end-to-end tests here: they run nightly in e2e-nightly.yml.
+# No end-to-end tests here: they run nightly in e2e-nightly.yml. Nothing runs at a merge: the
+# account's repositories share twenty machines, and waiting for one slowed the releases down.
 on:
-  push:
-    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened]
+  schedule:
+    - cron: "40 20 * * *" # 02:10 IST, before the nightly E2E
   workflow_dispatch:
 
 # Least privilege: jobs only read the repository (the alert job asks for issues: write itself).
@@ -28,133 +29,120 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
+  # One machine for everything that needs an install: waiting for a machine and installing took
+  # longer than most of the checks themselves.
+  checks:
     runs-on: ubuntu-latest
-    outputs:
-      base: ${{ steps.base.outputs.base }}
-      code: ${{ steps.affected.outputs.code }}
-      unit: ${{ steps.affected.outputs.unit }}
-      lint: ${{ steps.affected.outputs.lint }}
-      build: ${{ steps.affected.outputs.build }}
-      db: ${{ steps.affected.outputs.db }}
+    timeout-minutes: 15
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }} # empty for a nightly or manual run: everything
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - id: base
-        # PR: its base commit. Push to main: the previous head. Manual: none -> full run.
-        run: echo "base=${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}" >> "$GITHUB_OUTPUT"
+          persist-credentials: false
       - id: affected
-        run: node scripts/ci-affected.mjs "${{ steps.base.outputs.base }}"
+        run: node scripts/ci-affected.mjs "$BASE"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # tsc build info, ESLint results and the Next.js cache from the latest run: they key on file
+      # contents, so they only skip work whose inputs are unchanged.
+      - uses: actions/cache@v4
+        if: steps.affected.outputs.code == 'true'
+        with:
+          path: |
+            .cache/tsc
+            .cache/eslint
+            apps/web/.next/cache
+          key: checks-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: checks-${{ hashFiles('package-lock.json') }}-
+      - name: Types and build, unit tests, and lint, side by side
         env:
-          CI_EVENT: ${{ github.event_name }}
-
-  typecheck:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # tsc build info from the latest run on any branch: it keys on file contents, so it
-      # only skips work whose inputs are unchanged.
-      - uses: actions/cache@v4
-        with:
-          path: .cache/tsc
-          key: tsc-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: tsc-${{ hashFiles('package-lock.json') }}-
-      - run: npm run typecheck
-
-  lint:
-    needs: changes
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # The repo's own rules, whole-repo and quick (well under a second each).
-      - name: Import boundary lint
-        run: npm run lint:boundaries
-      - name: Migration schema lint
-        run: npm run lint:migrations
-      - name: Migration grant lint
-        run: npm run lint:migration-grants
-      - name: Compliance (gst) no-duplicate-masters lint
-        run: npm run lint:gst-no-duplicate-masters
-      - uses: actions/cache@v4
-        if: needs.changes.outputs.code == 'true'
-        with:
-          path: .cache/eslint
-          key: eslint-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: eslint-${{ hashFiles('package-lock.json') }}-
-      - name: ESLint (whole app)
-        if: needs.changes.outputs.code == 'true' && needs.changes.outputs.lint == 'all'
-        run: npm run lint
-      - name: ESLint (changed files)
-        if: needs.changes.outputs.code == 'true' && needs.changes.outputs.lint == 'changed'
-        run: node scripts/lint-changed.mjs ${{ needs.changes.outputs.base }}
-
-  unit:
-    needs: changes
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Script tests (help content, progress tracker, linters, CI selection)
-        run: npm run test:scripts
-      - name: Unit tests (all)
-        if: needs.changes.outputs.code == 'true' && needs.changes.outputs.unit == 'all'
-        run: npm run test --workspaces --if-present
-      - name: Unit tests (related to the changed files)
-        if: needs.changes.outputs.code == 'true' && needs.changes.outputs.unit == 'changed'
-        run: npm run test --workspaces --if-present -- --changed ${{ needs.changes.outputs.base }}
-
-  audit:
-    needs: changes
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # the leaked-key scan reads the change's commits
+          CODE: ${{ steps.affected.outputs.code }}
+          UNIT: ${{ steps.affected.outputs.unit }}
+          LINT: ${{ steps.affected.outputs.lint }}
+          BUILD: ${{ steps.affected.outputs.build }}
+        run: |
+          # Each lane runs all its commands and fails if any of them did.
+          types_and_build() { # one after the other: the build writes types that tsc reads
+            bad=0
+            if [ "$CODE" = true ]; then npm run typecheck || bad=1; fi
+            if [ "$BUILD" = true ]; then npm run build || bad=1; fi
+            return $bad
+          }
+          unit() {
+            bad=0
+            npm run test:scripts || bad=1 # help content, progress tracker, linters, CI selection
+            if [ "$CODE" = true ] && [ "$UNIT" = all ]; then npm run test --workspaces --if-present || bad=1; fi
+            if [ "$CODE" = true ] && [ "$UNIT" = changed ]; then npm run test --workspaces --if-present -- --changed "$BASE" || bad=1; fi
+            return $bad
+          }
+          lint() {
+            bad=0
+            # The repo's own rules, whole-repo and quick (well under a second each).
+            for rule in boundaries migrations migration-grants gst-no-duplicate-masters; do npm run "lint:$rule" || bad=1; done
+            if [ "$CODE" = true ] && [ "$LINT" = all ]; then npm run lint || bad=1; fi
+            if [ "$CODE" = true ] && [ "$LINT" = changed ]; then node scripts/lint-changed.mjs "$BASE" || bad=1; fi
+            return $bad
+          }
+          declare -A pids
+          for lane in types_and_build unit lint; do $lane > "$RUNNER_TEMP/$lane.log" 2>&1 & pids[$lane]=$!; done
+          failed=0
+          for lane in types_and_build unit lint; do
+            if wait "${pids[$lane]}"; then result=passed; else result=failed; failed=1; echo "::error::$lane failed. Its log is below."; fi
+            echo "::group::$lane: $result"; cat "$RUNNER_TEMP/$lane.log"; echo "::endgroup::"
+          done
+          exit $failed
       # Only the commits this change adds; the check that GitHub's own secret scanning does for
       # some repositories, kept here so it runs whatever the repository's settings.
       - name: No leaked keys in the new commits
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        if: ${{ !cancelled() && github.event_name != 'schedule' }}
         run: |
           curl -sSfL -o "$RUNNER_TEMP/gitleaks.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz
           echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts="${BASE:+$BASE..}HEAD" .
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       # SEC-1: fail on a known high/critical advisory in anything that ships to production
       # (dev-only tooling never reaches a deployed bundle). This is what would have caught
       # next@16.3.4's critical RCE advisory (GHSA-vcvr-r3jv-pc5j) before it sat on main.
-      # Reads the lockfile only: no install needed.
       - name: Dependency vulnerability audit
+        if: ${{ !cancelled() }}
         run: npm audit --omit=dev --audit-level=high
 
-  db:
-    needs: changes
-    if: needs.changes.outputs.db != ''
+  # Red while the pull request has a database change that can lose stored data and the founder hasn't approved it
+  # in the portal. Never merge past it: a migration may reach the live database before the release asks.
+  # It also tells the portal that the checks are running (docs/ops/releases.md), and which database tests to
+  # run, so that neither needs a machine of its own. Forks get no identity token, so they don't report.
+  stored-data:
+    name: Stored data
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      db: ${{ steps.affected.outputs.db }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: affected
+        run: node scripts/ci-affected.mjs "${{ github.event.pull_request.base.sha }}"
+      - run: node scripts/release.mjs checks running
+        continue-on-error: true
+      - run: node scripts/release.mjs data
+
+  # Only for a migrated area or a CI change; without a list (nightly, manual, a fork) every script runs.
+  db:
+    needs: stored-data
+    if: ${{ !cancelled() && (needs.stored-data.result == 'skipped' || needs.stored-data.outputs.db != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -184,82 +172,12 @@ jobs:
 
       # Node built-ins and psql only: no npm install needed.
       - name: DB schema + RLS tenant-isolation tests
-        run: node scripts/run-db-tests.mjs ${{ needs.changes.outputs.db != 'all' && needs.changes.outputs.db || '' }}
-
-  build:
-    needs: changes
-    if: needs.changes.outputs.build == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-
-      - name: Restore Next.js build cache
-        uses: actions/cache@v4
-        with:
-          path: apps/web/.next/cache
-          key: next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: next-${{ hashFiles('package-lock.json') }}-
-
-      - name: Build
-        run: npm run build
-
-  # The one check branch protection and the PR page look at: green only when every job
-  # this change needed passed (a job skipped because the change didn't need it is fine).
-  # Red while the pull request has a database change that can lose stored data and the founder hasn't approved it
-  # in the portal. Never merge past it: a migration may reach the live database before the release asks.
-  stored-data:
-    name: Stored data
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: node scripts/release.mjs data
-
-  ci:
-    needs: [changes, typecheck, lint, unit, audit, db, build, stored-data]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Result
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key)=\(.value.result)"'
-          echo "$NEEDS" | jq -e '[to_entries[] | select(.value.result != "success" and .value.result != "skipped")] | length == 0' > /dev/null
+        run: node scripts/run-db-tests.mjs ${{ needs.stored-data.outputs.db != 'all' && needs.stored-data.outputs.db || '' }}
 
   # Stage 1 of the release pipeline: the pull request's change request shows these checks
-  # (docs/ops/releases.md). Reporting never blocks a merge. Forks get no identity token, so they don't report.
-  report-start:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: node scripts/release.mjs checks running
-        continue-on-error: true
-
+  # (docs/ops/releases.md). Reporting never blocks a merge.
   report:
-    needs: [report-start, changes, typecheck, lint, unit, audit, db, build]
+    needs: [checks, stored-data, db]
     # Not when a newer push cancelled this run: that would show as a failed check.
     if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
@@ -277,12 +195,12 @@ jobs:
         run: node scripts/release.mjs checks finished
         continue-on-error: true
 
-  # A red main or a red manual run has nobody watching it: a failure opens one issue, or
+  # A red nightly or manual run has nobody watching it: a failure opens one issue, or
   # comments on the one already open, with the run link.
   alert:
     name: Alert on failure
-    if: always() && needs.ci.result == 'failure' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [changes, typecheck, lint, unit, audit, db, build, ci]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (needs.checks.result == 'failure' || needs.db.result == 'failure') }}
+    needs: [checks, db]
     runs-on: ubuntu-latest
     permissions:
       issues: write
