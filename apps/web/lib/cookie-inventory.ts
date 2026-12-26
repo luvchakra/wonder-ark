@@ -7,11 +7,11 @@
  * in. A consent banner is needed only once something here is analytics or marketing.
  */
 
-export type CookieCategory = "essential" | "preference" | "analytics" | "marketing";
+export type CookieCategory = "essential" | "preference" | "sign-up source" | "analytics" | "marketing";
 
 export type StoredItem = {
   name: string;
-  kind: "cookie" | "local storage";
+  kind: "cookie" | "local storage" | "session storage";
   category: CookieCategory;
   purpose: string;
   lifetime: string;
@@ -29,10 +29,13 @@ export const COOKIE_INVENTORY: StoredItem[] = [
   { name: "cofounderai:nav-group-folds", kind: "local storage", category: "preference", purpose: "Which menu sections you collapsed.", lifetime: "Until cleared" },
   { name: "cofounderai:pinned-businesses", kind: "local storage", category: "preference", purpose: "Businesses you pinned in the switcher.", lifetime: "Until cleared" },
   { name: "cofounderai:selected-module", kind: "local storage", category: "preference", purpose: "The module you last opened.", lifetime: "Until cleared" },
+  { name: "wonderark:member-source", kind: "session storage", category: "sign-up source", purpose: "What kind of place you came from, saved with your account if you join.", lifetime: "Until you close the tab" },
 ];
 
 /** Strictly necessary items and preferences a user set themselves need no consent banner;
- * analytics or marketing ones do. */
+ * analytics or marketing ones do. "sign-up source" (ARK-84) has its own category: it is used to
+ * see which of our links bring people, so it is neither essential nor a preference, but it never
+ * leaves the tab unless the person joins, and the Privacy Policy says so. */
 export function consentBannerRequired(items: StoredItem[] = COOKIE_INVENTORY): boolean {
   return items.some((i) => i.category === "analytics" || i.category === "marketing");
 }

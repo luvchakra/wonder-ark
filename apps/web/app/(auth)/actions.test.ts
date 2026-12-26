@@ -21,6 +21,9 @@ const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/headers", () => ({ headers }));
+const { after, recordMemberSource } = vi.hoisted(() => ({ after: vi.fn(), recordMemberSource: vi.fn() }));
+vi.mock("next/server", () => ({ after }));
+vi.mock("@cofounderai/core/privacy/member-source-record", () => ({ recordMemberSource }));
 vi.mock("@cofounderai/core/db/server", () => ({ createClient }));
 const { recordSignupAcceptance } = vi.hoisted(() => ({ recordSignupAcceptance: vi.fn() }));
 vi.mock("@cofounderai/core/privacy/legal-acceptance", () => ({ recordSignupAcceptance }));
@@ -211,6 +214,22 @@ describe("signup", () => {
     expect(await captureRedirect(() => signup(null, form({ email: "a@b.com", password: "longenough" })))).toBe("/signup/check-email");
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+
+  // ARK-84: where the new member came from, saved after the reply so nothing waits for it.
+  it("hands over where a genuinely new user came from, and nothing for an existing address", async () => {
+    const signedUpAs = (user: object) => mockAuth({ signUp: vi.fn().mockResolvedValue({ data: { user, session: null }, error: null }) });
+    const fields = { email: "a@b.com", password: "longenough", memberSource: '{"source":"youtube"}' };
+
+    signedUpAs({ id: "existing-user", identities: [] });
+    await captureRedirect(() => signup(null, form(fields)));
+    expect(after).not.toHaveBeenCalled();
+
+    signedUpAs({ id: "new-user", identities: [{ id: "i" }] });
+    await captureRedirect(() => signup(null, form(fields)));
+    expect(recordMemberSource).not.toHaveBeenCalled();
+    await after.mock.calls[0]![0]();
+    expect(recordMemberSource).toHaveBeenCalledWith("new-user", '{"source":"youtube"}');
   });
 
   it("goes to the check-email page when confirmation is required (no session)", async () => {

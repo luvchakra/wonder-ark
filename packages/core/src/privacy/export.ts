@@ -34,7 +34,7 @@ export async function buildPersonalDataExport(userId: string): Promise<Record<st
 
   // PLATFORM-P1-09.4: the user's acceptances of the Terms and Privacy Policy (platform schema).
   const platform = createAdminClient({ schema: "platform" });
-  const [profile, accountMemberships, businessMemberships, employment, actions, policyAcceptances, feedback] = await Promise.all([
+  const [profile, accountMemberships, businessMemberships, employment, actions, policyAcceptances, feedback, memberSource] = await Promise.all([
     rows(admin.from("user_profiles").select("full_name, email, phone, avatar_url, created_at, updated_at").eq("id", userId)),
     rows(admin.from("account_members").select("account_id, role, created_at, accounts(name)").eq("user_id", userId)),
     rows(admin.from("business_members").select("*, businesses(name)").eq("user_id", userId)),
@@ -61,6 +61,8 @@ export async function buildPersonalDataExport(userId: string): Promise<Record<st
     ),
     // PLATFORM-P1-19.1: the feedback they sent about the app.
     rows(platform.from("user_feedback").select("message, page, created_at").eq("user_id", userId).order("created_at", { ascending: false })),
+    // ARK-84: where they came from when they signed up.
+    rows(platform.from("member_sources").select("source, medium, campaign, landing, created_at").eq("user_id", userId)),
   ]);
 
   return {
@@ -89,5 +91,6 @@ export async function buildPersonalDataExport(userId: string): Promise<Record<st
     actions_attributed_to_you: actions,
     policy_acceptances: policyAcceptances,
     feedback_sent: feedback,
+    where_you_came_from: memberSource[0] ?? null,
   };
 }

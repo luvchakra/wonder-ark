@@ -22,6 +22,7 @@ import { ThemeScript } from "@cofounderai/core/theme/theme-script";
 import { TopProgressBar } from "@cofounderai/core/navigation/top-progress-bar";
 import { Toaster } from "@cofounderai/core/ui/sonner";
 import { InstallBanner } from "@/components/install-banner/install-banner";
+import { MemberSource } from "@/components/member-source/member-source";
 import { InstallPromptCaptureScript } from "@/components/install-banner/install-prompt-capture-script";
 import "./globals.css";
 
@@ -84,6 +85,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             Test site. Emails and messages are not sent.
           </p>
         ) : null}
+        <MemberSource mainHost={new URL(SITE_URL).hostname} />
         <ThemeProvider>
           {/* BRAND-13: first in the body, so it sits above every header and pushes it down. */}
           <InstallBanner />

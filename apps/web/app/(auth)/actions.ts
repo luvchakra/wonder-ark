@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { createClient } from "@cofounderai/core/db/server";
 import { recordSignupAcceptance } from "@cofounderai/core/privacy/legal-acceptance";
+import { recordMemberSource } from "@cofounderai/core/privacy/member-source-record";
 import { orgAddressClosedReason, refuseNonMemberOnOrgAddress } from "@/lib/org-sign-in-gate";
 import { onOrgAddress } from "@/lib/org-host";
 import { mainAddressLanding } from "../../lib/sign-in-landing";
@@ -118,6 +120,9 @@ export async function signup(
     await recordSignupAcceptance(data.user.id).catch((e: unknown) => {
       console.error("Signup policy acceptance not recorded:", e instanceof Error ? e.message : "unknown error");
     });
+    // ARK-84: where they came from, once the reply is on its way: a sign-up never waits for it.
+    const userId = data.user.id;
+    after(() => recordMemberSource(userId, formData.get("memberSource")));
   }
 
   // If email confirmation is required, Supabase returns a user but no session.
