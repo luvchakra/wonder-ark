@@ -1,0 +1,91 @@
+# What runs beside a version that has just gone live: the short check of the live site, and the automatic
+# tests when they are switched on but may not stop a release. The switches are on the CI/CD page. It never
+# holds anything up; a failure is recorded on the change request and the founder is told. See docs/ops/releases.md.
+name: Release tests
+
+on:
+  workflow_dispatch: # by release.yml, once the version is live
+    inputs:
+      sha:
+        description: "Commit on main that is live (full)"
+        required: true
+  repository_dispatch: # when the portal put it live, after an approval
+    types: [vercel.deployment.promoted]
+
+permissions:
+  contents: read
+
+# One queue per version: a newer release never cancels or delays the tests of the one before.
+concurrency:
+  group: release-tests-${{ inputs.sha || github.event.client_payload.git.sha || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  beside:
+    name: Beside the release
+    if: github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.sha)
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      actions: write # starts release-test-site.yml
+      id-token: write # proves to the portal, and to the Vercel sign-in, which repository this is
+    env:
+      RELEASE_SHA: ${{ inputs.sha || github.event.client_payload.git.sha }}
+      LIVE_URL: https://ark.wonderapps.biz
+      TEST_URL: https://wonderark-test.vercel.app
+    steps:
+      - uses: actions/checkout@v4 # main, because an older version's script may not know the question
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: What should run?
+        run: node scripts/release.mjs beside
+      # Nothing below runs, or is installed, when nothing is switched on.
+      - if: env.RUN_TESTS == 'true' || env.RUN_LIVE == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+      - if: env.RUN_TESTS == 'true' || env.RUN_LIVE == 'true'
+        run: npm ci --no-audit --no-fund && cd apps/web && npx playwright install --with-deps chromium
+
+      - name: Live check
+        id: live
+        if: env.RUN_LIVE == 'true'
+        continue-on-error: true
+        env:
+          RELEASE_SHA: "" # it was seen live before this started; a newer one may have replaced it since
+        run: node scripts/smoke.mjs "$LIVE_URL" test-results/live.json
+      - name: Report the live check
+        if: always() && env.RUN_LIVE == 'true'
+        env:
+          OUTCOME: ${{ steps.live.outcome }}
+        run: node scripts/release.mjs stage live "$OUTCOME" --site "$LIVE_URL" --suite "Checks of the live site=apps/web/test-results/live.json"
+
+      - name: Automatic tests
+        id: tests
+        if: always() && env.RUN_TESTS == 'true'
+        continue-on-error: true
+        uses: ./.github/actions/release-tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Report the tests
+        if: always() && env.RUN_TESTS == 'true'
+        env:
+          OUTCOME: ${{ steps.tests.outcome }}
+        run: node scripts/release.mjs late "$OUTCOME" --suite "Unit tests=unit.xml" --suite "Browser tests=apps/web/test-results/results.json" --suite "Checks of the test site=apps/web/test-results/test-site.json"
+      - name: Keep the reports
+        if: always() && (env.RUN_TESTS == 'true' || env.RUN_LIVE == 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-tests-CHG-${{ env.CHANGE_ID }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            unit.xml
+            apps/web/playwright-report/
+            apps/web/test-results/
+            apps/web/next.log
+          retention-days: 14
+          if-no-files-found: ignore

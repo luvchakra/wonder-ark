@@ -11,10 +11,12 @@ build/
 .DS_Store
 npm-debug.log*
 coverage/
+unit.xml
 .vercel/
 .claude/worktrees/
 
 # Playwright (apps/web/e2e) -- generated per run, never checked in.
+apps/web/next.log
 apps/web/test-results/
 apps/web/playwright-report/
 apps/web/playwright/.auth/

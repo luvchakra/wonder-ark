@@ -11,6 +11,7 @@ labelled PR" rule.
 | Pull request that changes dependencies, TS/test/lint/build config or CI | `ci.yml` | As above, with **every** unit test and the **whole** lint. A CI change also runs every DB test and the build. | ~2–3 min |
 | Push to `main` (a merge) | `ci.yml` | The same jobs with every unit test and the whole lint. No E2E. | ~2–3 min |
 | Manual (Actions → CI → Run workflow) | `ci.yml` | Everything in `ci.yml`, in full. | ~3 min |
+| A new version on the live site | `release-tests.yml` | The read-only checks in `apps/web/smoke/` on the live site. When the owner switches automatic tests on: also every unit test, the full Playwright suite in Chromium on a fresh local stack, and the read-only checks on the test site. See `docs/ops/releases.md`. | ~2 min; ~20 min with tests |
 | Nightly, 03:00 IST | `e2e-nightly.yml` | The full Playwright suite (security, multi-user, signed-out, desktop, mobile) in Chromium, the signed-out specs again in Firefox and WebKit (Safari's engine), and the signed-in specs plus every business page in WebKit at iPhone size, against a fresh build and a fresh local Supabase stack. | ~9 min (~5 min of tests) |
 | Manual (Actions → Nightly E2E → Run workflow) | `e2e-nightly.yml` | The same, on any branch. The optional **specs** input takes space-separated paths relative to `apps/web`, such as `e2e/security/storage.spec.ts`. | |
 | Your machine | `npm run e2e:local -- <specs>` | Chosen specs against a local production build and a fresh local stack (needs Docker). | |
@@ -41,8 +42,8 @@ labelled PR" rule.
 - **The build when app code changed.** With its cache it takes about 50 s, runs in
   parallel, and catches a broken build before it costs a Vercel deployment.
 - **No E2E on PRs or on `main`.** The suite needs a whole Supabase stack, a browser and a
-  build, which is minutes of setup for about 5 minutes of tests. It runs nightly, and by
-  hand when a change is risky.
+  build, which is minutes of setup for about 5 minutes of tests. It runs nightly, by
+  hand when a change is risky, and for a release when the owner has switched its tests on.
 - **Secret scanning** isn't set up in this repo's CI. GitHub's own secret scanning, where
   it's enabled on the repository, covers pushes.
 

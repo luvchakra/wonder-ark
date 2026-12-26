@@ -1,0 +1,81 @@
+# Releases: from a merge to the live site (ARK-01)
+
+WonderArk uses the release pipeline of wonderapps.biz. Every merge to `main` goes live by itself as
+soon as Vercel has built it, and is recorded in the day's change request (`CHG-12`) on the WonderApps
+portal with its tickets, version number, test results and history. The shared rules are in
+`docs/releases.md` in the `wonder-apps` repository; this page is what is particular to WonderArk.
+
+| Stage | What happens | Where |
+|---|---|---|
+| Checks | Types, lint, related unit tests, audit, database tests and build, on the pull request, before the merge | `ci.yml` |
+| Tests and final check | Only when tests can stop a release | `release.yml` |
+| Go live | The commit status "Release gate" turns green and Vercel switches https://ark.wonderapps.biz | `release.yml` |
+| Live check | Beside the live version: the read-only checks in `apps/web/smoke/` | `release-tests.yml` |
+| Tests | Beside the live version, only when they are switched on | `release-tests.yml` |
+
+## The switches
+
+On the portal's CI/CD page, for each app. A change applies from the next release.
+
+| Switch | Default | When on |
+|---|---|---|
+| Run automatic tests | off | The automatic tests run for each release, beside it |
+| Tests can stop a release | off | They run first, and a failure keeps the version off the live site |
+| Check the live site | on | The live check runs beside the version, and a failure alerts the owner |
+
+The automatic tests (`.github/actions/release-tests`) are every unit test, the full browser suite on a
+throwaway database, and the read-only checks on the test site, which gets the new version first. The
+browser suite never uses the test site: it creates accounts and flips platform-wide settings. When
+tests can stop a release, the read-only checks also run on the exact version about to go live.
+
+Whatever the switches say, these hold a release: a build that fails, a founder check, a database
+change that can lose stored data, and something that was rolled back.
+
+## What a pull request says
+
+- `Fixes ARK-12` closes that ticket once the change is live. `Refs ARK-12` only comments on it.
+- `Founder check:` followed by steps, one per line, holds the change until the owner
+  answers on the portal. Use it for prices, legal text and public claims.
+- Ticket numbers only, never ticket text: the repository and its logs are public.
+
+A database change that can lose stored data (drop, truncate, delete, rename, change of type,
+`not null`) also waits for an answer. An approved change goes live at the next run of
+`release-approved.yml`; GitHub can start scheduled runs hours late, so to go on sooner run it by
+hand (Actions → Release approved → Run workflow).
+
+## Database changes
+
+Migrations are applied by hand, so run the SQL **before** merging: on the test database, then on
+the live one. Add first, remove later: one release adds the new column or table, and a later
+release removes the old one once nothing reads it. Both the old and the new version then work
+with the database at every moment.
+
+## Getting past the Vercel sign-in
+
+The test site and a version that isn't live yet sit behind the Vercel sign-in. The checks get in
+with Vercel's **Trusted Sources**: GitHub signs a short-lived identity for each run, and the project
+accepts it only from `release.yml` and `release-tests.yml` on this repository's `main` branch. No
+secret is stored, and everyone else still meets the sign-in, which the checks confirm each time.
+`scripts/smoke.mjs` sends the identity to this project's own Vercel addresses only, and never along a
+redirect.
+
+## The test site's branch
+
+`test-site` is a branch that `release-test-site.yml` points at a new version when the automatic tests
+run; Vercel builds it on the test database. Never commit to it. `next.config.ts` refuses to build a test site on the live database.
+Trying a branch there before merging still works with `npm run deploy:test -- <branch>`, until the
+next tested release replaces it.
+
+## When something is stuck
+
+- **A new version isn't going live.** The "Release gate" status on its commit says why. If the
+  status is missing, Vercel's signal didn't come: `release-start.yml` starts the release 12 minutes
+  after the merge. Or run `release.yml` by hand with the commit and the address Vercel gave the build.
+- **Nothing started after a merge.** Vercel skips a merge that changes nothing the app is built
+  from (docs, migrations, workflows), so there is no release and nothing is wrong. If that list
+  changes in `apps/web/vercel-ignore-build.sh`, change `paths` in `release-start.yml` too.
+- **The portal is down.** Vercel → the project → Deployments → the version → Promote. This skips
+  the gate and leaves no change request, so it is for emergencies only.
+- **Rolling back.** One-click rollback on the portal needs a hosting key, which isn't set up for
+  WonderArk. Use Vercel → Deployments → the earlier version → Instant Rollback. Only the code goes
+  back, never the database.

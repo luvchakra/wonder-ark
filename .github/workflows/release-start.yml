@@ -1,0 +1,37 @@
+# A second way to start a release. Normally the hosting service tells GitHub that a new version is built, and
+# release.yml starts. If that signal hasn't come within 12 minutes of a merge, this starts it. If it can't, the
+# run fails, and the portal tells the founder after 25 minutes. See docs/ops/releases.md, "Signals that don't come".
+name: Release start
+
+on:
+  push:
+    branches: [main]
+    # Only what Vercel builds: it skips the rest, so no release is coming (apps/web/vercel-ignore-build.sh).
+    paths: ["apps/web/**", "packages/**", package.json, package-lock.json]
+
+permissions:
+  contents: read
+
+jobs:
+  started:
+    name: Did its release start?
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: read
+      deployments: read # where the version was built
+      actions: write # starts release.yml
+      id-token: write
+    env:
+      RELEASE_SHA: ${{ github.sha }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/release.mjs merged
+      - name: Start it
+        if: env.START_URL != ''
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$RELEASE_SHA" -f url="$START_URL"

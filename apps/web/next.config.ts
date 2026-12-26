@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
+import { assertTestSiteDatabase } from "../../packages/core/src/lib/test-site";
 import { securityHeaders } from "./lib/security-headers";
+
+assertTestSiteDatabase();
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@cofounderai/core", "@cofounderai/module-registry"],
