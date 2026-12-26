@@ -95,6 +95,13 @@ export const PLATFORM_KEYS: readonly PlatformKeySpec[] = [
     source: "A long random value you choose and also set on the inbound email service",
   },
   {
+    group: "email",
+    name: "AUTH_EMAIL_HOOK_SECRET",
+    label: "Account email hook secret",
+    usedBy: "Checks that sign-up, password reset and other account emails really were asked for by Supabase (/api/webhooks/auth-email). Without it they are refused.",
+    source: "Supabase → Authentication → Hooks → Send Email. The same value goes in both places",
+  },
+  {
     group: "prospect_data",
     name: "WORKSLAKE_GATEWAY_URL",
     label: "WorksLake gateway address",
