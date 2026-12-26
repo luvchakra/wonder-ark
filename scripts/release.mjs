@@ -4,6 +4,10 @@
  * needs nothing installed, and reports to the portal, which decides what happens next.
  *
  *   node scripts/release.mjs checks   <running|finished>   from a pull request; NEEDS is the jobs' results
+ *   node scripts/release.mjs data                      from a pull request: may it be merged? Fails while a change that
+ *                                                      can lose stored data has no yes in the portal
+ *   node scripts/release.mjs may-migrate               first step of a workflow that applies migrations after a
+ *                                                      merge: fails unless that check was green
  *   node scripts/release.mjs dropped                   the pull request was closed without merging
  *   node scripts/release.mjs open                      main has a new version; writes CHANGE_ID, or SKIP=true,
  *                                                      and TESTS_HOLD=true when its tests must pass first
@@ -19,6 +23,7 @@
  * Nothing private goes in: ticket numbers and test names only. This log is public.
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -39,7 +44,13 @@ export function ticketsIn(text) {
   return { tickets: unique(found(text, one)), fixes: unique(lists.flatMap((l) => found(l, one))) };
 }
 
-/** The steps under "Founder check:" in a pull request, up to the next blank line. Any text there holds the release for an answer. */
+/** The pull requests behind a list of commit titles, squashed or merged with a merge commit. */
+export const pullsIn = (titles) => unique([...titles.matchAll(/\(#(\d+)\)$|^Merge pull request #(\d+) from /gm)].map((m) => Number(m[1] ?? m[2])));
+
+/** Has hosting built this commit? Its status says so when it is done, or held until the release gate opens. */
+export const isBuilt = (statuses) => statuses.some((s) => s.context.startsWith("Vercel") && ((s.state === "success" && /completed/i.test(s.description ?? "")) || (s.state === "pending" && /waiting for checks/i.test(s.description ?? ""))));
+
+/** The steps under "Founder check:" in a pull request, up to the next blank line. They are shown on the change request; the release goes live without waiting. */
 export function founderCheck(body) {
   const m = /^[ \t>#*]*founder check:?\**[ \t]*:?[ \t]*(.*(?:\r?\n(?!\s*\r?\n)(?!\s*$).+)*)/im.exec(body);
   const text = (m?.[1] ?? "").replace(/<!--[\s\S]*?-->/g, "").trim();
@@ -109,6 +120,22 @@ export function jobSuite(needs) {
   return { name: "Checks", passed: l.length - bad.length, failed: bad.length, problems: bad.map(([name, j]) => ({ title: name, error: `The ${name} check ended as ${j.result}.` })) };
 }
 
+/**
+ * Would hosting skip the build of this merge? Asks the app's own rule: `ignoreCommand` in vercel.json, which
+ * ends with 0 to skip. Any doubt means a build, so a release that never starts is still noticed.
+ */
+export function skipsBuild(config, cwd = process.cwd()) {
+  const command = JSON.parse(config).ignoreCommand;
+  if (!command) return false;
+  try {
+    const before = execFileSync("git", ["rev-parse", "HEAD^"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    execFileSync("bash", ["-c", command], { cwd, stdio: "ignore", timeout: 60_000, env: { PATH: env.PATH, HOME: env.HOME, VERCEL: "1", VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main", VERCEL_GIT_PREVIOUS_SHA: before } });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /* ------------------------------------------------------------ talking to GitHub and the portal */
 
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -152,7 +179,7 @@ async function github(path, body) {
     ...(body && { body: JSON.stringify(body) }),
   });
   if (!res.ok) throw new Error(`GitHub answered ${res.status} to ${path.split("?")[0]}`);
-  return res.json();
+  return res.json().catch(() => ({})); // starting something again answers with nothing
 }
 
 /** The mark the hosting service waits for before a version may reach the live address. */
@@ -160,14 +187,15 @@ const gate = (sha, state, description) => github(`statuses/${sha}`, { state, con
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 << 20 }).trim();
 
-/** What a range of commits does to stored data, and the reasons a person must see it first. */
+/** What a range of commits does to stored data, and the reasons a person must see it first. The key names the file and its content, so an answer never covers a later edit. */
 function dataOf(base, sha) {
   const dir = env.MIGRATIONS_DIR || "supabase/migrations";
   const files = git("diff", "--name-only", "--diff-filter=AM", base, sha, "--", dir).split("\n").filter((f) => f.endsWith(".sql"));
   const reasons = files.flatMap((f) => {
-    const what = dataChange(git("show", `${sha}:${f}`));
+    const sql = git("show", `${sha}:${f}`);
+    const what = dataChange(sql);
     const name = f.split("/").pop();
-    return what.length ? [{ key: `data/${name}`.slice(0, 160).replace(/[^\w./-]/g, "-"), text: `The database change ${name} ${what.join(", and ")}. A rollback can't undo that.` }] : [];
+    return what.length ? [{ key: `data/${name.slice(0, 120)}-${createHash("sha256").update(sql).digest("hex").slice(0, 12)}`.replace(/[^\w./-]/g, "-"), text: `The database change ${name} ${what.join(", and ")}. A rollback can't undo that.` }] : [];
   });
   return { data: reasons.length ? "breaking" : files.length ? "additive" : "none", reasons };
 }
@@ -175,7 +203,7 @@ function dataOf(base, sha) {
 function about(prs) {
   const all = prs.map((p) => `${p.title}\n${p.body ?? ""}`).join("\n\n");
   const checks = prs.map((p) => ({ n: p.number, text: founderCheck(p.body ?? "") })).filter((c) => c.text);
-  return { ...ticketsIn(all), check: checks.map((c) => c.text).join("\n").slice(0, 4000), asked: checks.map((c) => ({ key: `pr-${c.n}`, text: "It was marked for you to look at before it goes live." })) };
+  return { ...ticketsIn(all), check: checks.map((c) => c.text).join("\n").slice(0, 4000), asked: checks.map((c) => ({ key: `pr-${c.n}`, text: "It was marked for you to look at." })) };
 }
 
 /** A stage's outcome and its test reports, from the command line. A report that is missing counts as a failure. */
@@ -209,6 +237,28 @@ const commands = {
     console.log(`CHG-${id}: checks ${status}`);
   },
 
+  async data() {
+    const { pull_request: pr } = event();
+    const { tickets, fixes, check } = about([pr]);
+    const d = dataOf(git("merge-base", pr.base.sha, pr.head.sha), pr.head.sha);
+    if (!d.reasons.length) return console.log("Nothing here can lose stored data.");
+    const { id, approved } = await portal({ action: "data", pr: pr.number, title: pr.title.slice(0, 300), sha: pr.head.sha, tickets, fixes, check, data: d.data, reasons: d.reasons });
+    if (approved) return;
+    for (const r of d.reasons) console.log(`- ${r.text}`);
+    throw new Error(`This can lose stored data, so don't merge it or run it on a live database before the founder has approved it: ${new URL(`/dashboard/tickets/changes/${id}`, PORTAL)}. After a yes this check runs again by itself.`);
+  },
+
+  async "may-migrate"() {
+    const sha = env.RELEASE_SHA || env.GITHUB_SHA;
+    const prs = (await github(`commits/${sha}/pulls`)).filter((p) => p.merged_at);
+    if (!prs.length) throw new Error("This commit came from no pull request, so nobody was asked. The migration doesn't run.");
+    for (const p of prs) {
+      const { check_runs: runs } = await github(`commits/${p.head.sha}/check-runs?check_name=${encodeURIComponent("Stored data")}&filter=latest`);
+      if (!runs.length || runs.some((r) => r.conclusion !== "success")) throw new Error(`The "Stored data" check of #${p.number} isn't green, so the migration doesn't run. Once it is approved in the portal and green, run this again.`);
+    }
+    console.log("Nothing that can lose stored data is waiting for an answer.");
+  },
+
   async dropped() {
     await portal({ action: "dropped", pr: event().pull_request.number });
   },
@@ -224,7 +274,7 @@ const commands = {
       } catch {
         console.log("The version that is live isn't part of this one's history, so only the last commit is described.");
       }
-    const numbers = unique([...git("log", "--reverse", "--format=%s", `${base}..${sha}`).matchAll(/\(#(\d+)\)$/gm)].map((m) => Number(m[1]))).slice(-60);
+    const numbers = pullsIn(git("log", "--reverse", "--format=%s", `${base}..${sha}`)).slice(-60);
     const prs = [];
     for (const n of numbers) prs.push(await github(`pulls/${n}`));
     const { asked, ...facts } = about(prs);
@@ -249,7 +299,15 @@ const commands = {
    */
   async merged() {
     const sha = env.RELEASE_SHA;
+    const start = (url) => {
+      output("START_URL", url);
+      output("START", true);
+    };
     const prs = (await github(`commits/${sha}/pulls`)).map((p) => ({ n: p.number, title: p.title.slice(0, 300) }));
+    if (skipsBuild(existsSync("vercel.json") ? readFileSync("vercel.json", "utf8") : "{}")) {
+      await portal({ action: "merged", sha, prs, unbuilt: true });
+      return console.log("Hosting builds nothing for this merge, so it has no release of its own.");
+    }
     for (let s = 0; s < Number(env.WAIT_SECONDS || 720); s += 30) {
       const { started } = await portal({ action: "merged", sha, prs });
       if (started) return console.log(`Its release started within ${s} seconds.`);
@@ -257,8 +315,12 @@ const commands = {
     }
     for (const d of await github(`deployments?sha=${sha}&environment=${encodeURIComponent(env.PRODUCTION_ENVIRONMENT || "Production")}`)) {
       const [last] = await github(`deployments/${d.id}/statuses?per_page=1`);
-      if (last?.environment_url) return output("START_URL", last.environment_url);
+      if (last?.environment_url) return start(last.environment_url);
     }
+    // A version that is held has no deployment on GitHub until its gate opens, and a project can have deployments
+    // switched off. The build then shows only as a status on the commit, without an address.
+    const { statuses } = await github(`commits/${sha}/status`);
+    if (isBuilt(statuses)) return start("");
     throw new Error("Its release didn't start, and the hosting service shows no build of it.");
   },
 
@@ -267,7 +329,8 @@ const commands = {
     const r = await portal({ action: "stage", id: Number(env.CHANGE_ID), stage, ...result, run: run() });
     console.log(`CHG-${env.CHANGE_ID}: ${stage} ${result.status}`);
     // The live check stops nothing: the version is live and stays live.
-    if (result.status === "failed" && stage === "live") process.exitCode = 1;
+    if (r.overtaken) console.log("A newer version went live during this check, so its result doesn't count.");
+    else if (result.status === "failed" && stage === "live") process.exitCode = 1;
     else if (result.status === "failed") {
       await gate(env.RELEASE_SHA, "failure", `CHG-${env.CHANGE_ID}: stopped`);
       process.exitCode = 1;
@@ -292,8 +355,8 @@ const commands = {
   },
 
   async gate() {
-    const { go } = await portal({ action: "gate", id: Number(env.CHANGE_ID) });
-    await gate(env.RELEASE_SHA, go ? "success" : "pending", `CHG-${env.CHANGE_ID}: ${go ? "may go live" : "waiting for an answer"}`);
+    const { go, stopped } = await portal({ action: "gate", id: Number(env.CHANGE_ID) });
+    await gate(env.RELEASE_SHA, go ? "success" : stopped ? "failure" : "pending", `CHG-${env.CHANGE_ID}: ${go ? "may go live" : stopped ? "kept off, the site was rolled back" : "waiting for an answer"}`);
     output("GO", go);
   },
 
@@ -321,7 +384,13 @@ const commands = {
   },
 
   async next() {
-    let { approved, busy } = await portal({ action: "next" });
+    let { approved, busy, recheck = [] } = await portal({ action: "next" });
+    // A pull request the founder has said yes to: its red check runs again, and the portal then takes it off this list.
+    for (const n of recheck) {
+      const { head } = await github(`pulls/${n}`);
+      const { workflow_runs: runs } = await github(`actions/runs?head_sha=${head.sha}&event=pull_request&status=failure&per_page=20`);
+      for (const r of runs) await github(`actions/runs/${r.id}/rerun-failed-jobs`, {}).catch((e) => console.log(`#${n}: ${e.message}`));
+    }
     // The live version has just been switched and the portal is still writing that down.
     for (let i = 0; busy && !approved.length && i < 30; i++) {
       await wait(10);

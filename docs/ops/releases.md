@@ -7,7 +7,7 @@ portal with its tickets, version number, test results and history. The shared ru
 
 | Stage | What happens | Where |
 |---|---|---|
-| Checks | Types, lint, related unit tests, audit, database tests and build, on the pull request, before the merge | `ci.yml` |
+| Checks | Types, lint, related unit tests, audit, database tests, build and "Stored data", on the pull request, before the merge | `ci.yml` |
 | Tests and final check | Only when tests can stop a release | `release.yml` |
 | Go live | The commit status "Release gate" turns green and Vercel switches https://ark.wonderapps.biz | `release.yml` |
 | Live check | Beside the live version: the read-only checks in `apps/web/smoke/` | `release-tests.yml` |
@@ -28,20 +28,15 @@ throwaway database, and the read-only checks on the test site, which gets the ne
 browser suite never uses the test site: it creates accounts and flips platform-wide settings. When
 tests can stop a release, the read-only checks also run on the exact version about to go live.
 
-Whatever the switches say, these hold a release: a build that fails, a founder check, a database
-change that can lose stored data, and something that was rolled back.
+Whatever the switches say, a build that fails stays off the site, and a database change that can lose
+stored data waits for the owner. Nothing else asks.
 
 ## What a pull request says
 
 - `Fixes ARK-12` closes that ticket once the change is live. `Refs ARK-12` only comments on it.
-- `Founder check:` followed by steps, one per line, holds the change until the owner
-  answers on the portal. Use it for prices, legal text and public claims.
+- `Founder check:` followed by steps, one per line, shows them on the portal as worth a look. It
+  holds nothing.
 - Ticket numbers only, never ticket text: the repository and its logs are public.
-
-A database change that can lose stored data (drop, truncate, delete, rename, change of type,
-`not null`) also waits for an answer. An approved change goes live at the next run of
-`release-approved.yml`; GitHub can start scheduled runs hours late, so to go on sooner run it by
-hand (Actions → Release approved → Run workflow).
 
 ## Database changes
 
@@ -49,6 +44,18 @@ Migrations are applied by hand, so run the SQL **before** merging: on the test d
 the live one. Add first, remove later: one release adds the new column or table, and a later
 release removes the old one once nothing reads it. Both the old and the new version then work
 with the database at every moment.
+
+**A migration that can lose stored data** (drop, truncate, delete, rename, change of type, `set not
+null`) needs the owner's yes in the portal first:
+
+1. Open the pull request before running the SQL on the live database.
+2. Its "Stored data" check turns red, and the owner is asked by email and in the portal.
+3. Don't merge it, and don't run its SQL on the live database, until that check is green. GitHub
+   doesn't stop either: `main` has no required checks.
+4. After a yes `release-approved.yml` runs the check again. GitHub can start scheduled runs hours
+   late, so to go on sooner run it by hand (Actions → Release approved → Run workflow).
+
+The yes covers those exact files. Editing one afterwards asks again.
 
 ## Getting past the Vercel sign-in
 
@@ -72,8 +79,8 @@ next tested release replaces it.
   status is missing, Vercel's signal didn't come: `release-start.yml` starts the release 12 minutes
   after the merge. Or run `release.yml` by hand with the commit and the address Vercel gave the build.
 - **Nothing started after a merge.** Vercel skips a merge that changes nothing the app is built
-  from (docs, migrations, workflows), so there is no release and nothing is wrong. If that list
-  changes in `apps/web/vercel-ignore-build.sh`, change `paths` in `release-start.yml` too.
+  from (docs, migrations, workflows), so there is no release and nothing is wrong.
+  `release-start.yml` asks the same rule, `apps/web/vercel-ignore-build.sh`, and tells the portal.
 - **The portal is down.** Vercel → the project → Deployments → the version → Promote. This skips
   the gate and leaves no change request, so it is for emergencies only.
 - **Rolling back.** One-click rollback on the portal needs a hosting key, which isn't set up for
