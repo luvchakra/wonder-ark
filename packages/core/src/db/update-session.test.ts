@@ -1,8 +1,8 @@
 /**
  * The proxy's per-request work, with the Supabase client faked out. Two things this pins
  * that the pure-function tests in middleware.test.ts cannot: the session is verified with
- * getClaims() -- a local signature check -- and never with getUser(), which is a round
- * trip to the Auth server on every request; and a signed-in visitor to the marketing page
+ * getClaims() -- a local signature check -- and not with getUser(), a round trip to the Auth
+ * server, except on a button press or on arriving at sign-in; and a signed-in visitor to the marketing page
  * is redirected here, which is what lets that page prerender as static.
  */
 import { NextRequest } from "next/server";
@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   getClaims: vi.fn(),
   getUser: vi.fn(),
+  signOut: vi.fn(),
   createServerClient: vi.fn(),
   rpc: vi.fn(),
 }));
@@ -33,8 +34,9 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "publishable";
   delete process.env.PLATFORM_ADMIN_EMAILS;
   h.rpc.mockResolvedValue({ data: false, error: null });
+  h.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   h.createServerClient.mockReturnValue({
-    auth: { getClaims: h.getClaims, getUser: h.getUser },
+    auth: { getClaims: h.getClaims, getUser: h.getUser, signOut: h.signOut },
     rpc: h.rpc,
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }),
   });
@@ -240,5 +242,44 @@ describe("updateSession — the platform admin portal is refused before it rende
     await updateSession(request("/platformish"));
 
     expect(h.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateSession — a session ended on another device (ARK-43)", () => {
+  const press = () => updateSession(new NextRequest("https://app.example.com/dashboard", { method: "POST", headers: { "next-action": "abc" } }));
+  const over = { name: "AuthSessionMissingError", status: 400 };
+
+  it("sends the next button press to sign-in and signs the browser out", async () => {
+    signedIn({ sub: "user-1" });
+    h.getUser.mockResolvedValue({ data: { user: null }, error: over });
+    const response = await press();
+    expect(response.headers.get("x-action-redirect")).toBe("/login;push");
+    expect(h.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("shows the sign-in page instead of bouncing back into the app", async () => {
+    signedIn({ sub: "user-1" });
+    h.getUser.mockResolvedValue({ data: { user: null }, error: { name: "AuthApiError", status: 403 } });
+    const response = await updateSession(request("/login"));
+    expect(response.headers.get("location")).toBeNull();
+    expect(h.signOut).toHaveBeenCalledOnce();
+  });
+
+  it("lets a live session's button press through", async () => {
+    signedIn({ sub: "user-1" });
+    const response = await press();
+    expect(response.headers.get("x-action-redirect")).toBeNull();
+    expect(h.signOut).not.toHaveBeenCalled();
+  });
+
+  it("signs nobody out because the Auth server is slow, busy or down", async () => {
+    signedIn({ sub: "user-1" });
+    h.getUser.mockResolvedValueOnce({ data: { user: null }, error: { name: "AuthRetryableFetchError", status: 503 } });
+    expect((await press()).headers.get("x-action-redirect")).toBeNull();
+    h.getUser.mockResolvedValueOnce({ data: { user: null }, error: { name: "AuthApiError", status: 429 } });
+    expect((await press()).headers.get("x-action-redirect")).toBeNull();
+    h.getUser.mockRejectedValueOnce(new Error("offline"));
+    expect((await press()).headers.get("x-action-redirect")).toBeNull();
+    expect(h.signOut).not.toHaveBeenCalled();
   });
 });

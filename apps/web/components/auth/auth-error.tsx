@@ -13,7 +13,16 @@ import { useSearchParams } from "next/navigation";
  * output depends on the URL.
  */
 export function AuthError() {
-  const error = useSearchParams().get("error");
+  const params = useSearchParams();
+  const error = params.get("error");
+  // ARK-43: where deleting your account ends. Fixed wording, so a link can't put words here.
+  if (params.get("deleted") === "1") {
+    return (
+      <p role="status" className="mt-4 text-sm text-landing-fg">
+        Your account was deleted.
+      </p>
+    );
+  }
   if (!error) return null;
   return (
     <p role="alert" className="mt-4 text-sm text-destructive">

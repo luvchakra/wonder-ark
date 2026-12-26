@@ -70,6 +70,14 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Account & access",
+    question: "How do I delete my account?",
+    answer:
+      "Open the avatar menu → Profile and open Delete account at the bottom. It lists what happens to each business you belong to: one that other people own too carries on without you, and one only you belong to is switched off with its records kept. If you are the only owner of a business other people work in, transfer ownership first. Enter your password and press Delete my account. It can't be undone, and we send you a confirmation email.",
+    guideSlug: "getting-started",
+    sectionId: "your-profile-your-data-and-appearance",
+  },
+  {
+    category: "Account & access",
     question: "Can I see what I'm typing in the password box?",
     answer:
       "Yes — the eye icon at the right-hand end of any password box reveals what you've typed, and hides it again. It always starts hidden, on every page and every visit.",

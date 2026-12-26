@@ -372,9 +372,17 @@ you, the Terms and Privacy versions you accepted, the feedback you sent, and the
 to the 5,000 most recent).
 Records you created *for a business* — its customers, invoices, prospects and
 so on — belong to that business and are exported from within each module
-(§10). To correct or delete your data, or to close your account, email
-connect@wonderapps.biz from the address on your account; the Profile page and
-the Privacy Policy ("your rights") say the same.
+(§10). To correct your data, or to have a business's records deleted, email
+connect@wonderapps.biz from the address on your account.
+
+**Delete account.** At the bottom of the Profile page, open **Delete account**. It
+lists what happens to each business you belong to. A business other people own too
+carries on without you. A business only you belong to is switched off, and its
+records are kept. If you are the only owner of a business other people work in,
+use **Transfer ownership** first (§8). Enter your password (or type your email
+address, if you sign in with Google, Microsoft or LinkedIn) and press **Delete my
+account**. It can't be undone. You are signed out everywhere and we send you a
+confirmation email. The same address can sign up again later, as a new account.
 
 The avatar menu also has **Get Help** (these guides — signed-in only) and **Log Out**.
 **Log Out** signs you out of this browser only; your other devices stay signed

@@ -5,7 +5,9 @@ import { buttonVariants } from "@cofounderai/core/ui/button-variants";
 import { ProfileCard } from "@/components/settings/profile-card";
 import { contactEmail } from "@/lib/legal";
 import { PasswordSection } from "@/components/settings/password-section";
-import { changePasswordAction, emailPasswordLinkAction, updateAvatarAction, updateProfileAction } from "./actions";
+import { DeleteAccountSection } from "@/components/settings/delete-account-section";
+import { accountDeletionPlan } from "@cofounderai/core/auth/delete-account";
+import { changePasswordAction, deleteAccountAction, emailPasswordLinkAction, updateAvatarAction, updateProfileAction } from "./actions";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -17,6 +19,9 @@ export default async function ProfilePage() {
   const metadata = user.user_metadata ?? {};
   const fullName = (metadata.full_name || metadata.name || "") as string;
   const avatarUrl = (metadata.avatar_url || metadata.picture || null) as string | null;
+
+  const hasPasswordSignIn = (user.identities ?? []).some((identity) => identity.provider === "email");
+  const deletionPlan = await accountDeletionPlan(user.id).catch(() => null);
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 p-8">
@@ -41,7 +46,7 @@ export default async function ProfilePage() {
       />
 
       <PasswordSection
-        hasPasswordSignIn={(user.identities ?? []).some((identity) => identity.provider === "email")}
+        hasPasswordSignIn={hasPasswordSignIn}
         changePasswordAction={changePasswordAction}
         emailPasswordLinkAction={emailPasswordLinkAction}
       />
@@ -60,7 +65,7 @@ export default async function ProfilePage() {
             Download my data
           </a>
           <p className="text-xs text-muted-foreground">
-            To correct or delete your data or close your account, email{" "}
+            To correct your data, email{" "}
             <a href={`mailto:${contactEmail()}`} className="underline">
               {contactEmail()}
             </a>{" "}
@@ -68,6 +73,13 @@ export default async function ProfilePage() {
           </p>
         </div>
       </section>
+
+      <DeleteAccountSection
+        email={user.email ?? ""}
+        hasPasswordSignIn={hasPasswordSignIn}
+        plan={deletionPlan}
+        deleteAccountAction={deleteAccountAction}
+      />
     </main>
   );
 }

@@ -18,7 +18,7 @@ bounded, the entry says why.
 | E2E-DEF-008 | P2 | Business / env | Business logo upload unusable on dev: migration never applied; file input unlabelled | **Fixed** (migration applied to dev; label added) |
 | E2E-DEF-009 | P2 | Shell | Sidebar hydration failure on Service/CRM/admin/billing pages; Service & CRM sections never opened from the URL | **Fixed** |
 | E2E-DEF-010 | P3 | Core data | Database accepts blank party (customer/supplier) names | Fixed |
-| E2E-DEF-011 | P2 | Session / server actions | A revoked session makes server actions fail with a raw `42501` → "Something went wrong" instead of "please sign in again"; the test-suite trigger (shared identity signed out globally) is fixed | **Test cause fixed; product follow-up open** |
+| E2E-DEF-011 | P2 | Session / server actions | A revoked session makes server actions fail with a raw `42501` → "Something went wrong" instead of "please sign in again"; the test-suite trigger (shared identity signed out globally) is fixed | **Fixed** (ARK-43) |
 | E2E-DEF-012 | P2 | CRM | Two simultaneous first visits to Opportunities crashed one of them (duplicate default stages) | **Fixed** |
 | E2E-DEF-013 | **P0** | Core / env | Audit-log forgery (any user could write into any business's audit log as anyone) was still live on the dev database: its fix was merged to `main` but the migration was never applied | **Fixed** (migration applied to dev; regression in SEC-RPC) |
 | E2E-OBS-01 | P3 | All | Not-found pages are served with HTTP 200 (soft 404) | Open (observation) |
@@ -144,7 +144,7 @@ bounded, the entry says why.
   was added.
 - **Test:** `quality.spec.ts` "blank and whitespace-only names…", `test-core-parties-rls.mjs`.
 
-### E2E-DEF-011 -- revoked session surfaces as a raw error page (P2; test cause fixed, product follow-up open)
+### E2E-DEF-011 -- revoked session surfaces as a raw error page (P2; fixed)
 - **Seen:** in full runs #1-#3, `discovery-flows.spec.ts` "round: amounts need a currency;
   opening sets the round live" ended on "Something went wrong" after "Open round"; it always
   passed alone. Server log at that moment: `42501 permission denied for schema core` (the
@@ -162,6 +162,9 @@ bounded, the entry says why.
   the generic error boundary instead of "your session ended -- please sign in again"
   (CLAUDE.md rule 5). Recommendation: check `auth.getUser()` at the start of mutating server
   actions (as E2E-DEF-003 did for two routes) and redirect to `/login`.
+- **Product follow-up fixed (ARK-43, 2026-12-26):** the proxy (`db/middleware.ts`) asks the Auth
+  server on every button press and on arriving at a front door, and sends an ended session to
+  `/login`. Regression: `multi-user/delete-account.spec.ts`, `update-session.test.ts`.
 - **Log Out now ends only this browser's session** (`signOut({ scope: "local" })`). It used
   to log the user out of *every* device. A password reset still ends the others.
 
