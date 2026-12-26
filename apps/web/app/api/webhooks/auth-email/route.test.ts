@@ -7,7 +7,8 @@ vi.mock("@cofounderai/core/email/auth-email", () => ({ signedByAuth: () => h.sig
 
 import { POST } from "./route";
 
-const post = () => POST(new Request("https://ark.example.com/api/webhooks/auth-email", { method: "POST", body: "{}" }));
+const post = (sentAt = Date.now()) =>
+  POST(new Request("https://ark.example.com/api/webhooks/auth-email", { method: "POST", body: "{}", headers: { "webhook-timestamp": String(Math.ceil(sentAt / 1000)) } }));
 
 beforeEach(() => {
   h.signed = true;
@@ -47,11 +48,19 @@ describe("Supabase's Send Email Hook", () => {
     let finish: (result: unknown) => void = () => {};
     h.send.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const answer = post();
-    await vi.advanceTimersByTimeAsync(3_500);
+    await vi.advanceTimersByTimeAsync(3_000);
     expect((await answer).status).toBe(200);
     vi.useRealTimers();
     finish({ status: "failed", reason: "too slow" });
     await h.later[0]!();
     expect(console.error).toHaveBeenCalledWith("[auth-email] signup: failed. too slow");
+  });
+
+  it("answers at once when starting the server already used up the time", async () => {
+    h.send.mockReturnValue(new Promise(() => {}));
+    const began = Date.now();
+    expect((await post(began - 4_000)).status).toBe(200);
+    expect(Date.now() - began).toBeLessThan(500);
+    expect(h.later).toHaveLength(1);
   });
 });
