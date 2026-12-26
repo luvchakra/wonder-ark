@@ -14,8 +14,8 @@ on:
         description: "Commit on main to release (full)"
         required: true
       url:
-        description: "Address of the version Vercel built for it"
-        required: true
+        description: "Address of the version Vercel built for it (needed only when tests can stop a release)"
+        required: false
 
 permissions:
   contents: read

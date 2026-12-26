@@ -212,8 +212,25 @@ jobs:
 
   # The one check branch protection and the PR page look at: green only when every job
   # this change needed passed (a job skipped because the change didn't need it is fine).
+  # Red while the pull request has a database change that can lose stored data and the founder hasn't approved it
+  # in the portal. Never merge past it: a migration may reach the live database before the release asks.
+  stored-data:
+    name: Stored data
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node scripts/release.mjs data
+
   ci:
-    needs: [changes, typecheck, lint, unit, audit, db, build]
+    needs: [changes, typecheck, lint, unit, audit, db, build, stored-data]
     if: always()
     runs-on: ubuntu-latest
     steps:
