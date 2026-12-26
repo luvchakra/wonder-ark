@@ -31,6 +31,7 @@ docker info >/dev/null 2>&1 || { echo "Docker isn't running: the local Supabase 
 
 server_pid=""
 finish() {
+  cd "$ROOT" # The run ends in apps/web, and the paths below are from the root.
   [ -n "$server_pid" ] && kill "$server_pid" 2>/dev/null || true
   rm -f "$ENV_FILE"
   [ -e "$SAVED" ] && mv "$SAVED" "$ENV_FILE"
