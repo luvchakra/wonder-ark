@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createAdminClient as createCoreAdmin } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
@@ -50,7 +51,7 @@ export async function sendDueReminders(): Promise<{ internalSent: number; custom
   const horizon = new Date(now.getTime() + HORIZON_HOURS * 60 * 60 * 1000);
 
   const [eventsRes, settingsRes] = await Promise.all([
-    fsm
+    allRows(() => fsm
       .from("events")
       .select(
         "id, business_id, kind, job_id, opportunity_id, starts_at, description, status, arrival_window_start, arrival_window_end, customer_reminder_sent_at, internal_reminder_sent_at",
@@ -58,7 +59,7 @@ export async function sendDueReminders(): Promise<{ internalSent: number; custom
       .in("kind", ["reminder", "work", "estimate"])
       .not("status", "in", "(cancelled,done)")
       .gt("starts_at", now.toISOString())
-      .lte("starts_at", horizon.toISOString()),
+      .lte("starts_at", horizon.toISOString())),
     fsm.from("settings").select("business_id, reminder_lead_hours"),
   ]);
   if (eventsRes.error) throw eventsRes.error;

@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { suggestMatches, type BankLine, type MatchCandidate, type MatchSuggestion } from "./bank-matching";
@@ -43,7 +44,7 @@ export const listBankAccounts = cache(
         .select("id, name, bank_name, account_number_last4, account_type, ledger_account_id, opening_balance, is_active")
         .eq("business_id", businessId)
         .order("name", { ascending: true }),
-      supabase.from("bank_transactions").select("bank_account_id, amount, status").eq("business_id", businessId),
+      allRows(() => supabase.from("bank_transactions").select("bank_account_id, amount, status").eq("business_id", businessId)),
     ]);
     if (error) throw error;
     if (txnError) throw txnError;
@@ -85,6 +86,20 @@ export const listBankTransactions = cache(
   },
 );
 
+/** Bank lines in a period, across every account, that nobody has matched yet. */
+export async function countUnmatchedBankLines(businessId: string, from: string, to: string): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("bank_transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("business_id", businessId)
+    .eq("status", "unmatched")
+    .gte("txn_date", from)
+    .lte("txn_date", to);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export interface TransactionWithSuggestions {
   transaction: BankTransactionRow;
   suggestions: MatchSuggestion[];
@@ -117,11 +132,11 @@ export async function getUnmatchedWithSuggestions(
   const windowEnd = shiftDate(dates[dates.length - 1]!, 7);
 
   const supabase = await createClient();
-  const { data: lines, error } = await supabase
+  const { data: lines, error } = await allRows(() => supabase
     .from("journal_lines")
     .select("entry_id, debit, credit, journal_entries(id, entry_number, posting_date, memo, status)")
     .eq("business_id", businessId)
-    .eq("account_id", ledgerAccountId);
+    .eq("account_id", ledgerAccountId));
   if (error) throw error;
 
   type RawLine = {

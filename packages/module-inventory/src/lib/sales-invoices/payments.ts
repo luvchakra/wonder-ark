@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { allocatePayment, recordPayment, voidPayment } from "@cofounderai/core/payments/mutations";
 import { listPaymentsForDocument } from "@cofounderai/core/payments/queries";
@@ -27,11 +28,11 @@ async function loadInvoice(businessId: string, invoiceId: string): Promise<{ cus
 
 async function loadCreditedTotal(businessId: string, invoiceId: string): Promise<number> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("credit_notes")
     .select("total_amount")
     .eq("org_id", businessId)
-    .eq("sales_invoice_id", invoiceId);
+    .eq("sales_invoice_id", invoiceId));
   if (error) throw error;
   return (data ?? []).reduce((sum, note) => sum + Number(note.total_amount), 0);
 }

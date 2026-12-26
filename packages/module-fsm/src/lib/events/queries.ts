@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -14,13 +15,13 @@ function coreClient() {
  * `event_assignees` is a separate table with its own RLS, not a join column. */
 export const listEventsForRange = cache(async (businessId: string, startsAtGte: string, startsAtLt: string): Promise<ScheduleEventItem[]> => {
   const supabase = await createClient();
-  const { data: events, error } = await supabase
+  const { data: events, error } = await allRows(() => supabase
     .from("events")
     .select("*")
     .eq("business_id", businessId)
     .gte("starts_at", startsAtGte)
     .lt("starts_at", startsAtLt)
-    .order("starts_at", { ascending: true });
+    .order("starts_at", { ascending: true }));
   if (error) throw error;
   if (events.length === 0) return [];
 
@@ -29,9 +30,9 @@ export const listEventsForRange = cache(async (businessId: string, startsAtGte: 
   const eventIds = events.map((e) => e.id);
 
   const [jobsRes, opportunitiesRes, assigneesRes] = await Promise.all([
-    jobIds.length ? supabase.from("jobs").select("id, number, party_id, status").in("id", jobIds) : Promise.resolve({ data: [], error: null }),
+    jobIds.length ? allRowsIn(jobIds, (batch) => supabase.from("jobs").select("id, number, party_id, status").in("id", batch)) : Promise.resolve({ data: [], error: null }),
     opportunityIds.length
-      ? supabase.from("opportunities").select("id, number, party_id, status").in("id", opportunityIds)
+      ? allRowsIn(opportunityIds, (batch) => supabase.from("opportunities").select("id, number, party_id, status").in("id", batch))
       : Promise.resolve({ data: [], error: null }),
     supabase.from("event_assignees").select("event_id, employee_id").in("event_id", eventIds),
   ]);
@@ -42,7 +43,7 @@ export const listEventsForRange = cache(async (businessId: string, startsAtGte: 
   const partyIds = [...new Set([...jobsRes.data.map((j) => j.party_id), ...opportunitiesRes.data.map((o) => o.party_id)])];
   const core = await coreClient();
   const { data: parties, error: partiesError } = partyIds.length
-    ? await core.from("parties").select("id, name").in("id", partyIds)
+    ? await allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch))
     : { data: [], error: null };
   if (partiesError) throw partiesError;
   const partyNameById = new Map(parties.map((p) => [p.id, p.name]));
@@ -87,18 +88,18 @@ export const listMyEventsForRange = cache(
  * one would be a dead end the UI shouldn't offer). */
 export const listJobOptionsForScheduling = cache(async (businessId: string): Promise<JobOption[]> => {
   const supabase = await createClient();
-  const { data: jobs, error } = await supabase
+  const { data: jobs, error } = await allRows(() => supabase
     .from("jobs")
     .select("id, number, party_id, status")
     .eq("business_id", businessId)
     .neq("status", "cancelled")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }));
   if (error) throw error;
   if (jobs.length === 0) return [];
 
   const core = await coreClient();
   const partyIds = [...new Set(jobs.map((j) => j.party_id))];
-  const { data: parties, error: partiesError } = await core.from("parties").select("id, name").in("id", partyIds);
+  const { data: parties, error: partiesError } = await allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch));
   if (partiesError) throw partiesError;
   const partyNameById = new Map(parties.map((p) => [p.id, p.name]));
 
@@ -109,18 +110,18 @@ export const listJobOptionsForScheduling = cache(async (businessId: string): Pro
  * and `won` (already converted to a job; schedule against the job instead). */
 export const listOpportunityOptionsForScheduling = cache(async (businessId: string): Promise<OpportunityOption[]> => {
   const supabase = await createClient();
-  const { data: opportunities, error } = await supabase
+  const { data: opportunities, error } = await allRows(() => supabase
     .from("opportunities")
     .select("id, number, party_id, status")
     .eq("business_id", businessId)
     .not("status", "in", "(lost,won)")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }));
   if (error) throw error;
   if (opportunities.length === 0) return [];
 
   const core = await coreClient();
   const partyIds = [...new Set(opportunities.map((o) => o.party_id))];
-  const { data: parties, error: partiesError } = await core.from("parties").select("id, name").in("id", partyIds);
+  const { data: parties, error: partiesError } = await allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch));
   if (partiesError) throw partiesError;
   const partyNameById = new Map(parties.map((p) => [p.id, p.name]));
 

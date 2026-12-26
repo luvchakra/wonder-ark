@@ -1,3 +1,4 @@
+import { allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createClient } from "../../db/server";
@@ -40,7 +41,7 @@ export const listBankRules = cache(async (businessId: string): Promise<BankRuleR
   const partyNames = new Map<string, string>();
   if (partyIds.length > 0) {
     const core = await createCoreClient({ schema: "core" });
-    const { data: parties, error: partyError } = await core.from("parties").select("id, name").eq("business_id", businessId).in("id", partyIds);
+    const { data: parties, error: partyError } = await allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").eq("business_id", businessId).in("id", batch));
     if (partyError) throw partyError;
     for (const p of (parties ?? []) as { id: string; name: string }[]) partyNames.set(p.id, p.name);
   }

@@ -1,7 +1,8 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createFsmClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
-import { getDocumentBalance } from "@cofounderai/core/payments/queries";
+import { getDocumentBalances } from "@cofounderai/core/payments/queries";
 import type {
   AgingRow,
   CustomerBalanceRow,
@@ -53,10 +54,12 @@ function defaultToCurrentMonth(): ReportDateRange {
  * JS" pattern as every other list query in this module. */
 async function listFsmInvoicesWithJobContext(businessId: string, range?: ReportDateRange) {
   const core = await coreClient();
-  const { data: docs, error } = await withDateRange(
-    core.from("documents").select("id, total_amount, source_ref, doc_date").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
-    "doc_date",
-    range,
+  const { data: docs, error } = await allRows(() =>
+    withDateRange(
+      core.from("documents").select("id, total_amount, source_ref, doc_date").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
+      "doc_date",
+      range,
+    ),
   );
   if (error) throw error;
   if (docs.length === 0) return { docs: [] as typeof docs, jobById: new Map() };
@@ -66,7 +69,7 @@ async function listFsmInvoicesWithJobContext(businessId: string, range?: ReportD
   ];
   const fsm = await createFsmClient();
   const { data: jobs, error: jobsError } = jobIds.length
-    ? await fsm.from("jobs").select("id, service_type_id, opportunity_id").in("id", jobIds)
+    ? await allRowsIn(jobIds, (batch) => fsm.from("jobs").select("id, service_type_id, opportunity_id").in("id", batch))
     : { data: [] as { id: string; service_type_id: string | null; opportunity_id: string | null }[], error: null };
   if (jobsError) throw jobsError;
 
@@ -85,11 +88,13 @@ interface RawCompletedJob {
 
 export const listJobsCompletedReport = cache(async (businessId: string, range?: ReportDateRange): Promise<JobsCompletedRow[]> => {
   const fsm = await createFsmClient();
-  const { data, error } = await withTimestampRange(
-    fsm.from("jobs").select("id, number, party_id, service_type_id, completed_at").eq("business_id", businessId).eq("status", "completed"),
-    "completed_at",
-    range,
-  ).order("completed_at", { ascending: false });
+  const { data, error } = await allRows(() =>
+    withTimestampRange(
+      fsm.from("jobs").select("id, number, party_id, service_type_id, completed_at").eq("business_id", businessId).eq("status", "completed"),
+      "completed_at",
+      range,
+    ).order("completed_at", { ascending: false }),
+  );
   if (error) throw error;
   const jobs = data as RawCompletedJob[];
   if (jobs.length === 0) return [];
@@ -100,9 +105,9 @@ export const listJobsCompletedReport = cache(async (businessId: string, range?: 
   const jobIds = jobs.map((j) => j.id);
 
   const [partiesRes, serviceTypesRes, docsRes] = await Promise.all([
-    core.from("parties").select("id, name").in("id", partyIds),
+    allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch)),
     serviceTypeIds.length ? fsm.from("service_types").select("id, name").in("id", serviceTypeIds) : Promise.resolve({ data: [], error: null }),
-    core.from("documents").select("total_amount, source_ref").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
+    allRows(() => core.from("documents").select("total_amount, source_ref").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided")),
   ]);
   if (partiesRes.error) throw partiesRes.error;
   if (serviceTypesRes.error) throw serviceTypesRes.error;
@@ -158,7 +163,7 @@ export const listRevenueByTagReport = cache(async (businessId: string, range?: R
   const core = await coreClient();
   const jobIds = [...jobById.keys()];
   const { data: taggings, error } = jobIds.length
-    ? await core.from("taggings").select("tag_id, taggable_id").eq("business_id", businessId).eq("taggable_type", "job").in("taggable_id", jobIds)
+    ? await allRowsIn(jobIds, (batch) => core.from("taggings").select("tag_id, taggable_id").eq("business_id", businessId).eq("taggable_type", "job").in("taggable_id", batch))
     : { data: [], error: null };
   if (error) throw error;
 
@@ -186,18 +191,20 @@ export const listRevenueByTagReport = cache(async (businessId: string, range?: R
 
 export const listRevenueByChargeTypeReport = cache(async (businessId: string, range?: ReportDateRange): Promise<RevenueByGroupRow[]> => {
   const core = await coreClient();
-  const { data: docs, error: docsError } = await withDateRange(
-    core.from("documents").select("id").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
-    "doc_date",
-    range,
+  const { data: docs, error: docsError } = await allRows(() =>
+    withDateRange(
+      core.from("documents").select("id").eq("business_id", businessId).eq("doc_type", "invoice").eq("source_module", "fsm").neq("status", "voided"),
+      "doc_date",
+      range,
+    ),
   );
   if (docsError) throw docsError;
   if (docs.length === 0) return [];
 
-  const { data: lines, error: linesError } = await core
+  const { data: lines, error: linesError } = await allRowsIn(docs.map((d: { id: string }) => d.id), (batch) => core
     .from("document_lines")
     .select("job_charge_type_id, quantity, unit_price, cgst_amount, sgst_amount, igst_amount")
-    .in("document_id", docs.map((d: { id: string }) => d.id));
+    .in("document_id", batch));
   if (linesError) throw linesError;
 
   const fsm = await createFsmClient();
@@ -233,7 +240,7 @@ export const listRevenueByMarketingSourceReport = cache(async (businessId: strin
   const fsm = await createFsmClient();
   const opportunityIds = [...new Set([...jobById.values()].map((j) => j.opportunity_id).filter((id): id is string => Boolean(id)))];
   const { data: opportunities, error } = opportunityIds.length
-    ? await fsm.from("opportunities").select("id, marketing_source_id").in("id", opportunityIds)
+    ? await allRowsIn(opportunityIds, (batch) => fsm.from("opportunities").select("id, marketing_source_id").in("id", batch))
     : { data: [], error: null };
   if (error) throw error;
   const sourceByOpportunityId = new Map(opportunities.map((o) => [o.id, o.marketing_source_id]));
@@ -251,27 +258,27 @@ export const listRevenueByMarketingSourceReport = cache(async (businessId: strin
 
 export const listCustomerBalancesReport = cache(async (businessId: string): Promise<CustomerBalanceRow[]> => {
   const core = await coreClient();
-  const { data: docs, error } = await core
+  const { data: docs, error } = await allRows(() => core
     .from("documents")
     .select("id, party_id")
     .eq("business_id", businessId)
     .eq("doc_type", "invoice")
     .eq("source_module", "fsm")
-    .neq("status", "voided");
+    .neq("status", "voided"));
   if (error) throw error;
   if (docs.length === 0) return [];
 
-  const balances = await Promise.all(docs.map((d) => getDocumentBalance(d.id)));
+  const balances = await getDocumentBalances(docs.map((d) => d.id));
   const balanceByPartyId = new Map<string, number>();
   for (let i = 0; i < docs.length; i++) {
-    const balance = balances[i]?.balance_amount ?? 0;
+    const balance = balances.get(docs[i]!.id)?.balance_amount ?? 0;
     if (balance <= 0) continue;
     const partyId = docs[i]!.party_id;
     balanceByPartyId.set(partyId, (balanceByPartyId.get(partyId) ?? 0) + balance);
   }
   if (balanceByPartyId.size === 0) return [];
 
-  const { data: parties, error: partiesError } = await core.from("parties").select("id, name").in("id", [...balanceByPartyId.keys()]);
+  const { data: parties, error: partiesError } = await allRowsIn([...balanceByPartyId.keys()], (batch) => core.from("parties").select("id, name").in("id", batch));
   if (partiesError) throw partiesError;
   const nameById = new Map(parties.map((p) => [p.id, p.name]));
 
@@ -286,24 +293,24 @@ export const listCustomerBalancesReport = cache(async (businessId: string): Prom
  * filtering that view, which carries no `source_module` column to filter by. */
 export const listAccountAgingReport = cache(async (businessId: string): Promise<AgingRow[]> => {
   const core = await coreClient();
-  const { data: docs, error } = await core
+  const { data: docs, error } = await allRows(() => core
     .from("documents")
     .select("id, party_id, number, due_date, doc_date")
     .eq("business_id", businessId)
     .eq("doc_type", "invoice")
     .eq("source_module", "fsm")
-    .neq("status", "voided");
+    .neq("status", "voided"));
   if (error) throw error;
   if (docs.length === 0) return [];
 
-  const balances = await Promise.all(docs.map((d) => getDocumentBalance(d.id)));
+  const balances = await getDocumentBalances(docs.map((d) => d.id));
   const overdue = docs
-    .map((d, i) => ({ doc: d, balance: balances[i]?.balance_amount ?? 0 }))
+    .map((d) => ({ doc: d, balance: balances.get(d.id)?.balance_amount ?? 0 }))
     .filter((x) => x.balance > 0);
   if (overdue.length === 0) return [];
 
   const partyIds = [...new Set(overdue.map((x) => x.doc.party_id))];
-  const { data: parties, error: partiesError } = await core.from("parties").select("id, name").in("id", partyIds);
+  const { data: parties, error: partiesError } = await allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch));
   if (partiesError) throw partiesError;
   const nameById = new Map(parties.map((p) => [p.id, p.name]));
 
@@ -331,14 +338,14 @@ export const listAccountAgingReport = cache(async (businessId: string): Promise<
  * fsm-sourced document, not every payment this business has ever recorded. */
 export const listPaymentsReport = cache(async (businessId: string, range?: ReportDateRange): Promise<PaymentRow[]> => {
   const core = await coreClient();
-  const { data: fsmDocs, error: docsError } = await core.from("documents").select("id").eq("business_id", businessId).eq("source_module", "fsm");
+  const { data: fsmDocs, error: docsError } = await allRows(() => core.from("documents").select("id").eq("business_id", businessId).eq("source_module", "fsm"));
   if (docsError) throw docsError;
   if (fsmDocs.length === 0) return [];
 
-  const { data: allocations, error: allocError } = await core
+  const { data: allocations, error: allocError } = await allRowsIn(fsmDocs.map((d) => d.id), (batch) => core
     .from("payment_allocations")
     .select("payment_id, document_id")
-    .in("document_id", fsmDocs.map((d) => d.id));
+    .in("document_id", batch));
   if (allocError) throw allocError;
   const paymentIds = [...new Set(allocations.map((a) => a.payment_id))];
   if (paymentIds.length === 0) return [];
@@ -357,16 +364,14 @@ export const listPaymentsReport = cache(async (businessId: string, range?: Repor
     payment_date: string;
     reference: string | null;
   }
-  const { data, error: paymentsError } = await withDateRange(
-    core.from("payments").select("id, party_id, method, amount, payment_date, reference").in("id", paymentIds),
-    "payment_date",
-    range,
-  ).order("payment_date", { ascending: false });
+  const { data, error: paymentsError } = await allRowsIn(paymentIds, (batch) =>
+    withDateRange(core.from("payments").select("id, party_id, method, amount, payment_date, reference").in("id", batch), "payment_date", range),
+  );
   if (paymentsError) throw paymentsError;
-  const payments = data as RawPayment[];
+  const payments = (data as RawPayment[]).sort((a, b) => b.payment_date.localeCompare(a.payment_date));
 
   const partyIds = [...new Set(payments.map((p) => p.party_id))];
-  const { data: parties, error: partiesError } = await core.from("parties").select("id, name").in("id", partyIds);
+  const { data: parties, error: partiesError } = await allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch));
   if (partiesError) throw partiesError;
   const nameById = new Map(parties.map((p) => [p.id, p.name]));
 
@@ -390,10 +395,12 @@ export const listTimecardsReport = cache(async (businessId: string, range?: Repo
   const fsm = await createFsmClient();
   const effectiveRange = range ?? defaultToCurrentMonth();
 
-  const { data, error } = await withTimestampRange(
-    fsm.from("time_entries").select("employee_id, duration_minutes, is_billable").eq("business_id", businessId).not("duration_minutes", "is", null),
-    "started_at",
-    effectiveRange,
+  const { data, error } = await allRows(() =>
+    withTimestampRange(
+      fsm.from("time_entries").select("employee_id, duration_minutes, is_billable").eq("business_id", businessId).not("duration_minutes", "is", null),
+      "started_at",
+      effectiveRange,
+    ),
   );
   if (error) throw error;
   const entries = data as { employee_id: string; duration_minutes: number | null; is_billable: boolean }[];
@@ -437,17 +444,19 @@ export const listProductivityReport = cache(async (businessId: string, range?: R
   const fsm = await createFsmClient();
   const effectiveRange = range ?? defaultToCurrentMonth();
 
-  const { data, error } = await withTimestampRange(
-    fsm.from("time_entries").select("employee_id, job_id, duration_minutes").eq("business_id", businessId).not("duration_minutes", "is", null),
-    "started_at",
-    effectiveRange,
+  const { data, error } = await allRows(() =>
+    withTimestampRange(
+      fsm.from("time_entries").select("employee_id, job_id, duration_minutes").eq("business_id", businessId).not("duration_minutes", "is", null),
+      "started_at",
+      effectiveRange,
+    ),
   );
   if (error) throw error;
   const entries = data as { employee_id: string; job_id: string; duration_minutes: number | null }[];
   if (entries.length === 0) return [];
 
   const jobIds = [...new Set(entries.map((e) => e.job_id))];
-  const { data: jobs, error: jobsError } = await fsm.from("jobs").select("id, status").in("id", jobIds);
+  const { data: jobs, error: jobsError } = await allRowsIn(jobIds, (batch) => fsm.from("jobs").select("id, status").in("id", batch));
   if (jobsError) throw jobsError;
   const completedJobIds = new Set(jobs.filter((j) => j.status === "completed").map((j) => j.id));
 

@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { isGstCharge, loadGstStates, missingGstStateReason } from "@cofounderai/core/documents/gst-states";
 import { drainSoon } from "@cofounderai/core/events/drain-soon";
@@ -23,10 +24,10 @@ async function ensureOrderGst(salesOrderId: string): Promise<void> {
   if (orderError) throw orderError;
   if (!order) throw new Error("Sales order not found");
 
-  const { data: lines, error: linesError } = await core
+  const { data: lines, error: linesError } = await allRows(() => core
     .from("document_lines")
     .select("id, quantity, unit_price, tax_rate, taxable, cgst_amount, sgst_amount, igst_amount")
-    .eq("document_id", salesOrderId);
+    .eq("document_id", salesOrderId));
   if (linesError) throw linesError;
 
   const states = await loadGstStates(core, order.business_id, order.party_id);

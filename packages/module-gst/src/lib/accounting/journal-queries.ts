@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { entryTotals } from "./journal";
@@ -78,11 +79,11 @@ export const listJournalEntries = cache(
 
     // One follow-up query for the lines of exactly the entries listed, rather than a
     // per-entry round trip or a join that would multiply every entry by its line count.
-    const { data: lines, error: lineError } = await supabase
+    const { data: lines, error: lineError } = await allRowsIn(entries.map((e) => e.id), (batch) => supabase
       .from("journal_lines")
       .select("entry_id, account_id, debit, credit")
       .eq("business_id", businessId)
-      .in("entry_id", entries.map((e) => e.id));
+      .in("entry_id", batch));
     if (lineError) throw lineError;
 
     type RawTotalLine = { entry_id: string; account_id: string; debit: number; credit: number };
@@ -186,21 +187,21 @@ export const getJournalEntry = cache(
 export const listJournalEntriesForDocument = cache(
   async (businessId: string, documentId: string): Promise<JournalEntryDetail[]> => {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const { data, error } = await allRows(() => supabase
       .from("journal_entries")
       .select(ENTRY_COLUMNS)
       .eq("business_id", businessId)
-      .eq("source_document_id", documentId);
+      .eq("source_document_id", documentId));
     if (error) throw error;
 
     const direct = (data ?? []) as RawEntry[];
     if (direct.length === 0) return [];
 
-    const { data: reversals, error: reversalError } = await supabase
+    const { data: reversals, error: reversalError } = await allRowsIn(direct.map((e) => e.id), (batch) => supabase
       .from("journal_entries")
       .select(ENTRY_COLUMNS)
       .eq("business_id", businessId)
-      .in("reversal_of_entry_id", direct.map((e) => e.id));
+      .in("reversal_of_entry_id", batch));
     if (reversalError) throw reversalError;
 
     const seen = new Set<string>();

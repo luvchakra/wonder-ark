@@ -1,3 +1,4 @@
+import { allRows } from "../db/read-all";
 import { createClient } from "../db/server";
 import type { DocType, Document, DocumentLine } from "./types";
 
@@ -7,9 +8,10 @@ function coreClient() {
 
 export async function listDocumentsForBusiness(businessId: string, docType?: DocType): Promise<Document[]> {
   const supabase = await coreClient();
-  let query = supabase.from("documents").select("*").eq("business_id", businessId);
-  if (docType) query = query.eq("doc_type", docType);
-  const { data, error } = await query.order("doc_date", { ascending: false });
+  const { data, error } = await allRows(() => {
+    const query = supabase.from("documents").select("*").eq("business_id", businessId);
+    return (docType ? query.eq("doc_type", docType) : query).order("doc_date", { ascending: false });
+  });
   if (error) throw error;
   return data;
 }
@@ -23,11 +25,11 @@ export async function getDocument(documentId: string): Promise<Document | null> 
 
 export async function listDocumentLines(documentId: string): Promise<DocumentLine[]> {
   const supabase = await coreClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("document_lines")
     .select("*")
     .eq("document_id", documentId)
-    .order("sort_order");
+    .order("sort_order"));
   if (error) throw error;
   return data;
 }

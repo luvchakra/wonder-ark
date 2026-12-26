@@ -1,3 +1,4 @@
+import { allRowsIn } from "@cofounderai/core/db/read-all";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "../../db/server";
 import { requireModule } from "@cofounderai/core/licensing/queries";
@@ -160,10 +161,10 @@ export async function generateBarcodesForProducts(productIds: string[]): Promise
   if (productIds.length === 0) return 0;
   const supabase = await createClient();
 
-  const { data: products, error: fetchError } = await supabase
+  const { data: products, error: fetchError } = await allRowsIn(productIds, (batch) => supabase
     .from("products")
     .select("id, sku, barcode")
-    .in("id", productIds);
+    .in("id", batch));
   if (fetchError) throw fetchError;
 
   const toUpdate = (products ?? []).filter((p) => !p.barcode);

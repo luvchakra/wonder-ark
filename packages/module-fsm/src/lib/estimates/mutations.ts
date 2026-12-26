@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
@@ -80,7 +81,7 @@ export async function recomputeAndPersistTotals(businessId: string, estimateId: 
 
   const [{ sellerStateCode, buyerStateCode }, { data: lines, error: linesError }] = await Promise.all([
     loadGstStates(core, businessId, doc.party_id),
-    core.from("document_lines").select("id, quantity, unit_price, tax_rate, taxable").eq("document_id", estimateId),
+    allRows(() => core.from("document_lines").select("id, quantity, unit_price, tax_rate, taxable").eq("document_id", estimateId)),
   ]);
   if (linesError) throw linesError;
 

@@ -1,3 +1,4 @@
+import { allRows } from "../db/read-all";
 import { createClient } from "../db/server";
 import type { Item, ItemCategory, ItemInventoryAttrs, TaxRate } from "./types";
 
@@ -17,7 +18,7 @@ export async function listItemCategoriesForBusiness(businessId: string): Promise
 
 export async function listItemsForBusiness(businessId: string): Promise<Item[]> {
   const supabase = await coreClient();
-  const { data, error } = await supabase.from("items").select("*").eq("business_id", businessId);
+  const { data, error } = await allRows(() => supabase.from("items").select("*").eq("business_id", businessId));
   if (error) throw error;
   return data;
 }

@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
@@ -96,12 +97,12 @@ interface RawLine {
 }
 
 async function loadEstimateLines(core: QueryClient, fsm: QueryClient, businessId: string, estimateId: string): Promise<EstimateLine[]> {
-  const { data, error } = await core
+  const { data, error } = await allRows(() => core
     .from("document_lines")
     .select("id, item_id, quantity, unit_price, tax_rate, taxable, hsn_code, cgst_amount, sgst_amount, igst_amount, job_charge_type_id, sort_order")
     .eq("business_id", businessId)
     .eq("document_id", estimateId)
-    .order("sort_order");
+    .order("sort_order"));
   if (error) throw error;
   const lines = data as RawLine[];
   if (lines.length === 0) return [];
@@ -110,7 +111,7 @@ async function loadEstimateLines(core: QueryClient, fsm: QueryClient, businessId
   const chargeTypeIds = [...new Set(lines.map((l: RawLine) => l.job_charge_type_id).filter((id: string | null): id is string => Boolean(id)))];
 
   const [itemsRes, chargeTypesRes] = await Promise.all([
-    core.from("items").select("id, name, sku").in("id", itemIds),
+    allRowsIn(itemIds, (batch) => core.from("items").select("id, name, sku").in("id", batch)),
     chargeTypeIds.length
       ? fsm.from("job_charge_types").select("id, name").in("id", chargeTypeIds)
       : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
@@ -155,12 +156,12 @@ export async function getEstimateGstNote(businessId: string, estimate: Estimate,
 
 export const listChargeableItemOptions = cache(async (businessId: string): Promise<ChargeableItemOption[]> => {
   const core = await coreClient();
-  const { data, error } = await core
+  const { data, error } = await allRows(() => core
     .from("items")
     .select("id, name, sku, unit, tax_rate, selling_price")
     .eq("business_id", businessId)
     .eq("status", "active")
-    .order("name");
+    .order("name"));
   if (error) throw error;
   return data;
 });

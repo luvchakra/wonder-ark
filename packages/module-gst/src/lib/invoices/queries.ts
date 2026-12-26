@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createClient } from "../../db/server";
@@ -84,30 +85,30 @@ export const listFinanceInvoices = cache(
 
     const [allocations, creditNotes, parties, entries, einvoices, failedEvents, periods] = await Promise.all([
       inBatches<Allocation>(ids, (batch) =>
-        core.from("payment_allocations").select("document_id, amount").eq("business_id", businessId).in("document_id", batch),
+        allRowsIn(batch, (batch) => core.from("payment_allocations").select("document_id, amount").eq("business_id", businessId).in("document_id", batch)),
       ),
       // Credit notes carry the link to their invoice in `source_ref`, under a key that
       // differs by module (see `creditedInvoiceId`), so they are matched here rather than
       // filtered in the query.
       (async () => {
-        const { data: notes, error: noteError } = await core
+        const { data: notes, error: noteError } = await allRows(() => core
           .from("documents")
           .select("total_amount, source_ref")
           .eq("business_id", businessId)
           .eq("doc_type", "credit_note")
-          .not("status", "in", "(draft,cancelled)");
+          .not("status", "in", "(draft,cancelled)"));
         if (noteError) throw noteError;
         return (notes ?? []) as CreditNote[];
       })(),
       inBatches<Party>([...new Set(documents.map((d) => d.party_id).filter((p): p is string => !!p))], (batch) =>
-        core.from("parties").select("id, name").eq("business_id", businessId).in("id", batch),
+        allRowsIn(batch, (batch) => core.from("parties").select("id, name").eq("business_id", businessId).in("id", batch)),
       ),
       inBatches<Entry>(ids, (batch) =>
-        gst
+        allRowsIn(batch, (batch) => gst
           .from("journal_entries")
           .select("source_document_id, status, source_entity_type")
           .eq("business_id", businessId)
-          .in("source_document_id", batch),
+          .in("source_document_id", batch)),
       ),
       inBatches<Einvoice>(ids, (batch) =>
         gst.from("einvoices").select("document_id, status, irn").eq("business_id", businessId).in("document_id", batch),

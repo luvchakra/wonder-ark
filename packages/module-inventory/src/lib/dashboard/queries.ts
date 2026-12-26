@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { createClient } from "../../db/server";
 import { getBusinessGstProfile } from "../tenancy/queries";
 import { isValidGstin } from "@cofounderai/core/lib/gst";
@@ -70,8 +71,8 @@ export async function getDashboardSummary(
     inTransitRes,
     gstProfile,
   ] = await Promise.all([
-    supabase.from("products").select("id, name, sku, cost_price, reorder_point").eq("org_id", businessId),
-    supabase.from("stock_levels").select("item_id, warehouse_id, quantity, reserved, damaged, expired").eq("business_id", businessId),
+    allRows(() => supabase.from("products").select("id, name, sku, cost_price, reorder_point").eq("org_id", businessId)),
+    allRows(() => supabase.from("stock_levels").select("item_id, warehouse_id, quantity, reserved, damaged, expired").eq("business_id", businessId)),
     supabase
       .from("alerts")
       .select("id, title, severity, created_at")
@@ -79,35 +80,35 @@ export async function getDashboardSummary(
       .eq("status", "open")
       .order("created_at", { ascending: false })
       .limit(5),
-    supabase
+    allRows(() => supabase
       .from("stock_movements")
       .select("type, quantity, created_at, warehouse_id")
       .eq("business_id", businessId)
-      .gte("created_at", windowStart.toISOString()),
-    supabase
+      .gte("created_at", windowStart.toISOString())),
+    allRows(() => supabase
       .from("purchase_orders")
       .select("id, po_number, status, expected_delivery_date, supplier_id")
-      .eq("org_id", businessId),
-    supabase
+      .eq("org_id", businessId)),
+    allRows(() => supabase
       .from("purchase_orders")
       .select("id, cgst_amount, sgst_amount, igst_amount, supplier_id")
       .eq("org_id", businessId)
-      .gte("order_date", monthStart),
-    supabase
+      .gte("order_date", monthStart)),
+    allRows(() => supabase
       .from("purchase_order_items")
       .select("quantity, received_quantity, purchase_order_id")
-      .eq("org_id", businessId),
-    supabase.from("sales_orders").select("total_amount, status").eq("org_id", businessId).eq("order_date", today),
-    supabase
+      .eq("org_id", businessId)),
+    allRows(() => supabase.from("sales_orders").select("total_amount, status").eq("org_id", businessId).eq("order_date", today)),
+    allRows(() => supabase
       .from("sales_invoices")
       .select("cgst_amount, sgst_amount, igst_amount")
       .eq("org_id", businessId)
-      .gte("invoice_date", monthStart),
-    supabase
+      .gte("invoice_date", monthStart)),
+    allRows(() => supabase
       .from("stock_transfers")
       .select("id, transfer_number, source_warehouse_id, destination_warehouse_id")
       .eq("business_id", businessId)
-      .eq("status", "in_transit"),
+      .eq("status", "in_transit")),
     getBusinessGstProfile(businessId),
   ]);
   if (productsRes.error) throw productsRes.error;
@@ -196,7 +197,7 @@ export async function getDashboardSummary(
   // nonexistent column this dashboard query used to select directly (the actual bug
   // behind "Inventory > Dashboard is throwing error": a Postgres "column does not
   // exist" error on every single load).
-  const suppliersRes = await supabase.from("suppliers").select("id, name, gst_number").eq("org_id", businessId);
+  const suppliersRes = await allRows(() => supabase.from("suppliers").select("id, name, gst_number").eq("org_id", businessId));
   if (suppliersRes.error) throw suppliersRes.error;
   const supplierNameById = new Map(suppliersRes.data.map((s) => [s.id, s.name]));
   const gstinBySupplierId = new Map(suppliersRes.data.map((s) => [s.id, s.gst_number]));

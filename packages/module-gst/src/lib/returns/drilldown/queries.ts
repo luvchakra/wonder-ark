@@ -1,3 +1,4 @@
+import { allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { taxableValueOf } from "../../accounting/document-events";
 import { computeMissingDocumentIds } from "./reconcile";
@@ -32,16 +33,16 @@ export async function getReturnRowSourceDocuments(businessId: string, documentId
   }
 
   const core = await coreClient();
-  const { data: docs, error } = await core
+  const { data: docs, error } = await allRowsIn(requestedDocumentIds, (batch) => core
     .from("documents")
     .select("id, doc_type, number, doc_date, party_id, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount, total_amount")
     .eq("business_id", businessId)
-    .in("id", requestedDocumentIds);
+    .in("id", batch));
   if (error) throw error;
 
   const partyIds = [...new Set(docs.map((d) => d.party_id).filter((id): id is string => !!id))];
   const { data: parties, error: partiesError } = partyIds.length
-    ? await core.from("parties").select("id, name").in("id", partyIds)
+    ? await allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch))
     : { data: [] as { id: string; name: string }[], error: null };
   if (partiesError) throw partiesError;
   const partyNameById = new Map(parties.map((p) => [p.id as string, p.name as string]));

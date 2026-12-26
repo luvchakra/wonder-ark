@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient } from "../../db/server";
 import { createAdminClient } from "../../db/admin";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
@@ -160,11 +161,11 @@ async function findUnfinishedEntry(
   const existing = data as { id: string; status: string } | null;
   if (existing?.status !== "draft") return null;
 
-  const { data: lineRows, error: lineError } = await supabase
+  const { data: lineRows, error: lineError } = await allRows(() => supabase
     .from("journal_lines")
     .select("id")
     .eq("business_id", businessId)
-    .eq("entry_id", existing.id);
+    .eq("entry_id", existing.id));
   if (lineError) throw lineError;
   return { id: existing.id, hasLines: (lineRows ?? []).length > 0 };
 }
@@ -280,12 +281,12 @@ async function writeReversal(
       .eq("business_id", businessId)
       .eq("id", entryId)
       .single(),
-    supabase
+    allRows(() => supabase
       .from("journal_lines")
       .select("account_id, debit, credit, memo, party_id, item_id, location, project_ref, tax_code, gst_amount")
       .eq("business_id", businessId)
       .eq("entry_id", entryId)
-      .order("line_number", { ascending: true }),
+      .order("line_number", { ascending: true })),
   ]);
   if (entryError) throw entryError;
   if (lineError) throw lineError;
@@ -410,14 +411,14 @@ export async function reverseVoidedPaymentSettlements(
     return { reversed: [], refused: [], skipped: "Finance isn't licensed for this business (or is in its read-only grace period)." };
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await allRowsIn(allocationIds, (batch) => supabase
     .from("journal_entries")
     .select("id")
     .eq("business_id", businessId)
     .eq("source_entity_type", "payment_allocation")
-    .in("source_entity_id", allocationIds)
+    .in("source_entity_id", batch)
     .eq("status", "posted")
-    .is("reversal_of_entry_id", null);
+    .is("reversal_of_entry_id", null));
   if (error) throw error;
 
   const reversed: string[] = [];

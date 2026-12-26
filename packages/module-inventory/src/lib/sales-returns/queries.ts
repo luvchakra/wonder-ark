@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import type { EligibleSalesOrder, SalesReturn, SalesReturnItem, SoItemForReturn } from "./types";
@@ -8,10 +9,10 @@ import type { EligibleSalesOrder, SalesReturn, SalesReturnItem, SoItemForReturn 
 export const listSalesReturns = cache(async (businessId: string): Promise<SalesReturn[]> => {
   const supabase = await createClient();
   const [returnsRes, salesOrdersRes, customersRes, creditNotesRes] = await Promise.all([
-    supabase.from("sales_returns").select("*").eq("org_id", businessId).order("created_at", { ascending: false }),
-    supabase.from("sales_orders").select("id, so_number, customer_id").eq("org_id", businessId),
-    supabase.from("customers").select("id, name").eq("org_id", businessId),
-    supabase.from("credit_notes").select("id, credit_note_number").eq("org_id", businessId),
+    allRows(() => supabase.from("sales_returns").select("*").eq("org_id", businessId).order("created_at", { ascending: false })),
+    allRows(() => supabase.from("sales_orders").select("id, so_number, customer_id").eq("org_id", businessId)),
+    allRows(() => supabase.from("customers").select("id, name").eq("org_id", businessId)),
+    allRows(() => supabase.from("credit_notes").select("id, credit_note_number").eq("org_id", businessId)),
   ]);
   if (returnsRes.error) throw returnsRes.error;
   if (salesOrdersRes.error) throw salesOrdersRes.error;
@@ -44,10 +45,10 @@ export const listSalesReturnItems = cache(async (salesReturnId: string): Promise
   if (items.length === 0) return [];
 
   const productIds = [...new Set(items.map((i) => i.product_id))];
-  const { data: products, error: productsError } = await supabase
+  const { data: products, error: productsError } = await allRowsIn(productIds, (batch) => supabase
     .from("products")
     .select("id, name, sku")
-    .in("id", productIds);
+    .in("id", batch));
   if (productsError) throw productsError;
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -62,13 +63,13 @@ export const listSalesReturnItems = cache(async (salesReturnId: string): Promise
 export const listEligibleSalesOrders = cache(async (businessId: string): Promise<EligibleSalesOrder[]> => {
   const supabase = await createClient();
   const [soRes, customersRes] = await Promise.all([
-    supabase
+    allRows(() => supabase
       .from("sales_orders")
       .select("id, so_number, customer_id")
       .eq("org_id", businessId)
       .in("status", ["shipped", "delivered"])
-      .order("order_date", { ascending: false }),
-    supabase.from("customers").select("id, name").eq("org_id", businessId),
+      .order("order_date", { ascending: false })),
+    allRows(() => supabase.from("customers").select("id, name").eq("org_id", businessId)),
   ]);
   if (soRes.error) throw soRes.error;
   if (customersRes.error) throw customersRes.error;
@@ -84,19 +85,19 @@ export const listEligibleSalesOrders = cache(async (businessId: string): Promise
  * lines (capped later at approval time against what's already been returned). */
 export const listSalesOrderItemsForReturn = cache(async (salesOrderId: string): Promise<SoItemForReturn[]> => {
   const supabase = await createClient();
-  const { data: items, error } = await supabase
+  const { data: items, error } = await allRows(() => supabase
     .from("sales_order_items")
     .select("product_id, quantity, unit_price")
     .eq("sales_order_id", salesOrderId)
-    .order("created_at");
+    .order("created_at"));
   if (error) throw error;
   if (items.length === 0) return [];
 
   const productIds = [...new Set(items.map((i) => i.product_id))];
-  const { data: products, error: productsError } = await supabase
+  const { data: products, error: productsError } = await allRowsIn(productIds, (batch) => supabase
     .from("products")
     .select("id, name, sku")
-    .in("id", productIds);
+    .in("id", batch));
   if (productsError) throw productsError;
   const productById = new Map(products.map((p) => [p.id, p]));
 

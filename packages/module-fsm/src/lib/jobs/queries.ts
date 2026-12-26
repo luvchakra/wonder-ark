@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -12,7 +13,7 @@ function coreClient() {
  * `fsm.jobs.party_id`/`service_type_id` have no embed target either. */
 export const listJobs = cache(async (businessId: string): Promise<JobListItem[]> => {
   const supabase = await createClient();
-  const { data: jobs, error } = await supabase.from("jobs").select("*").eq("business_id", businessId).order("created_at", { ascending: false });
+  const { data: jobs, error } = await allRows(() => supabase.from("jobs").select("*").eq("business_id", businessId).order("created_at", { ascending: false }));
   if (error) throw error;
   if (jobs.length === 0) return [];
 
@@ -21,7 +22,7 @@ export const listJobs = cache(async (businessId: string): Promise<JobListItem[]>
   const serviceTypeIds = [...new Set(jobs.map((j) => j.service_type_id).filter((id): id is string => Boolean(id)))];
 
   const [partiesRes, serviceTypesRes] = await Promise.all([
-    core.from("parties").select("id, name").in("id", partyIds),
+    allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch)),
     serviceTypeIds.length ? supabase.from("service_types").select("id, name").in("id", serviceTypeIds) : Promise.resolve({ data: [], error: null }),
   ]);
   if (partiesRes.error) throw partiesRes.error;
@@ -119,7 +120,7 @@ export async function listRecommendedPartsWithAvailability(businessId: string, j
 
   const core = await coreClient();
   const itemIds = [...new Set(lines.map((l) => l.itemId))];
-  const { data: items, error } = await core.from("items").select("id, name").in("id", itemIds);
+  const { data: items, error } = await allRowsIn(itemIds, (batch) => core.from("items").select("id, name").in("id", batch));
   if (error) throw error;
   const itemById = new Map(items.map((i) => [i.id, i.name]));
 

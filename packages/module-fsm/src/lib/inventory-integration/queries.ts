@@ -1,3 +1,4 @@
+import { allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { getEstimateForOpportunity, listEstimateLines } from "../estimates/queries";
 
@@ -47,7 +48,7 @@ export async function listJobMaterialRequirement(businessId: string, jobId: stri
   const itemIds = [...new Set(lines.map((l) => l.item_id).filter((id): id is string => Boolean(id)))];
   if (itemIds.length === 0) return [];
   const core = await coreClient();
-  const { data: items, error: itemsError } = await core.from("items").select("id, kind, unit").in("id", itemIds);
+  const { data: items, error: itemsError } = await allRowsIn(itemIds, (batch) => core.from("items").select("id, kind, unit").in("id", batch));
   if (itemsError) throw itemsError;
   const stockedItems = new Map(items.filter((i) => i.kind === "good").map((i) => [i.id, i]));
 

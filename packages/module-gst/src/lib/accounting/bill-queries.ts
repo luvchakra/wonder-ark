@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { documentBalance, type PaymentStatus } from "./aging";
@@ -60,16 +61,16 @@ export const listBills = cache(async (businessId: string, kind?: BillKind): Prom
 
   const [{ data: allocations, error: allocError }, { data: parties, error: partyError }] =
     await Promise.all([
-      core
+      allRowsIn(rows.map((r) => r.id), (batch) => core
         .from("payment_allocations")
         .select("document_id, amount")
         .eq("business_id", businessId)
-        .in("document_id", rows.map((r) => r.id)),
-      core
+        .in("document_id", batch)),
+      allRowsIn(rows.map((r) => r.party_id), (batch) => core
         .from("parties")
         .select("id, name")
         .eq("business_id", businessId)
-        .in("id", [...new Set(rows.map((r) => r.party_id))]),
+        .in("id", batch)),
     ]);
   if (allocError) throw allocError;
   if (partyError) throw partyError;
@@ -106,8 +107,8 @@ export const listBills = cache(async (businessId: string, kind?: BillKind): Prom
 export const listSuppliers = cache(async (businessId: string) => {
   const core = await createCoreClient({ schema: "core" });
   const [{ data: parties, error }, { data: taxIds, error: taxError }] = await Promise.all([
-    core.from("parties").select("id, name").eq("business_id", businessId).order("name"),
-    core.from("tax_identities").select("party_id, gstin").eq("business_id", businessId),
+    allRows(() => core.from("parties").select("id, name").eq("business_id", businessId).order("name")),
+    allRows(() => core.from("tax_identities").select("party_id, gstin").eq("business_id", businessId), "party_id"),
   ]);
   if (error) throw error;
   if (taxError) throw taxError;
