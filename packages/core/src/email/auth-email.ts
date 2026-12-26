@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { ensureBrand } from "../brand/load";
+import { createAdminClient } from "../db/admin";
 import { brandName } from "../lib/brand";
 import { SITE_URL } from "../site";
 import { distinctSubject, platformSender, sendPlatformEmail, EMAIL_NOT_SET_UP } from "./platform-mailer";
@@ -10,29 +11,45 @@ import type { SendResult } from "./smtp";
 /**
  * ARK-83 (owner, 2026-12-26): WonderArk writes and sends its own account emails. Supabase Auth
  * still holds the accounts and passwords, makes each link and limits how many go out; its Send
- * Email Hook hands each one to /api/webhooks/auth-email. So these follow Platform admin →
+ * Email Hook calls platform.queue_auth_email(), which posts each one to /api/webhooks/auth-email
+ * from the database, so nobody signing up waits for a server or a mailbox. So these follow Platform admin →
  * Branding like every other email, which Supabase's own templates (auth-templates.ts) can't.
  * Switching the hook off in Supabase brings those back.
  *
- * Supabase repeats a hook only after a 429 or 503, which the route never answers, so an email
- * is not sent twice.
+ * An email is sent at most once: the route tries again only when the last try surely didn't go.
  */
-const TOLERANCE_S = 300;
+const CLAIM_WITHIN_MS = 10 * 60_000;
 
-/** Whether Supabase Auth sent this (Standard Webhooks): signed with our secret, in the last
- * five minutes. Anyone else could otherwise send mail from our mailbox. */
-export function signedByAuth(headers: Headers, body: string, secret: string | undefined, now = Date.now()): boolean {
-  const key = Buffer.from((secret ?? "").replace(/^v1,/, "").replace(/^whsec_/, ""), "base64");
-  const id = headers.get("webhook-id");
-  const at = headers.get("webhook-timestamp");
-  const given = headers.get("webhook-signature");
-  if (key.length < 16 || !id || !at || !given || !(Math.abs(now / 1000 - Number(at)) <= TOLERANCE_S)) return false;
-  const expected = createHmac("sha256", key).update(`${id}.${at}.${body}`).digest();
-  return given.split(" ").some((one) => {
-    const [version, signature] = one.split(",");
-    const bytes = Buffer.from(signature ?? "", "base64");
-    return version === "v1" && bytes.length === expected.length && timingSafeEqual(bytes, expected);
-  });
+/**
+ * Takes one email from the queue, or says no. The database made the row when Auth asked for the
+ * email, so its random id with the same content proves the request is genuine: anyone else could
+ * otherwise send mail from our mailbox. Only one caller can take it, so a repeat sends nothing.
+ */
+export async function claimAuthEmail(id: string | null, body: string, now = Date.now()): Promise<boolean> {
+  if (!id || !z.string().uuid().safeParse(id).success) return false;
+  const { data, error } = await createAdminClient({ schema: "platform" })
+    .from("auth_emails")
+    .update({ status: "sending" })
+    .eq("id", id)
+    .eq("body_sha256", createHash("sha256").update(body).digest("hex"))
+    .eq("status", "queued")
+    .gte("created_at", new Date(now - CLAIM_WITHIN_MS).toISOString())
+    .select("id");
+  if (error) throw new Error(error.message);
+  return (data ?? []).length === 1;
+}
+
+/** Notes how a claimed email ended. */
+export async function finishAuthEmail(id: string, result: SendResult): Promise<void> {
+  const { error } = await createAdminClient({ schema: "platform" })
+    .from("auth_emails")
+    .update({
+      status: result.status,
+      finished_at: new Date().toISOString(),
+      ...(result.status === "sent" ? { message_id: result.messageId } : { reason: result.reason }),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
 const text = z.string().nullish().transform((value) => value ?? "");

@@ -1,66 +1,52 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { reportCrash } from "@cofounderai/core/admin/crash-alerts";
-import { platformKey } from "@cofounderai/core/admin/platform-key-store";
-import { readAuthEmail, sendAuthEmail, signedByAuth } from "@cofounderai/core/email/auth-email";
+import { claimAuthEmail, finishAuthEmail, readAuthEmail, sendAuthEmail, type AuthEmailPayload } from "@cofounderai/core/email/auth-email";
 import type { SendResult } from "@cofounderai/core/email/smtp";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-/** Supabase gives the hook 5 seconds, network included; past that the sign-up itself fails and
- * the emailed link is dead. */
-const ANSWER_WITHIN_MS = 3_000;
-
-/** What is left of that time, counted from when Supabase signed the request and not from when
- * this code began: a server that has to start first can use up most of it (seen on live). */
-function timeLeft(headers: Headers): number {
-  const sentAt = Number(headers.get("webhook-timestamp")) * 1000;
-  return Math.min(ANSWER_WITHIN_MS, Math.max(0, sentAt + ANSWER_WITHIN_MS - Date.now()));
-}
+/** Waits before a second and a third try. None starts after this long, so the last can finish. */
+const RETRY_AFTER_MS = [2_000, 8_000];
+const LAST_TRY_STARTS_MS = 25_000;
 
 /**
- * ARK-83: Supabase Auth's Send Email Hook. It hands over each account email (sign-up, password
- * reset...) for WonderArk to write and send. Only Supabase can call it (`signedByAuth`).
- *
- * A mail server can take longer than Supabase waits. So a failure known in time is returned,
- * and the person is told; otherwise the answer is "accepted" and the send finishes after it,
- * with a late failure recorded and emailed to operators, since nobody else hears of it. Never 429 or 503: Supabase would call again and could send twice.
+ * ARK-83: sends one account email (sign-up, password reset...) that Supabase Auth asked for. The
+ * database posts it here (platform.queue_auth_email) and nobody waits for the answer, so how it
+ * ended is noted on its platform.auth_emails row, and a failure is raised to operators.
  */
 export async function POST(request: Request) {
+  const id = request.headers.get("x-auth-email-id");
   const body = await request.text();
-  if (!signedByAuth(request.headers, body, await platformKey("AUTH_EMAIL_HOOK_SECRET"))) {
-    return refuse(401, "Not signed by Supabase Auth.");
-  }
+  if (!id || !(await claimAuthEmail(id, body))) return NextResponse.json({ error: "Not an email Supabase Auth asked for." }, { status: 401 });
+
   const payload = readAuthEmail(body);
-  if (!payload) return refuse(400, "Unexpected payload.");
-
-  const kind = payload.email_data.email_action_type;
-  const sending = sendAuthEmail(payload).catch((): SendResult => ({ status: "failed", reason: "The email could not be prepared." }));
-  const early = await Promise.race([sending, new Promise<null>((resolve) => setTimeout(resolve, timeLeft(request.headers), null))]);
-
-  if (early === null) {
-    after(async () => report(kind, await sending));
-    return NextResponse.json({});
-  }
-  after(() => report(kind, early));
-  return early.status === "failed" ? refuse(500, "The email couldn't be sent. Try again in a few minutes.") : NextResponse.json({});
+  const result: SendResult = payload
+    ? await sendWithRetries(payload)
+    : { status: "failed", reason: "Unexpected content from Supabase Auth." };
+  if (result.status !== "sent") await alertOperators(payload?.email_data.email_action_type ?? "unknown", result.reason);
+  await finishAuthEmail(id, result);
+  return NextResponse.json({ status: result.status });
 }
 
-/** Logs how each email ended, with the mail server's Message-ID so a missing one can be traced.
- * One that didn't go out is also raised as an alert (Platform Admin, System Health, and
- * an email to operators). The kind and the reason only: never the address, the link or the code. */
-async function report(kind: string, result: SendResult) {
-  if (result.status === "sent") {
-    console.info(`[auth-email] ${kind.slice(0, 60)}: accepted by the mail server, ${result.messageId ?? "no Message-ID"}`);
-    return;
+/** Tries again only after "failed", which proves the email didn't go. "unknown" may have gone, and
+ * a second email would carry the same link, so it is left to the person to ask again. */
+async function sendWithRetries(payload: AuthEmailPayload): Promise<SendResult> {
+  const began = Date.now();
+  const send = () => sendAuthEmail(payload).catch((): SendResult => ({ status: "failed", reason: "The email could not be prepared." }));
+  let result = await send();
+  for (const wait of RETRY_AFTER_MS) {
+    if (result.status !== "failed" || Date.now() + wait - began > LAST_TRY_STARTS_MS) break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    result = await send();
   }
-  const text = `${kind.slice(0, 60)}: ${result.status}. ${result.reason}`;
-  console.error(`[auth-email] ${text}`);
-  const error = new Error(text);
+  return result;
+}
+
+/** The kind and the reason only: never the address, the link or the code. */
+async function alertOperators(kind: string, reason: string) {
+  const error = new Error(`${kind.slice(0, 60)}: ${reason}`);
   error.name = "AccountEmailNotSent";
+  console.error(`[auth-email] ${error.message}`);
   await reportCrash({ source: "server", error, route: "/api/webhooks/auth-email", routeType: "route" });
-}
-
-function refuse(status: number, message: string) {
-  return NextResponse.json({ error: { http_code: status, message } }, { status });
 }

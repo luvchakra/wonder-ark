@@ -71,7 +71,8 @@ export type HealthSnapshot = {
     last24h: WindowCount;
     last7d: WindowCount;
   };
-  email: { sendConfigured: boolean; failed24h: number; failed7d: number };
+  /** accountEmailsLost24h (ARK-83): sign-up, reset... emails that were asked for but never finished. */
+  email: { sendConfigured: boolean; failed24h: number; failed7d: number; accountEmailsLost24h: number };
   whatsapp: { webhookConfigured: boolean; connections: Record<string, number>; errors24h: number; errors7d: number };
   storage: { ok: boolean; missing: string[]; error: string | null };
   queues: QueueRow[];
@@ -247,7 +248,7 @@ export async function collectHealthSnapshot(): Promise<HealthSnapshot> {
     return emptySnapshot(database);
   }
 
-  const [providers, keys, ai24, ai7, emailFailed24, emailFailed7, connections, wa24, wa7, buckets, queues, integrations, wh24, wh7, billingProviders, api24, api7, inv24, inv7, schema] =
+  const [providers, keys, ai24, ai7, emailFailed24, emailFailed7, connections, wa24, wa7, buckets, queues, integrations, wh24, wh7, billingProviders, api24, api7, inv24, inv7, schema, accountEmailsLost] =
     await Promise.all([
       platform.from("ai_providers").select("provider, enabled"),
       // Which providers have a stored key -- the provider name only, never the key.
@@ -270,6 +271,7 @@ export async function collectHealthSnapshot(): Promise<HealthSnapshot> {
       invoiceNowWindow(gst, DAY),
       invoiceNowWindow(gst, 7 * DAY),
       checkSchema(platform),
+      count(platform.from("auth_emails").select("id", { head: true, count: "exact" }).in("status", ["queued", "sending"]).gte("created_at", since(DAY)).lt("created_at", since(HOUR / 6))),
     ]);
 
   for (const result of [providers, keys, connections, integrations, billingProviders]) {
@@ -309,6 +311,7 @@ export async function collectHealthSnapshot(): Promise<HealthSnapshot> {
       sendConfigured: emailSender !== null,
       failed24h: emailFailed24,
       failed7d: emailFailed7,
+      accountEmailsLost24h: accountEmailsLost,
     },
     whatsapp: {
       webhookConfigured: Boolean(whatsappSecret && whatsappToken),
@@ -344,7 +347,7 @@ function emptySnapshot(database: HealthSnapshot["database"]): HealthSnapshot {
     database,
     schema: { problems: [], error: "Not checked: the database is unreachable." },
     ai: { enabledProviders: 0, configuredProviders: 0, platformKeyEnv: false, last24h: none, last7d: none },
-    email: { sendConfigured: false, failed24h: 0, failed7d: 0 },
+    email: { sendConfigured: false, failed24h: 0, failed7d: 0, accountEmailsLost24h: 0 },
     whatsapp: { webhookConfigured: false, connections: {}, errors24h: 0, errors7d: 0 },
     storage: { ok: false, missing: [], error: "Not checked: the database is unreachable." },
     queues: [],
@@ -534,6 +537,14 @@ export function evaluateAlerts(s: HealthSnapshot): OpsAlert[] {
       severity: "warning",
       message: `${s.ai.last24h.failed} of ${s.ai.last24h.total} AI runs failed in the last 24h.`,
       details: { ...s.ai.last24h },
+    });
+  }
+  if (s.email.accountEmailsLost24h > 0) {
+    alerts.push({
+      key: "email.account_emails_lost",
+      severity: "critical",
+      message: `${s.email.accountEmailsLost24h} sign-up, password-reset or other account email(s) were asked for in the last 24h but never sent.`,
+      details: { lost: s.email.accountEmailsLost24h },
     });
   }
   if (!s.storage.error && s.storage.missing.length > 0) {
