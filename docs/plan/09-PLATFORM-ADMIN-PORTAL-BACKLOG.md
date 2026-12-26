@@ -2228,6 +2228,11 @@ billing pages say so. No plan, plan price or credit-pack price is shown. Paid ch
 changes and credit purchases are refused on the server, and every module can be turned on whatever
 the plan, even if payment keys and prices are saved in the portal.
 
+"Keep this free message subtle not in middle of pages" (owner, 2026-12-26): it is now one line of
+small print, `FREE_USE_LINE`, in the public footer and at the bottom of sign-up, the Executive
+Dashboard and the billing pages. No banner, no card, no home page section. The Pricing page has it
+as its own text, and the FAQ, help and Terms still answer what it costs.
+
 The switch is `PLANS_PUBLISHED` in `packages/core/src/billing/free-period.ts`. It doesn't follow
 the calendar: no price appears and no charge becomes possible by itself on 1 April 2027.
 

@@ -40,7 +40,6 @@ export default async function BillingPage({ params }: { params: Promise<{ busine
         breadcrumbs={[{ label: business.name, href: `/${businessSlug}/business` }, { label: "Billing" }]}
       />
       <BillingTabs businessSlug={businessSlug} active="" />
-      <FreeUseNotice />
 
       {subscription?.status === "past_due" || subscription?.status === "unpaid" ? (
         <div role="alert" className="flex gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
@@ -169,6 +168,7 @@ export default async function BillingPage({ params }: { params: Promise<{ busine
           )}
         </section>
       ) : null}
+      <FreeUseNotice />
     </main>
   );
 }

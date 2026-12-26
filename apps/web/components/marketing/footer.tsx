@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
+import { FREE_USE_LINE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { brand, brandName } from "@cofounderai/core/lib/brand";
-import { WEBSITE_HOST, WEBSITE_URL, contactEmail } from "@/lib/legal";
+import { WEBSITE_HOST, WEBSITE_URL, contactEmail } from "../../lib/legal";
 
 /** Real, working destinations only. Product/Modules links jump to sections already on
  * the landing page (absolute `/#...`, so they also work from /help, /pricing and the legal
@@ -156,6 +157,8 @@ export function Footer() {
           <p>{brand().footerText ?? `© ${new Date().getFullYear()} ${brandName()}. All rights reserved.`}</p>
           <p>Built as one modular platform -- not five products stitched together.</p>
         </div>
+        {/* PLATFORM-P1-20.1 */}
+        {PLANS_PUBLISHED ? null : <p className="mt-3 text-xs text-landing-muted">{FREE_USE_LINE}</p>}
       </div>
     </footer>
   );

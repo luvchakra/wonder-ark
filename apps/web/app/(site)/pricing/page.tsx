@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, Mail } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
-import { FREE_UNTIL, FREE_USE_DETAIL, FREE_USE_TITLE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
+import { FREE_UNTIL, FREE_USE_LINE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { listPublicPlans, type PublicPlan } from "@cofounderai/core/admin/platform-plans";
 import { CREDIT_PLANS } from "@cofounderai/core/billing/plans";
 import { FREE_TIER_MONTHLY_RUN_LIMIT } from "@cofounderai/module-discovery/lib/usage/limits";
@@ -75,19 +75,11 @@ export default async function PricingPage() {
         <p className="mt-4 text-landing-muted">
           {PLANS_PUBLISHED
             ? "Start free, then license the modules your business runs. Prices are in Indian Rupees and exclude GST, which is added where applicable."
-            : "There's nothing to pay right now."}
+            : FREE_USE_LINE}
         </p>
       </header>
 
-      {!PLANS_PUBLISHED ? (
-        <section className="mx-auto w-full max-w-2xl rounded-2xl border border-landing-accent/40 bg-landing-accent/[0.06] p-8 text-center">
-          <h2 className="text-balance text-2xl font-semibold tracking-tight text-landing-fg">{FREE_USE_TITLE}</h2>
-          <p className="mt-3 text-landing-muted">{FREE_USE_DETAIL}</p>
-          <LandingButton href="/signup" className="mt-6">
-            Start free
-          </LandingButton>
-        </section>
-      ) : plans.length > 0 ? (
+      {!PLANS_PUBLISHED ? null : plans.length > 0 ? (
         <section aria-label="Plans" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {plans.map((plan, index) => {
             const free = plan.price === 0;

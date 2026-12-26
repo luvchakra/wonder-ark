@@ -316,7 +316,6 @@ export default async function DashboardPage({
           </div>
           <DownloadPdfButton />
         </div>
-        <FreeUseNotice />
 
         {/* Settings/admin shortcuts -- left out of the downloaded PDF (item #18): these
             are navigation, not report content, and a link is meaningless on paper. A
@@ -572,6 +571,7 @@ export default async function DashboardPage({
           </Card>
         </section>
       ) : null}
+      <FreeUseNotice />
     </main>
   );
 }

@@ -11,7 +11,7 @@
 export const PLANS_PUBLISHED: boolean = false;
 
 export const FREE_UNTIL = "31 March 2027";
-export const FREE_USE_TITLE = `Free to use until ${FREE_UNTIL}`;
-export const FREE_USE_DETAIL =
-  "Every module is free and no card is needed. We'll publish payment plans after that. Until then, use it, enjoy it and tell us what you think.";
+/** The one message people see (owner, 2026-12-26: subtle, never in the middle of a page): small
+ * print at the bottom of a page. Only the Pricing page has it as its own text. */
+export const FREE_USE_LINE = `Free to use until ${FREE_UNTIL}. Payment plans will be published after that. We'd love your feedback.`;
 export const PLANS_NOT_PUBLISHED_ERROR = `There's nothing to pay: everything is free to use until ${FREE_UNTIL}. Payment plans will be published after that.`;
