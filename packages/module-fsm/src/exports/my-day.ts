@@ -7,6 +7,8 @@
 //
 // "Arrival" is the event's arrival window (FSM records that an event was arrived at as
 // its status, not when); "completion" is the job's own completion time.
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { todayWindow } from "../lib/events/windows";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import { ExportDeniedError } from "@cofounderai/core/exports/server";
 import { getCurrentEmployee } from "../lib/employees/queries";
@@ -14,13 +16,6 @@ import { listMyEventsForRange } from "../lib/events/queries";
 import type { ScheduleEventItem } from "../lib/events/types";
 import { EVENT_KIND_LABEL, EVENT_STATUS_LABEL, labelFor } from "./labels";
 import { describeEventsForExport, listOwnTimeEntriesForExport, type EventDetails, type OwnTimeEntryRow } from "./queries";
-
-/** The My Day page's own "today" window (service/my-day/page.tsx). */
-export function myDayRange(now = new Date()): { day: string; start: string; end: string } {
-  const day = now.toISOString().slice(0, 10);
-  const startDate = new Date(`${day}T00:00:00`);
-  return { day, start: startDate.toISOString(), end: new Date(startDate.getTime() + 24 * 60 * 60 * 1000).toISOString() };
-}
 
 type DayRow = ScheduleEventItem & { details: EventDetails | undefined; entries: OwnTimeEntryRow[] };
 
@@ -42,7 +37,7 @@ export const fsmMyDayExport: ExportAdapter<Record<string, never>> = {
       throw new ExportDeniedError("You aren't set up as a technician for this business.", 403);
     }
 
-    const range = myDayRange();
+    const range = todayWindow(await getBusinessTimeZone(context.businessId));
     const [events, entries] = await Promise.all([
       listMyEventsForRange(context.businessId, employee.id, range.start, range.end),
       listOwnTimeEntriesForExport(context.businessId, employee.id, range.start, range.end),

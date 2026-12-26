@@ -16,6 +16,9 @@ const h = vi.hoisted(() => ({
   listInteractions: vi.fn(),
   getFundingFinanceSnapshot: vi.fn(),
 }));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../../lib/funding/queries", async () => {
   const pickActiveRound = (rounds: { status: string; isPrimary: boolean }[]) =>
     rounds.filter((r) => ["open", "paused", "planning"].includes(r.status)).find((r) => r.isPrimary) ?? null;

@@ -84,7 +84,10 @@ export async function sendDueReminders(): Promise<{ internalSent: number; custom
 
     const leadHours = leadHoursByBusiness.get(event.business_id) ?? DEFAULT_LEAD_HOURS;
     const dueAt = new Date(new Date(event.starts_at).getTime() - leadHours * 60 * 60 * 1000);
-    if (dueAt > now) continue;
+    // ARK-64: this runs once a day, so anything starting before the next run is due now. With a
+    // lead time under a day it would otherwise never be sent.
+    const nextRun = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    if (dueAt > now && new Date(event.starts_at) > nextRun) continue;
 
     let licensed = licensedCache.get(event.business_id);
     if (licensed === undefined) {

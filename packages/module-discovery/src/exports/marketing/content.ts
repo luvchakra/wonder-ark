@@ -1,4 +1,5 @@
 // EXP-MKT-05 -- Content export (/discovery/marketing/content, list and calendar views).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import { listScheduledContent } from "../../lib/marketing/queries";
@@ -56,7 +57,7 @@ export const marketingContentExport: ExportAdapter<Filters> = {
     let items: MarketingContent[];
     const metadata: Record<string, string> = {};
     if (filters.view === "calendar") {
-      const win = monthWindow(filters.month);
+      const win = monthWindow(filters.month, new Date(`${await businessToday(context.businessId)}T00:00:00Z`));
       items = await listScheduledContent(context.businessId, { from: `${win.from}T00:00:00Z`, to: `${win.to}T23:59:59Z` });
       if (filters.status !== "all") items = items.filter((c) => c.status === filters.status);
       if (filters.contentType !== "all") items = items.filter((c) => c.contentType === filters.contentType);

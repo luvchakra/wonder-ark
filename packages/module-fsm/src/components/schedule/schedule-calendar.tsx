@@ -1,5 +1,6 @@
 "use client";
 
+import { dayInZone, instantInZone, wallClockInZone } from "@cofounderai/core/lib/business-time";
 import { useMemo, useState, useTransition, type DragEvent } from "react";
 import { Ban, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -39,35 +40,17 @@ function dayLabel(iso: string) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" });
 }
 
-function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+function timeLabel(iso: string, timeZone: string) {
+  return new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone });
 }
 
-/** ISO timestamp -> the local `YYYY-MM-DDTHH:mm` shape a `datetime-local` input needs
- * for its `defaultValue`/`value` -- same conversion CreateEventDialog's own caller
- * (the schedule page) already does for a brand-new event's default start, just
- * starting from an existing event's stored ISO string instead of a plain day. */
-function toDatetimeLocal(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** Moves `startsAt` to `newDay` (keeping its own time-of-day) and shifts `endsAt` by the
- * same delta if set -- the one piece of date math "drag to reschedule" needs, done in
- * the browser's own local time so it matches whatever the create/edit dialogs' plain
- * `datetime-local` inputs already assume (no per-tenant timezone plumbing exists
- * anywhere in the platform yet -- documented as a known simplification, same class of
- * gap as the day-boundary calculation in the schedule page's own server component). */
-function retimeToDay(startsAt: string, endsAt: string | null, newDay: string): { startsAt: string; endsAt: string | null } {
+/** Moves `startsAt` to `newDay`, keeping its time on the business's clock, and shifts
+ * `endsAt` by the same amount if set. */
+function retimeToDay(startsAt: string, endsAt: string | null, newDay: string, timeZone: string): { startsAt: string; endsAt: string | null } {
   const original = new Date(startsAt);
-  const parts = newDay.split("-").map(Number);
-  const updated = new Date(original);
-  updated.setFullYear(parts[0] ?? original.getFullYear(), (parts[1] ?? original.getMonth() + 1) - 1, parts[2] ?? original.getDate());
-  const newStartsAt = updated.toISOString();
-  if (!endsAt) return { startsAt: newStartsAt, endsAt: null };
+  const updated = instantInZone(`${newDay}${wallClockInZone(original, timeZone).slice(10)}`, timeZone);
   const delta = updated.getTime() - original.getTime();
-  return { startsAt: newStartsAt, endsAt: new Date(new Date(endsAt).getTime() + delta).toISOString() };
+  return { startsAt: updated.toISOString(), endsAt: endsAt ? new Date(new Date(endsAt).getTime() + delta).toISOString() : null };
 }
 
 export function ScheduleCalendar({
@@ -75,6 +58,7 @@ export function ScheduleCalendar({
   businessName,
   view,
   days,
+  timeZone,
   events,
   employees,
   jobs,
@@ -99,6 +83,8 @@ export function ScheduleCalendar({
   businessName: string;
   view: "day" | "week";
   days: string[];
+  /** The business's own: every time on the board is read and typed on this clock. */
+  timeZone: string;
   events: ScheduleEventItem[];
   employees: EmployeeOption[];
   jobs: JobOption[];
@@ -129,16 +115,16 @@ export function ScheduleCalendar({
   const [editAssigneeIds, setEditAssigneeIds] = useState<Set<string>>(new Set());
 
   function startEditing(event: ScheduleEventItem) {
-    setEditStartsAt(toDatetimeLocal(event.starts_at));
-    setEditEndsAt(event.ends_at ? toDatetimeLocal(event.ends_at) : "");
+    setEditStartsAt(wallClockInZone(new Date(event.starts_at), timeZone));
+    setEditEndsAt(event.ends_at ? wallClockInZone(new Date(event.ends_at), timeZone) : "");
     setEditDescription(event.description ?? "");
     setEditAssigneeIds(new Set(event.assignee_employee_ids));
     setEditing(true);
   }
 
   function saveEdits(event: ScheduleEventItem) {
-    const startsAt = new Date(editStartsAt).toISOString();
-    const endsAt = editEndsAt ? new Date(editEndsAt).toISOString() : null;
+    const startsAt = instantInZone(editStartsAt, timeZone).toISOString();
+    const endsAt = editEndsAt ? instantInZone(editEndsAt, timeZone).toISOString() : null;
     const assigneeIds = [...editAssigneeIds];
     run(async () => {
       await rescheduleAction(event.id, startsAt, endsAt);
@@ -165,7 +151,7 @@ export function ScheduleCalendar({
     const map = new Map<string, ScheduleEventItem[]>();
     const key = (day: string, rowKey: string) => `${day}|${rowKey}`;
     for (const e of events) {
-      const day = e.starts_at.slice(0, 10);
+      const day = dayInZone(new Date(e.starts_at), timeZone);
       const rowKeys = e.assignee_employee_ids.length > 0 ? e.assignee_employee_ids : [UNASSIGNED_KEY];
       for (const rowKey of rowKeys) {
         const k = key(day, rowKey);
@@ -176,7 +162,7 @@ export function ScheduleCalendar({
     }
     for (const list of map.values()) list.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     return map;
-  }, [events]);
+  }, [events, timeZone]);
 
   const run = (fn: () => Promise<void>) => {
     setError(null);
@@ -209,7 +195,7 @@ export function ScheduleCalendar({
     const original = events.find((ev) => ev.id === eventId);
     if (!original) return;
 
-    const { startsAt, endsAt } = retimeToDay(original.starts_at, original.ends_at, day);
+    const { startsAt, endsAt } = retimeToDay(original.starts_at, original.ends_at, day, timeZone);
     run(async () => {
       await rescheduleAction(eventId, startsAt, endsAt);
       if (targetRowKey !== sourceRowKey) {
@@ -242,7 +228,7 @@ export function ScheduleCalendar({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {canPrint ? <PrintWorkOrdersDialog businessName={businessName} days={days} events={events} employees={employees} /> : null}
+          {canPrint ? <PrintWorkOrdersDialog businessName={businessName} days={days} timeZone={timeZone} events={events} employees={employees} /> : null}
           {canManage ? (
             <CreateEventDialog action={createEventAction} jobs={jobs} opportunities={opportunities} employees={employees} defaultStartsAt={`${days[0]}T09:00`} />
           ) : null}
@@ -284,7 +270,7 @@ export function ScheduleCalendar({
                         <Badge variant={KIND_VARIANT[ev.kind]} className="px-1 py-0 text-[10px]">
                           {ev.kind}
                         </Badge>
-                        {!ev.all_day ? <span className="text-muted-foreground">{timeLabel(ev.starts_at)}</span> : null}
+                        {!ev.all_day ? <span className="text-muted-foreground">{timeLabel(ev.starts_at, timeZone)}</span> : null}
                         {ev.status === "cancelled" ? (
                           <Badge variant="destructive" className="px-1 py-0 text-[10px]">
                             cancelled
@@ -396,8 +382,8 @@ export function ScheduleCalendar({
                 <div className="flex flex-col gap-2 text-sm">
                   <p>
                     <span className="text-muted-foreground">When: </span>
-                    {timeLabel(selected.starts_at)}
-                    {selected.ends_at ? ` -- ${timeLabel(selected.ends_at)}` : ""} on {selected.starts_at.slice(0, 10)}
+                    {timeLabel(selected.starts_at, timeZone)}
+                    {selected.ends_at ? ` -- ${timeLabel(selected.ends_at, timeZone)}` : ""} on {dayInZone(new Date(selected.starts_at), timeZone)}
                   </p>
                   {selected.description ? <p className="text-muted-foreground">{selected.description}</p> : null}
                   <p>

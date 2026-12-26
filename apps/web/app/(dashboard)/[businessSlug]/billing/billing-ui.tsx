@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { StatusBadge, type StatusTone } from "@cofounderai/core/ui/status-badge";
 import { SUBSCRIPTION_STATUS_LABEL } from "@cofounderai/core/billing/state";
@@ -23,7 +24,7 @@ export function formatMoney(amount: number, currency: string): string {
 
 export function formatDay(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(iso);
 }
 
 export const intervalLabel = (interval: string | null) => (interval === "year" ? "year" : "month");

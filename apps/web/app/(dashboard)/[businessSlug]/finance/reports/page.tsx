@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarChart3 } from "lucide-react";
@@ -44,7 +45,7 @@ export default async function FinanceReportsPage({
   const report: ReportKey = reportParam && isReportKey(reportParam) ? reportParam : "profit-and-loss";
 
   const { fiscalYearStartMonth } = await getActivationSettings(businessId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
   const fiscalYear = fiscalYearOf(today, fiscalYearStartMonth);
   const year = monthlyPeriodsForFiscalYear(fiscalYear, fiscalYearStartMonth);
   const thisMonth = year.find((p) => p.startDate <= today && today <= p.endDate) ?? year[0]!;

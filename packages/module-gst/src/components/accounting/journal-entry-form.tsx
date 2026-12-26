@@ -1,5 +1,6 @@
 "use client";
 
+import { localToday } from "@cofounderai/core/lib/business-time";
 import { useActionState, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
@@ -78,7 +79,7 @@ export function JournalEntryForm({
             name="posting_date"
             type="date"
             required
-            defaultValue={new Date().toISOString().slice(0, 10)}
+            defaultValue={localToday()}
           />
         </div>
         <div className="flex flex-col gap-1.5">

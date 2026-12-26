@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient } from "../../db/server";
 import { createAdminClient } from "../../db/admin";
@@ -256,6 +257,7 @@ export async function reverseJournalEntry(
   const supabase = await createClient();
   return writeReversal(supabase, businessId, entryId, {
     postingDate,
+    today: () => businessToday(businessId),
     // Same key as the automatic path, so one entry can never be reversed twice.
     idempotencyKey: reversalKey(entryId),
     mintNumber: () => nextNumber(businessId, ENTRY_NUMBER_SCOPE, ENTRY_NUMBER_PREFIX),
@@ -272,7 +274,7 @@ async function writeReversal(
   supabase: Supabase,
   businessId: string,
   entryId: string,
-  options: { postingDate?: string; mintNumber: () => Promise<string>; idempotencyKey: string },
+  options: { postingDate?: string; today: () => Promise<string>; mintNumber: () => Promise<string>; idempotencyKey: string },
 ): Promise<string> {
   const [{ data: entryRow, error: entryError }, { data: lineRows, error: lineError }] = await Promise.all([
     supabase
@@ -307,7 +309,7 @@ async function writeReversal(
     );
   }
 
-  const date = options.postingDate ?? new Date().toISOString().slice(0, 10);
+  const date = options.postingDate ?? (await options.today());
   const periodId = await resolvePeriod(supabase, businessId, date);
   const entryNumber = await options.mintNumber();
 
@@ -443,6 +445,8 @@ export async function reverseVoidedPaymentSettlements(
       reversed.push(
         await writeReversal(supabase, businessId, entryId, {
           idempotencyKey,
+          // No session here, so the zone is read with the service role.
+          today: () => businessToday(businessId, core),
           mintNumber: async () => {
             const { data: number, error: numberError } = await core.rpc("next_number_for_api", {
               p_business_id: businessId,

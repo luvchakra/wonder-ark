@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import { NativeSelect } from "@cofounderai/core/ui/native-select";
 import { Textarea } from "@cofounderai/core/ui/textarea";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
@@ -45,7 +46,7 @@ export function ProspectFeedbackSection({
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                   {PROSPECT_FEEDBACK_TAG_LABEL[f.feedback_tag]}
                 </span>
-                <span className="text-xs text-muted-foreground">{new Date(f.created_at).toLocaleString()}</span>
+                <span className="text-xs text-muted-foreground">{formatDateTime(f.created_at)}</span>
               </div>
               {f.note ? <p className="text-muted-foreground">{f.note}</p> : null}
             </li>

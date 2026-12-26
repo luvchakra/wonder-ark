@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@cofounderai/core/ui/card";
@@ -44,7 +45,7 @@ export default async function MarketingAnalyticsPage({
   const [{ businessSlug }, sp] = await Promise.all([params, searchParams]);
   const { businessId } = await marketingContext(businessSlug);
   const period = parsePeriod(sp.period);
-  const window = periodWindow(period);
+  const window = periodWindow(period, new Date(`${await businessToday(businessId)}T00:00:00Z`));
   const report = REPORTS.some((r) => r.value === sp.report) ? (sp.report as (typeof REPORTS)[number]["value"]) : "campaign";
   const grain = sp.grain === "day" || sp.grain === "month" ? sp.grain : "week";
   const channel = (MARKETING_CHANNELS as readonly string[]).includes(String(sp.channel)) ? (sp.channel as MarketingChannel) : "all";

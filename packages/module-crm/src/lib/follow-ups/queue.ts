@@ -1,3 +1,4 @@
+import { addDays, dayInZone, instantInZone } from "@cofounderai/core/lib/business-time";
 import type { FollowUpPriority, FollowUpQueueRow } from "./types";
 
 export type FollowUpQueueView = "all" | "due_today" | "overdue" | "upcoming" | "unassigned" | "high_priority";
@@ -10,6 +11,11 @@ export type FollowUpQueueFilters = {
   priority?: FollowUpPriority;
 };
 
+/** Anything due before this is overdue. */
+export function startOfDay(now: Date, timeZone: string): number {
+  return instantInZone(dayInZone(now, timeZone), timeZone).getTime();
+}
+
 /**
  * CRM-05.3: "Views: due today, overdue, upcoming, unassigned, high-priority" plus
  * "filters by owner, source, channel and priority" -- both applied here, as one pure
@@ -18,11 +24,11 @@ export type FollowUpQueueFilters = {
  * `listFollowUpQueue()`, so every view/filter combination here only ever narrows that
  * one open set, never re-includes completed/cancelled items). `now` is a parameter (not
  * read internally) so this stays a pure, unit-testable function -- the page passes the
- * real clock, tests pass a fixed one.
+ * real clock, tests pass a fixed one. ARK-58: "today" is the business's own day.
  */
-export function applyFollowUpQueueFilters(rows: FollowUpQueueRow[], filters: FollowUpQueueFilters, now: Date): FollowUpQueueRow[] {
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1;
+export function applyFollowUpQueueFilters(rows: FollowUpQueueRow[], filters: FollowUpQueueFilters, now: Date, timeZone: string): FollowUpQueueRow[] {
+  const todayStart = startOfDay(now, timeZone);
+  const todayEnd = instantInZone(addDays(dayInZone(now, timeZone), 1), timeZone).getTime() - 1;
 
   let result = rows;
   switch (filters.view) {

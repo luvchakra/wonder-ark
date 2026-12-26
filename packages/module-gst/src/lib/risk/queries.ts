@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { getFilingCalendar } from "../calendar/queries";
 import { listOpenReconciliationExceptions } from "../exceptions/queries";
 import { getEffectiveComplianceProfile } from "../compliance/queries";
@@ -86,7 +87,8 @@ function countBySeverity(signals: RiskSignal[]): RiskDashboard["counts"] {
  *   `"invalid_classification"`.
  * `"failed_submission"` never appears -- see `detect.ts`'s own docstring for why.
  */
-export async function getRiskDashboard(businessId: string, asOf: string = new Date().toISOString().slice(0, 10)): Promise<RiskDashboard> {
+export async function getRiskDashboard(businessId: string, asOfDate?: string): Promise<RiskDashboard> {
+  const asOf = asOfDate ?? (await businessToday(businessId));
   const [filingCalendar, openExceptions, complianceProfile, items, einvoiceCandidates] = await Promise.all([
     getFilingCalendar(businessId, { referenceDate: asOf, monthsBack: 3, monthsForward: 1, quartersBack: 1, quartersForward: 1 }),
     listOpenReconciliationExceptions(businessId),

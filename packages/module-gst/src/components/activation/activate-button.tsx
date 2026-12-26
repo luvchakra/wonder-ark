@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@cofounderai/core/lib/format";
 import { useActionState } from "react";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
@@ -29,7 +30,7 @@ export function ActivateButton({
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
         {activatedAt
-          ? `Activated ${new Date(activatedAt).toLocaleDateString()}. Running this again catches up anything issued since.`
+          ? `Activated ${formatDate(activatedAt)}. Running this again catches up anything issued since.`
           : "Catches up the ledger on any history that predates this, then Finance is active."}
       </p>
 

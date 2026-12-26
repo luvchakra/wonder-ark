@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -34,7 +35,7 @@ export default async function GstLedgerPage({
   if (!businessId) notFound();
 
   const { fiscalYearStartMonth } = await getActivationSettings(businessId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
   const year = monthlyPeriodsForFiscalYear(fiscalYearOf(today, fiscalYearStartMonth), fiscalYearStartMonth);
   // `period` is user input from the URL: an unknown or empty value falls back to the
   // current month rather than reaching a query. (`period && find(...)` would yield "" for

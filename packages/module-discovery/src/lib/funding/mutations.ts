@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { requireModule } from "@cofounderai/core/licensing/queries";
@@ -191,7 +192,7 @@ export async function transitionRound(businessId: string, roundId: string, to: R
 
   const patch: Record<string, unknown> = { status: to, updated_by: (await requireUser()).id };
   if (to === "open" && !round.opened_at) patch.opened_at = new Date().toISOString();
-  if (to === "closed") patch.actual_close_date = new Date().toISOString().slice(0, 10);
+  if (to === "closed") patch.actual_close_date = await businessToday(businessId);
   const { data, error } = await supabase
     .from("funding_rounds")
     .update(patch)

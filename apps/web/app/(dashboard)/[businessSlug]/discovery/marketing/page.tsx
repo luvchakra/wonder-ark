@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import Link from "next/link";
 import { Megaphone, Plus } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -40,7 +41,7 @@ export default async function MarketingDashboardPage({
   const [{ businessSlug }, sp] = await Promise.all([params, searchParams]);
   const { businessId, root, canManage } = await marketingContext(businessSlug);
   const period = parsePeriod(sp.period);
-  const window = periodWindow(period);
+  const window = periodWindow(period, new Date(`${await businessToday(businessId)}T00:00:00Z`));
   const offeringId = typeof sp.offering === "string" && sp.offering ? sp.offering : undefined;
   const filterCount = [Boolean(sp.period) && period !== "30d", Boolean(offeringId)].filter(Boolean).length;
 

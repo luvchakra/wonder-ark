@@ -6,6 +6,7 @@ import { Button } from "@cofounderai/core/ui/button";
 import { Checkbox } from "@cofounderai/core/ui/checkbox";
 import { NativeSelect } from "@cofounderai/core/ui/native-select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@cofounderai/core/ui/dialog";
+import { dayInZone } from "@cofounderai/core/lib/business-time";
 import { formatDateTime } from "@cofounderai/core/lib/format";
 import type { EmployeeOption } from "../../lib/employees/types";
 import type { ScheduleEventItem } from "../../lib/events/types";
@@ -21,11 +22,13 @@ import type { ScheduleEventItem } from "../../lib/events/types";
 export function PrintWorkOrdersDialog({
   businessName,
   days,
+  timeZone,
   events,
   employees,
 }: {
   businessName: string;
   days: string[];
+  timeZone: string;
   events: ScheduleEventItem[];
   employees: EmployeeOption[];
 }) {
@@ -38,11 +41,11 @@ export function PrintWorkOrdersDialog({
   const workOrders = useMemo(() => {
     return events.filter((e) => {
       if (e.kind !== "work" || e.status === "cancelled") return false;
-      if (e.starts_at.slice(0, 10) !== day) return false;
+      if (dayInZone(new Date(e.starts_at), timeZone) !== day) return false;
       if (employeeIds.size === 0) return true;
       return e.assignee_employee_ids.some((id) => employeeIds.has(id));
     });
-  }, [events, day, employeeIds]);
+  }, [events, day, employeeIds, timeZone]);
 
   const toggleEmployee = (id: string) => {
     setEmployeeIds((prev) => {

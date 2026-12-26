@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { PIPELINE_STAGE_LABEL } from "../../lib/pipeline/types";
@@ -35,9 +36,9 @@ const STAGE_RUN_STATUS_LABEL: Record<PipelineStageRun["status"], string> = {
   failed: "Failed",
 };
 
-function formatDateTime(iso: string | null): string {
+function whenLabel(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+  return formatDateTime(iso);
 }
 
 /** Deterministic, no AI call (CLAUDE.md dev principle #4) -- `ai_runs.operation` is
@@ -77,7 +78,7 @@ export function RunHistoryDetail({
     <div className="flex flex-col gap-6">
       <div className="rounded-2xl border border-border p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-medium">{formatDateTime(run.started_at)}</h2>
+          <h2 className="font-medium">{whenLabel(run.started_at)}</h2>
           <Badge variant={STATUS_BADGE_VARIANT[run.status]}>{STATUS_LABEL[run.status]}</Badge>
         </div>
         <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -91,11 +92,11 @@ export function RunHistoryDetail({
           </div>
           <div>
             <dt className="text-muted-foreground">Started</dt>
-            <dd className="font-medium">{formatDateTime(run.started_at)}</dd>
+            <dd className="font-medium">{whenLabel(run.started_at)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Completed</dt>
-            <dd className="font-medium">{formatDateTime(run.completed_at)}</dd>
+            <dd className="font-medium">{whenLabel(run.completed_at)}</dd>
           </div>
         </dl>
         {run.error ? (
@@ -149,7 +150,7 @@ export function RunHistoryDetail({
                   <Badge variant={STAGE_RUN_BADGE_VARIANT[stageRun.status]}>{STAGE_RUN_STATUS_LABEL[stageRun.status]}</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {formatDateTime(stageRun.started_at)} &rarr; {formatDateTime(stageRun.completed_at)}
+                  {whenLabel(stageRun.started_at)} &rarr; {whenLabel(stageRun.completed_at)}
                 </p>
                 {stageRun.error ? <p className="text-xs text-destructive">{stageRun.error}</p> : null}
               </li>

@@ -11,10 +11,10 @@ import {
   salesCreditNotesSheet,
 } from "./gst-registers";
 import { humanizeCode } from "./labels";
-import { calendarPeriodBounds, calendarPeriodParam } from "./periods";
+import { calendarPeriod, calendarPeriodBounds, calendarPeriodParam } from "./periods";
 import { FINANCE_FILE_MODULE, FINANCE_LICENCE, FINANCE_READ_PERMISSIONS, getLedgerCurrency, money } from "./shared";
 
-type Filters = { period: string };
+type Filters = { period: string | null };
 
 type SummaryRow = {
   section: string;
@@ -43,9 +43,10 @@ export const financeFilingExport: ExportAdapter<Filters> = {
   module: FINANCE_LICENCE,
   permissions: FINANCE_READ_PERMISSIONS,
   parseFilters: (params) => ({ period: calendarPeriodParam(params.get("period")) }),
-  describeFilters: (f) => ({ Period: f.period }),
+  describeFilters: (f) => ({ Period: f.period ?? "This month" }),
   async load(context, filters) {
-    const { start, end } = calendarPeriodBounds(filters.period);
+    const period = await calendarPeriod(context.businessId, filters.period);
+    const { start, end } = calendarPeriodBounds(period);
     const [profile, purchases, sales, currency] = await Promise.all([
       getBusinessGstFilingProfile(context.businessId),
       getPurchaseRegister(context.businessId, start, end),
@@ -97,7 +98,7 @@ export const financeFilingExport: ExportAdapter<Filters> = {
       sheetName: "Filing summary",
       rows: summary,
       columns: [
-        { key: "period", header: "Period", getValue: () => filters.period },
+        { key: "period", header: "Period", getValue: () => period },
         { key: "gstin", header: "GSTIN", getValue: () => profile.gstin },
         { key: "registration", header: "Registration type", getValue: () => registration },
         { key: "section", header: "Section", getValue: (r) => r.section },
@@ -113,9 +114,9 @@ export const financeFilingExport: ExportAdapter<Filters> = {
     return {
       module: FINANCE_FILE_MODULE,
       resource: "gst-filing",
-      title: `GST filing ${filters.period}`,
+      title: `GST filing ${period}`,
       metadata: {
-        Period: filters.period,
+        Period: period,
         From: start,
         To: end,
         GSTIN: profile.gstin ?? "Not on file",

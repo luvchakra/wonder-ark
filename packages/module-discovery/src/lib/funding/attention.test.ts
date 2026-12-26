@@ -4,7 +4,7 @@ import { fundingAttention } from "./attention";
 import type { FundingRound, Investor, PipelineRecord } from "./types";
 
 const NOW = new Date("2026-09-25T00:00:00Z");
-const empty = { profile: null, round: null, investors: [], pipeline: [], outreach: [], readiness: [], dataRoom: [], diligence: [], financeAvailable: true, now: NOW };
+const empty = { profile: null, round: null, investors: [], pipeline: [], outreach: [], readiness: [], dataRoom: [], diligence: [], financeAvailable: true, now: NOW, today: NOW.toISOString().slice(0, 10) };
 
 const round: FundingRound = {
   id: "r1",

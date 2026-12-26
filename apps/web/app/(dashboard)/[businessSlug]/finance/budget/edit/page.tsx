@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { notFound } from "next/navigation";
 import { Target } from "lucide-react";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
@@ -29,7 +30,7 @@ export default async function BudgetEditPage({
   if (!(await hasPermission(businessId, BUDGET_PERMISSION))) notFound();
 
   const { fiscalYearStartMonth } = await getActivationSettings(businessId);
-  const current = fiscalYearOf(new Date().toISOString().slice(0, 10), fiscalYearStartMonth);
+  const current = fiscalYearOf(await businessToday(businessId), fiscalYearStartMonth);
   const requested = Number(fy);
   // This year, last year and the next two: a budget is planned ahead, and looked back on.
   const options = [current - 1, current, current + 1, current + 2];

@@ -52,6 +52,8 @@ export type JobPartsConsumptionLine = {
   actual: number;
   returned: number;
   wasted: number;
+  /** ARK-60: the job was completed but there wasn't enough stock to take this part. */
+  notTaken?: boolean;
 };
 
 /** INT-06.3's "Recommended Parts -> Inventory" -- one `core.items` reference + quantity

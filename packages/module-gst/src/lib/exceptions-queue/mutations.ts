@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
 import { createClient } from "../../db/server";
@@ -43,7 +44,7 @@ export async function syncFinanceExceptions(businessId: string): Promise<Finance
   await requirePermission(businessId, "gst.exceptions.manage");
 
   const { fiscalYearStartMonth } = await getActivationSettings(businessId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
   const year = monthlyPeriodsForFiscalYear(fiscalYearOf(today, fiscalYearStartMonth), fiscalYearStartMonth);
   const selected = year.find((p) => p.startDate <= today && today <= p.endDate) ?? year[0]!;
 

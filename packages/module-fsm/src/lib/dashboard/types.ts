@@ -19,6 +19,8 @@ export type DashboardJobItem = Job & { party_name: string };
  * above rather than replacing them, since the queue is still the dispatcher's morning
  * action list and the aggregates are a separate, additional read of the same data. */
 export interface DispatcherDashboard {
+  /** Today on the business's own calendar (ARK-58). */
+  today: string;
   todaysEvents: ScheduleEventItem[];
   unassignedJobs: DashboardJobItem[];
   jobsInProgress: DashboardJobItem[];

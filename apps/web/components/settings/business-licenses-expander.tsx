@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@cofounderai/core/lib/format";
 import { useState } from "react";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import { moduleRegistry } from "@cofounderai/module-registry";
@@ -24,10 +25,6 @@ function graceDaysLeft(graceEndsAt: string | null): number {
   if (!graceEndsAt) return 0;
   const ms = new Date(graceEndsAt).getTime() - Date.now();
   return Math.max(0, Math.ceil(ms / (1000 * 60 * 60 * 24)));
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 /** Mirrors the standalone Licenses page's own StatusBadge (settings/licenses/page.tsx) --

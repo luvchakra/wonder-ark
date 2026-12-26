@@ -1,4 +1,5 @@
 // EXP-FND-10 -- Funding analytics export (/discovery/funding/analytics).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import {
@@ -72,7 +73,7 @@ export const fundingAnalyticsExport: ExportAdapter<Filters> = {
     ]);
     const now = new Date();
     const funnel = investorFunnel(pipeline, history);
-    const readinessS = readinessSummary(readiness, now.toISOString().slice(0, 10));
+    const readinessS = readinessSummary(readiness, await businessToday(businessId));
     const dataRoomS = dataRoomSummary(dataRoom, shares, now);
     const sent = outreach.filter((o) => o.status === "sent" || o.status === "replied" || (o.status === "closed" && o.sentAt));
     const replied = outreach.filter((o) => o.status === "replied");

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import type { ActivityEntry } from "../../lib/marketing/queries";
 
 function describe(entry: ActivityEntry): string {
@@ -17,7 +18,7 @@ export function ActivityTimeline({ entries }: { entries: ActivityEntry[] }) {
         <li key={e.id} className="relative text-sm">
           <span className="absolute top-1.5 -left-[1.3rem] size-2 rounded-full bg-primary" aria-hidden="true" />
           <p>{describe(e)}</p>
-          <p className="text-xs text-muted-foreground">{new Date(e.createdAt).toLocaleString("en-IN")}</p>
+          <p className="text-xs text-muted-foreground">{formatDateTime(e.createdAt)}</p>
         </li>
       ))}
     </ol>

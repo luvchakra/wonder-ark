@@ -10,6 +10,10 @@ const q = vi.hoisted(() => ({
   getPurchaseReconciliation: vi.fn(),
   getLedgerCurrency: vi.fn(),
 }));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  getBusinessTimeZone: async () => "Asia/Kolkata",
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../lib/activation/queries", () => ({ getActivationSettings: q.getActivationSettings }));
 vi.mock("../lib/accounting/gst-ledger-queries", () => ({ getGstLedgerSummary: q.getGstLedgerSummary }));
 vi.mock("../lib/filing/queries", () => ({ getSalesRegister: q.getSalesRegister, getPurchaseRegister: q.getPurchaseRegister }));

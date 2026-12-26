@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import { redirect } from "next/navigation";
 import { getCurrentAccount, listBusinesses } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { listLicensesForBusiness } from "@cofounderai/core/licensing/queries";
@@ -24,10 +25,6 @@ function graceDaysLeft(graceEndsAt: string | null): number {
   if (!graceEndsAt) return 0;
   const ms = new Date(graceEndsAt).getTime() - Date.now();
   return Math.max(0, Math.ceil(ms / (1000 * 60 * 60 * 24)));
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 /** `cancelAt` set + status still 'active' is the new "cancellation pending" state --

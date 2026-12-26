@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE } from "@cofounderai/core/lib/business-time";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
@@ -8,7 +9,7 @@ import { AiActionForm } from "@cofounderai/module-discovery/components/ai/ai-act
 import { createClient } from "@cofounderai/module-discovery/db/server";
 import { summariseAction } from "./actions";
 
-const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: DEFAULT_TIME_ZONE });
 
 /**
  * DISC-CONS-P0-04.2/04.3: "What people say". The newest AI summary of the offering's

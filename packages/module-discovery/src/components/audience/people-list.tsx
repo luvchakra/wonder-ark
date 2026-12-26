@@ -1,7 +1,8 @@
+import { DEFAULT_TIME_ZONE } from "@cofounderai/core/lib/business-time";
 import Link from "next/link";
 import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, type AudienceLeadWithReferrals } from "../../lib/audience/types";
 
-const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: DEFAULT_TIME_ZONE });
 
 /**
  * DISC-CONS-P0-05.2: the People list. Each person's status, tags, source and how many

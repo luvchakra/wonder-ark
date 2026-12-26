@@ -39,27 +39,33 @@ describe("applyFollowUpQueueFilters", () => {
       row({ id: "yesterday", due_at: "2026-06-14T20:00:00.000Z" }),
       row({ id: "tomorrow", due_at: "2026-06-16T01:00:00.000Z" }),
     ];
-    expect(applyFollowUpQueueFilters(rows, { view: "due_today" }, NOW).map((r) => r.id)).toEqual(["today"]);
+    expect(applyFollowUpQueueFilters(rows, { view: "due_today" }, NOW, "UTC").map((r) => r.id)).toEqual(["today"]);
+  });
+
+  it("ARK-58: in India, a follow-up due at 1:00 tomorrow morning isn't due today", () => {
+    const rows = [row({ id: "tonight", due_at: "2026-06-15T18:00:00.000Z" }), row({ id: "after-midnight", due_at: "2026-06-15T19:30:00.000Z" })];
+    expect(applyFollowUpQueueFilters(rows, { view: "due_today" }, NOW, "Asia/Kolkata").map((r) => r.id)).toEqual(["tonight"]);
+    expect(applyFollowUpQueueFilters(rows, { view: "upcoming" }, NOW, "Asia/Kolkata").map((r) => r.id)).toEqual(["after-midnight"]);
   });
 
   it("overdue keeps only items due before today started", () => {
     const rows = [row({ id: "yesterday", due_at: "2026-06-14T20:00:00.000Z" }), row({ id: "today", due_at: "2026-06-15T20:00:00.000Z" })];
-    expect(applyFollowUpQueueFilters(rows, { view: "overdue" }, NOW).map((r) => r.id)).toEqual(["yesterday"]);
+    expect(applyFollowUpQueueFilters(rows, { view: "overdue" }, NOW, "UTC").map((r) => r.id)).toEqual(["yesterday"]);
   });
 
   it("upcoming keeps only items due after today ends", () => {
     const rows = [row({ id: "today", due_at: "2026-06-15T20:00:00.000Z" }), row({ id: "next-week", due_at: "2026-06-22T09:00:00.000Z" })];
-    expect(applyFollowUpQueueFilters(rows, { view: "upcoming" }, NOW).map((r) => r.id)).toEqual(["next-week"]);
+    expect(applyFollowUpQueueFilters(rows, { view: "upcoming" }, NOW, "UTC").map((r) => r.id)).toEqual(["next-week"]);
   });
 
   it("unassigned keeps only items with no owner", () => {
     const rows = [row({ id: "owned", owner_id: "emp-1" }), row({ id: "unowned", owner_id: null })];
-    expect(applyFollowUpQueueFilters(rows, { view: "unassigned" }, NOW).map((r) => r.id)).toEqual(["unowned"]);
+    expect(applyFollowUpQueueFilters(rows, { view: "unassigned" }, NOW, "UTC").map((r) => r.id)).toEqual(["unowned"]);
   });
 
   it("high_priority keeps only priority='high' items", () => {
     const rows = [row({ id: "normal", priority: "normal" }), row({ id: "urgent", priority: "high" })];
-    expect(applyFollowUpQueueFilters(rows, { view: "high_priority" }, NOW).map((r) => r.id)).toEqual(["urgent"]);
+    expect(applyFollowUpQueueFilters(rows, { view: "high_priority" }, NOW, "UTC").map((r) => r.id)).toEqual(["urgent"]);
   });
 
   it("combines a view with owner/source/channel/priority filters", () => {
@@ -67,12 +73,12 @@ describe("applyFollowUpQueueFilters", () => {
       row({ id: "match", priority: "high", source: "discovery", channel: "whatsapp", owner_id: "emp-1" }),
       row({ id: "wrong-source", priority: "high", source: "referral", channel: "whatsapp", owner_id: "emp-1" }),
     ];
-    const result = applyFollowUpQueueFilters(rows, { view: "high_priority", source: "discovery", channel: "whatsapp", ownerId: "emp-1" }, NOW);
+    const result = applyFollowUpQueueFilters(rows, { view: "high_priority", source: "discovery", channel: "whatsapp", ownerId: "emp-1" }, NOW, "UTC");
     expect(result.map((r) => r.id)).toEqual(["match"]);
   });
 
   it("returns every row for the default/'all' view with no filters", () => {
     const rows = [row({ id: "a" }), row({ id: "b" })];
-    expect(applyFollowUpQueueFilters(rows, {}, NOW).map((r) => r.id)).toEqual(["a", "b"]);
+    expect(applyFollowUpQueueFilters(rows, {}, NOW, "UTC").map((r) => r.id)).toEqual(["a", "b"]);
   });
 });

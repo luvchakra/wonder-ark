@@ -1,3 +1,4 @@
+import { isDuplicate, stableId } from "../shared/stable-id";
 import { allRows } from "@cofounderai/core/db/read-all";
 import { EMAIL_NOT_SET_UP, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -386,11 +387,23 @@ async function createJobFromApprovedEstimate(
   fsm: QueryClient,
   opportunity: Opportunity,
   mintJobNumber: () => Promise<string | null>,
-): Promise<string> {
+): Promise<{ jobId: string; created: boolean }> {
+  if (opportunity.converted_job_id) return { jobId: opportunity.converted_job_id, created: false };
+  // ARK-61: the customer and staff approving at the same moment get the same id, so only one
+  // job is made. Counting earlier jobs lets one be made again after a job went back to being
+  // an opportunity.
+  const { count, error: countError } = await fsm
+    .from("jobs")
+    .select("id", { count: "exact", head: true })
+    .eq("business_id", opportunity.business_id)
+    .eq("opportunity_id", opportunity.id);
+  if (countError) throw countError;
+  const jobId = stableId(`fsm-opportunity-job:${opportunity.id}:${count ?? 0}`);
   const number = await mintJobNumber();
-  const { data: job, error: jobError } = await fsm
+  const { error: jobError } = await fsm
     .from("jobs")
     .insert({
+      id: jobId,
       business_id: opportunity.business_id,
       number,
       party_id: opportunity.party_id,
@@ -401,18 +414,30 @@ async function createJobFromApprovedEstimate(
       scope_of_work: opportunity.scope_of_work,
       opportunity_id: opportunity.id,
       created_by: opportunity.created_by,
-    })
-    .select("id")
-    .single();
-  if (jobError) throw jobError;
+    });
+  if (jobError && !isDuplicate(jobError)) throw jobError;
 
   const { error: oppError } = await fsm
     .from("opportunities")
-    .update({ status: "won", converted_job_id: job.id })
+    .update({ status: "won", converted_job_id: jobId })
     .eq("id", opportunity.id);
   if (oppError) throw oppError;
 
-  return job.id;
+  return { jobId, created: !jobError };
+}
+
+/** Marks the estimate approved, once. False when another approval got there first, which has
+ * already announced it. */
+async function markApproved(core: QueryClient, businessId: string, estimateId: string): Promise<boolean> {
+  const { data, error } = await core
+    .from("documents")
+    .update({ status: "approved" })
+    .eq("id", estimateId)
+    .eq("business_id", businessId)
+    .neq("status", "approved")
+    .select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0;
 }
 
 /** Customer-facing approval from the public estimate page -- no Supabase session exists,
@@ -439,12 +464,12 @@ export async function approveEstimateByToken(rawToken: string): Promise<{ jobId:
     return { jobId: opportunity.converted_job_id };
   }
 
-  const jobId = await createJobFromApprovedEstimate(fsm, opportunity as Opportunity, async () => {
+  const { jobId, created } = await createJobFromApprovedEstimate(fsm, opportunity as Opportunity, async () => {
     const { data } = await core.rpc("next_number_for_api", { p_business_id: token.businessId, p_scope: "job", p_prefix: "JOB" });
     return data ?? null;
   });
 
-  await core.from("documents").update({ status: "approved" }).eq("id", token.documentId);
+  if (!(await markApproved(core, token.businessId, token.documentId)) && !created) return { jobId };
   await core.from("domain_events").insert({ business_id: token.businessId, type: "estimate.approved", payload: { opportunityId, jobId } });
   drainSoon(token.businessId);
 
@@ -498,12 +523,12 @@ export async function approveEstimateInternal(businessId: string, opportunityId:
     return { jobId: opportunity.converted_job_id };
   }
 
-  const jobId = await createJobFromApprovedEstimate(fsm, opportunity as Opportunity, async () => {
+  const { jobId, created } = await createJobFromApprovedEstimate(fsm, opportunity as Opportunity, async () => {
     const { data } = await core.rpc("next_number", { p_business_id: businessId, p_scope: "job", p_prefix: "JOB" });
     return data ?? null;
   });
 
-  await core.from("documents").update({ status: "approved" }).eq("id", estimateId);
+  if (!(await markApproved(core, businessId, estimateId)) && !created) return { jobId };
   await publish({ businessId, type: "estimate.approved", payload: { opportunityId, jobId } });
 
   return { jobId };

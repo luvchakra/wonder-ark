@@ -1,4 +1,5 @@
 // EXP-MKT-07 -- Marketing analytics export (/discovery/marketing/analytics).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import { listOfferingOptions } from "../../lib/marketing/queries";
@@ -45,7 +46,7 @@ export const marketingAnalyticsExport: ExportAdapter<Filters> = {
     Offering: f.offeringId ?? "",
   }),
   async load(context, filters) {
-    const window = periodWindow(filters.period);
+    const window = periodWindow(filters.period, new Date(`${await businessToday(context.businessId)}T00:00:00Z`));
     const [campaigns, offerings] = await Promise.all([
       listCampaignsForExport(context.businessId, { status: "all", channel: filters.channel, offeringId: filters.offeringId }),
       listOfferingOptions(context.businessId),

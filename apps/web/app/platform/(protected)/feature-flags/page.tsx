@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import {
   isFeatureFlagActive,
   listFeatureFlagScopeOptions,
@@ -142,8 +143,8 @@ function scopeLabel(flag: FeatureFlag): string {
 
 function windowLabel(flag: FeatureFlag): string | null {
   if (!flag.effectiveFrom && !flag.effectiveTo) return null;
-  const from = flag.effectiveFrom ? new Date(flag.effectiveFrom).toLocaleString() : "now";
-  const to = flag.effectiveTo ? new Date(flag.effectiveTo).toLocaleString() : "indefinitely";
+  const from = flag.effectiveFrom ? formatDateTime(flag.effectiveFrom) : "now";
+  const to = flag.effectiveTo ? formatDateTime(flag.effectiveTo) : "indefinitely";
   return `${from} -> ${to}`;
 }
 

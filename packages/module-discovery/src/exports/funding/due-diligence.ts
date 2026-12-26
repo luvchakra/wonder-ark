@@ -1,4 +1,5 @@
 // EXP-FND-10 -- Due diligence export (/discovery/funding/due-diligence).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import { listDiligence, listRounds } from "../../lib/funding/queries";
@@ -29,7 +30,7 @@ export const fundingDueDiligenceExport: ExportAdapter<Filters> = {
       listRounds(context.businessId),
     ]);
     const roundName = new Map(rounds.map((r) => [r.id, r.name]));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await businessToday(context.businessId);
     const columns: ExportColumn<DiligenceItem>[] = [
       { key: "request", header: "Request", getValue: (d) => d.request },
       { key: "investor", header: "Investor", getValue: (d) => d.investorName },

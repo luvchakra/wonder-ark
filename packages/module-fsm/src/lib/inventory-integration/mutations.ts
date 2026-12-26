@@ -1,7 +1,7 @@
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { hasModule, requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
-import { listWarehouses, reserveStock, releaseStock, consumeStock, getAvailability } from "@cofounderai/module-inventory/contract/index";
+import { listWarehouses, listReservations, reserveStock, releaseStock, consumeStock, getAvailability, type ContractReservation } from "@cofounderai/module-inventory/contract/index";
 import { listJobMaterialRequirement } from "./queries";
 import type { JobPartsConsumptionLine, JobPartsReservationStatus, JobPartsShortageResolution, JobPartsShortfallLine } from "../jobs/types";
 
@@ -19,6 +19,37 @@ async function firstActiveWarehouseId(businessId: string): Promise<string | null
   const result = await listWarehouses(businessId);
   if (!result.ok || result.data.length === 0) return null;
   return result.data[0]!.id;
+}
+
+/** Everything a job does to stock carries this, so what it reserved can be told from what
+ * other jobs did. */
+const jobReference = (jobId: string) => `fsm.jobs:${jobId}`;
+
+/** ARK-59: what this job itself still holds, never what it was planned to hold. */
+async function jobReservations(businessId: string, jobId: string): Promise<ContractReservation[]> {
+  const result = await listReservations(businessId, jobReference(jobId));
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
+}
+
+const heldFor = (held: ContractReservation[], itemId: string) =>
+  held.filter((r) => r.itemId === itemId).reduce((sum, r) => sum + r.quantity, 0);
+
+/** Gives back up to `quantity` of what the job holds of an item, from wherever it is held. */
+async function releaseHeld(businessId: string, jobId: string, held: ContractReservation[], itemId: string, quantity: number): Promise<void> {
+  let left = quantity;
+  for (const r of held.filter((h) => h.itemId === itemId)) {
+    const part = Math.min(left, r.quantity);
+    if (part <= 0) break;
+    const result = await releaseStock(businessId, itemId, r.warehouseId, part, jobReference(jobId));
+    if (!result.ok) throw new Error(result.error);
+    left -= part;
+  }
+}
+
+async function releaseAllHeld(businessId: string, jobId: string): Promise<void> {
+  const held = await jobReservations(businessId, jobId);
+  for (const r of held) await releaseHeld(businessId, jobId, [r], r.itemId, r.quantity);
 }
 
 async function recordReservationOutcome(
@@ -65,9 +96,13 @@ export async function reserveJobParts(businessId: string, jobId: string): Promis
   const warehouseId = await firstActiveWarehouseId(businessId);
   if (!warehouseId) return;
 
+  // On a retry, only what the job doesn't already hold is reserved.
+  const held = await jobReservations(businessId, jobId);
   const shortfalls: JobPartsShortfallLine[] = [];
   for (const line of lines) {
-    const result = await reserveStock(businessId, line.itemId, warehouseId, line.quantity, `fsm.jobs:${jobId}`).catch(() => null);
+    const needed = line.quantity - heldFor(held, line.itemId);
+    if (needed <= 0) continue;
+    const result = await reserveStock(businessId, line.itemId, warehouseId, needed, jobReference(jobId)).catch(() => null);
     if (!result || !result.ok) {
       const availability = await getAvailability(businessId, line.itemId, warehouseId).catch(() => null);
       const available = availability?.ok ? (availability.data[0]?.available ?? 0) : 0;
@@ -77,7 +112,7 @@ export async function reserveJobParts(businessId: string, jobId: string): Promis
         itemSku: line.itemSku,
         unit: line.unit,
         requested: line.quantity,
-        shortfall: Math.max(line.quantity - Math.max(available, 0), 0),
+        shortfall: Math.max(needed - Math.max(available, 0), 0),
       });
     }
   }
@@ -86,11 +121,26 @@ export async function reserveJobParts(businessId: string, jobId: string): Promis
   await recordReservationOutcome(businessId, jobId, status, shortfalls);
 }
 
-/** "...consume on completion" (F-14) -- releases the earlier reservation first (a
- * no-op, caught and ignored, if nothing was actually reserved: `inventory` might not
- * have been licensed yet at schedule time, or the reservation itself failed) then
- * permanently consumes the same quantity. Same best-effort reasoning as
- * `reserveJobParts` -- a completed job is never rolled back over a stock shortfall.
+/** Takes stock for a job from where the job reserved it, or the given warehouse if it holds
+ * none. False when the stock isn't there. */
+async function consumeForJob(
+  businessId: string,
+  jobId: string,
+  held: ContractReservation[],
+  fallbackWarehouseId: string,
+  itemId: string,
+  quantity: number,
+): Promise<boolean> {
+  const warehouseId = held.find((r) => r.itemId === itemId)?.warehouseId ?? fallbackWarehouseId;
+  const result = await consumeStock(businessId, itemId, warehouseId, quantity, jobReference(jobId)).catch(() => null);
+  return result?.ok === true;
+}
+
+/** "...consume on completion" (F-14) -- permanently consumes the planned quantity, using
+ * what this job had reserved first (one step in the database). Same best-effort reasoning
+ * as `reserveJobParts` -- a completed job is never rolled back over a stock shortfall. A
+ * part that couldn't be taken from stock is recorded as not taken (ARK-60), never as used.
+ * Whatever the job still holds afterwards goes back.
  *
  * INT-03.4: this is now the *fallback* -- if a technician already explicitly reported
  * actual/returned/wasted usage via `recordJobPartsConsumption()` (job's own
@@ -105,7 +155,10 @@ export async function consumeJobParts(businessId: string, jobId: string): Promis
 
   const fsm = await fsmClient();
   const { data: existing } = await fsm.from("jobs").select("parts_consumption").eq("id", jobId).eq("business_id", businessId).maybeSingle();
-  if (existing?.parts_consumption) return;
+  if (existing?.parts_consumption) {
+    await releaseAllHeld(businessId, jobId);
+    return;
+  }
 
   const lines = await listJobMaterialRequirement(businessId, jobId);
   if (lines.length === 0) return;
@@ -113,10 +166,12 @@ export async function consumeJobParts(businessId: string, jobId: string): Promis
   const warehouseId = await firstActiveWarehouseId(businessId);
   if (!warehouseId) return;
 
+  const held = await jobReservations(businessId, jobId);
+  const taken = new Set<string>();
   for (const line of lines) {
-    await releaseStock(businessId, line.itemId, warehouseId, line.quantity, `fsm.jobs:${jobId}`).catch(() => null);
-    await consumeStock(businessId, line.itemId, warehouseId, line.quantity, `fsm.jobs:${jobId}`).catch(() => null);
+    if (await consumeForJob(businessId, jobId, held, warehouseId, line.itemId, line.quantity)) taken.add(line.itemId);
   }
+  await releaseAllHeld(businessId, jobId);
 
   // INT-03.5: also snapshot this fallback consumption into `parts_consumption` (as if
   // the whole planned quantity had been explicitly reported as `actual`) -- otherwise a
@@ -131,9 +186,10 @@ export async function consumeJobParts(businessId: string, jobId: string): Promis
     itemSku: line.itemSku,
     unit: line.unit,
     planned: line.quantity,
-    actual: line.quantity,
+    actual: taken.has(line.itemId) ? line.quantity : 0,
     returned: 0,
     wasted: 0,
+    ...(taken.has(line.itemId) ? {} : { notTaken: true }),
   }));
   await fsm
     .from("jobs")
@@ -191,8 +247,10 @@ export async function recordJobPartsConsumption(
   const previousById = new Map(((existing?.parts_consumption as JobPartsConsumptionLine[] | null) ?? []).map((l) => [l.itemId, l]));
 
   const warehouseId = await firstActiveWarehouseId(businessId);
+  const held = warehouseId ? await jobReservations(businessId, jobId) : [];
 
   const recorded: JobPartsConsumptionLine[] = [];
+  const failed: string[] = [];
   for (const line of lines) {
     const requirementLine = requirementById.get(line.itemId);
     if (!requirementLine) continue;
@@ -203,12 +261,16 @@ export async function recordJobPartsConsumption(
 
     if (warehouseId) {
       const deltaConsume = actual + wasted - ((previous?.actual ?? 0) + (previous?.wasted ?? 0));
-      if (deltaConsume > 0) {
-        await consumeStock(businessId, line.itemId, warehouseId, deltaConsume, `fsm.jobs:${jobId}:consumption`).catch(() => null);
+      if (deltaConsume > 0 && !(await consumeForJob(businessId, jobId, held, warehouseId, line.itemId, deltaConsume))) {
+        // ARK-60: stock didn't move, so the earlier figures stand and the person is told.
+        failed.push(requirementLine.itemName);
+        if (previous) recorded.push(previous);
+        continue;
       }
       const deltaReturn = returned - (previous?.returned ?? 0);
       if (deltaReturn > 0) {
-        await releaseStock(businessId, line.itemId, warehouseId, deltaReturn, `fsm.jobs:${jobId}:consumption`).catch(() => null);
+        // Read again: using parts above has already drawn on the reservation.
+        await releaseHeld(businessId, jobId, await jobReservations(businessId, jobId), line.itemId, deltaReturn);
       }
     }
 
@@ -224,24 +286,23 @@ export async function recordJobPartsConsumption(
     });
   }
 
-  const { error } = await fsm
-    .from("jobs")
-    .update({ parts_consumption: recorded, parts_consumption_recorded_at: new Date().toISOString() })
-    .eq("id", jobId)
-    .eq("business_id", businessId);
-  if (error) throw error;
+  if (recorded.length > 0) {
+    const { error } = await fsm
+      .from("jobs")
+      .update({ parts_consumption: recorded, parts_consumption_recorded_at: new Date().toISOString() })
+      .eq("id", jobId)
+      .eq("business_id", businessId);
+    if (error) throw error;
+  }
+  if (failed.length > 0) {
+    throw new Error(`Not enough stock to take ${failed.join(", ")}. Nothing was recorded for ${failed.length === 1 ? "it" : "them"}: correct the stock in Inventory, then record the usage again.`);
+  }
 }
 
-/** "...release on cancellation" -- the other side of `consumeJobParts()`'s own release
- * step, for the path that was previously missing entirely (docs/testing/
- * EXECUTION-2026-09-08.md finding 2, from TC-FSM-011's own explicit callout: "not left
- * reserved-forever if the job is cancelled instead of completed"). Only releases --
- * cancelling a job never consumes its parts, unlike completing one. Same best-effort
- * reasoning as the other two: cancelling a job is never blocked by inventory being
- * unlicensed or by the release call itself failing (e.g. nothing was actually reserved,
- * because `inventory` wasn't licensed yet at schedule time, or a line was never
- * successfully reserved to begin with -- `releaseStock()` itself rejects releasing more
- * than is reserved, caught and ignored the same as every other per-line call here).
+/** "...release on cancellation" -- a cancelled job gives back what it reserved and nothing
+ * else (ARK-59): a part it never managed to reserve may be held by another job. Cancelling
+ * never consumes parts, and is never blocked by Inventory (the caller ignores a failure). If
+ * the release fails, the job keeps its reserved badge, because the stock is still held.
  *
  * Also clears `parts_reservation_status` (INT-03.2): once released, nothing is actually
  * reserved for this job any more, so leaving a stale `reserved`/`partially_reserved`
@@ -251,15 +312,7 @@ export async function releaseJobParts(businessId: string, jobId: string): Promis
   const licensed = await hasModule(businessId, "inventory");
   if (!licensed) return;
 
-  const lines = await listJobMaterialRequirement(businessId, jobId);
-  if (lines.length === 0) return;
-
-  const warehouseId = await firstActiveWarehouseId(businessId);
-  if (!warehouseId) return;
-
-  for (const line of lines) {
-    await releaseStock(businessId, line.itemId, warehouseId, line.quantity, `fsm.jobs:${jobId}`).catch(() => null);
-  }
+  await releaseAllHeld(businessId, jobId);
 
   const fsm = await fsmClient();
   await fsm

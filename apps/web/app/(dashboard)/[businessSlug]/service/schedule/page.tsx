@@ -1,3 +1,6 @@
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { addDays, dayInZone } from "@cofounderai/core/lib/business-time";
+import { scheduleRange } from "@cofounderai/module-fsm/lib/events/windows";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getBusiness } from "@cofounderai/module-fsm/lib/tenancy/queries";
@@ -17,23 +20,6 @@ import {
 } from "./actions";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
 
-function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-function addDays(iso: string, delta: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + delta);
-  return isoDate(d);
-}
-
-function mondayOf(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  const dow = d.getUTCDay();
-  d.setUTCDate(d.getUTCDate() + (dow === 0 ? -6 : 1 - dow));
-  return isoDate(d);
-}
-
 export default async function SchedulePage({
   params,
   searchParams,
@@ -49,10 +35,11 @@ export default async function SchedulePage({
   if (!business) notFound();
 
   const view: "day" | "week" = viewParam === "week" ? "week" : "day";
-  const anchor = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : isoDate(new Date());
-  const days = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(mondayOf(anchor), i)) : [anchor];
-  const rangeStart = new Date(`${days[0]}T00:00:00`).toISOString();
-  const rangeEnd = new Date(`${addDays(days[days.length - 1], 1)}T00:00:00`).toISOString();
+  const timeZone = await getBusinessTimeZone(businessId);
+  const { anchor, days, start: rangeStart, end: rangeEnd } = scheduleRange(
+    { date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", view },
+    timeZone,
+  );
 
   const [events, employees, technicianRoster, jobs, opportunities, canManage, canPrint] = await Promise.all([
     listEventsForRange(businessId, rangeStart, rangeEnd),
@@ -102,6 +89,7 @@ export default async function SchedulePage({
         businessName={business.name}
         view={view}
         days={days}
+        timeZone={timeZone}
         events={events}
         employees={employees}
         jobs={jobs}
@@ -111,7 +99,7 @@ export default async function SchedulePage({
         canPrint={canPrint}
         prevHref={href(addDays(anchor, -stepBy), view)}
         nextHref={href(addDays(anchor, stepBy), view)}
-        todayHref={href(isoDate(new Date()), view)}
+        todayHref={href(dayInZone(new Date(), timeZone), view)}
         dayViewHref={href(anchor, "day")}
         weekViewHref={href(anchor, "week")}
         createEventAction={createEventAction.bind(null, businessId)}

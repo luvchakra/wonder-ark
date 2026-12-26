@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -310,7 +311,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ busin
                       {i.subject ? ` — ${i.subject}` : ""}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(i.occurredAt).toLocaleString("en-IN")}
+                      {formatDateTime(i.occurredAt)}
                       {i.source === "outreach" ? " · sent from outreach" : ""}
                     </p>
                     {i.notes ? <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{i.notes}</p> : null}

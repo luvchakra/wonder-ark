@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { createClient } from "../../db/server";
 import { getCurrentEmployee } from "../employees/queries";
@@ -21,7 +22,7 @@ export async function addExpense(businessId: string, jobId: string, input: Creat
       job_id: jobId,
       description,
       amount: input.amount,
-      incurred_on: input.incurredOn || new Date().toISOString().slice(0, 10),
+      incurred_on: input.incurredOn || (await businessToday(businessId)),
       employee_id: employee?.id ?? null,
     })
     .select("id")

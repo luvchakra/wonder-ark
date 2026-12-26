@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -88,7 +89,7 @@ export default async function OutreachDetailPage({ params }: { params: Promise<{
               <CardTitle>Status</CardTitle>
               <CardDescription>
                 {draft.status === "sent" && draft.sentAt
-                  ? `Sent ${new Date(draft.sentAt).toLocaleString("en-IN")} to ${draft.recipientEmail}. Provider id ${draft.providerMessageId}.`
+                  ? `Sent ${formatDateTime(draft.sentAt)} to ${draft.recipientEmail}. Provider id ${draft.providerMessageId}.`
                   : draft.status === "failed"
                     ? `Not sent: ${(draft.failureReason ?? "unknown reason").replace(/\.+$/, "")}. Move it back to draft, fix it and approve again.`
                     : draft.status === "sending"

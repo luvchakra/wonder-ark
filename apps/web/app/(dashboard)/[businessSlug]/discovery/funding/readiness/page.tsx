@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { ClipboardCheck } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
@@ -38,7 +39,7 @@ export default async function ReadinessPage({ params }: { params: Promise<{ busi
   const { businessId, canView, canManage } = await fundingContext(businessSlug);
   if (!canView) return null;
   const items = await listReadinessItems(businessId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
   const summary = readinessSummary(items, today);
   const byCategory = READINESS_CATEGORIES.map((c) => ({ category: c, items: items.filter((i) => i.category === c) })).filter((g) => g.items.length > 0);
 

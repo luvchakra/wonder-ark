@@ -1,5 +1,6 @@
 "use client";
 
+import { formatTime } from "@cofounderai/core/lib/format";
 import { useState, useTransition } from "react";
 import { Navigation } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -11,7 +12,7 @@ import type { EventKind, ScheduleEventItem } from "../../lib/events/types";
 const KIND_LABEL: Record<EventKind, string> = { work: "Work", estimate: "Estimate", reminder: "Reminder" };
 
 function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  return formatTime(iso);
 }
 
 /** "Home screen is today's schedule ... swipe to Notify ... tap the map for GPS

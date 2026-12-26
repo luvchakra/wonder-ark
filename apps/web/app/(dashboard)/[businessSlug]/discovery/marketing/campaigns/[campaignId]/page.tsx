@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -63,7 +64,7 @@ export default async function CampaignPage({
   const campaign = await getCampaign(businessId, campaignId);
   if (!campaign) notFound();
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
   const from = (campaign.startAt ?? campaign.createdAt).slice(0, 10);
   const [metrics, content, assets, activity, attributions, candidates] = await Promise.all([
     listCampaignMetrics(businessId, { from: from < today ? from : today, to: today }, [campaign.id]),

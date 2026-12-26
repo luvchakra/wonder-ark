@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { Button } from "@cofounderai/core/ui/button";
-import { formatDate, inr } from "@cofounderai/core/lib/format";
+import { formatDate, formatDateTime, formatTime, inr } from "@cofounderai/core/lib/format";
 import type { CustomerCenterView } from "../../lib/customer-center/types";
 
 const STATUS_VARIANT: Record<string, "secondary" | "outline" | "default" | "destructive"> = {
@@ -65,12 +65,12 @@ export function CustomerCenterView({
           <div className="flex flex-col gap-2">
             {upcoming.map((e) => (
               <div key={e.id} className="rounded-xl border border-border p-4">
-                <p className="font-medium">{new Date(e.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
+                <p className="font-medium">{formatDateTime(e.starts_at)}</p>
                 <p className="text-sm text-muted-foreground">{e.subject_label}</p>
                 {e.arrival_window_start && e.arrival_window_end ? (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Arrival window: {new Date(e.arrival_window_start).toLocaleTimeString("en-IN", { timeStyle: "short" })} -{" "}
-                    {new Date(e.arrival_window_end).toLocaleTimeString("en-IN", { timeStyle: "short" })}
+                    Arrival window: {formatTime(e.arrival_window_start)} -{" "}
+                    {formatTime(e.arrival_window_end)}
                   </p>
                 ) : null}
               </div>

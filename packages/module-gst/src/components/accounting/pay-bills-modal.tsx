@@ -1,5 +1,6 @@
 "use client";
 
+import { localToday } from "@cofounderai/core/lib/business-time";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
@@ -123,7 +124,7 @@ export function PayBillsModal({
                 name="payment_date"
                 type="date"
                 required
-                defaultValue={new Date().toISOString().slice(0, 10)}
+                defaultValue={localToday()}
               />
             </div>
             <div className="flex flex-col gap-1.5">

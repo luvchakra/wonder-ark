@@ -72,9 +72,10 @@ export async function recordInvoicePaymentAction(
   amount: number,
   reference: string,
   notes: string,
+  paymentId: string,
 ): Promise<void> {
   await requirePermission(businessId, "invoices.edit");
-  await recordManualPayment(businessId, invoiceId, method, amount, reference || undefined, notes || undefined);
+  await recordManualPayment(businessId, invoiceId, method, amount, reference || undefined, notes || undefined, paymentId);
   revalidatePath(await detailPath(businessId, invoiceId));
 }
 

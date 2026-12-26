@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import Link from "next/link";
 import { Mail, Plus } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -66,7 +67,7 @@ export default async function OutreachPage({
                       <p className="truncate text-xs text-muted-foreground">
                         {d.investorName ?? "Investor"}
                         {d.origin === "ai_draft" ? " · AI draft" : ""}
-                        {d.sentAt ? ` · sent ${new Date(d.sentAt).toLocaleString("en-IN")}` : ` · updated ${d.updatedAt.slice(0, 10)}`}
+                        {d.sentAt ? ` · sent ${formatDateTime(d.sentAt)}` : ` · updated ${d.updatedAt.slice(0, 10)}`}
                       </p>
                     </div>
                     <OutreachBadge status={d.status} />

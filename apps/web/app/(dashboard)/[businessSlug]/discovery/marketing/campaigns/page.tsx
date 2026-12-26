@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import Link from "next/link";
 import { Megaphone, Plus } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -40,7 +41,7 @@ export default async function CampaignsPage({
     listOfferingOptions(businessId),
   ]);
   // Performance columns cover the last 12 months — stated, not implied.
-  const metrics = await listCampaignMetrics(businessId, periodWindow(parsePeriod("365d")), campaigns.map((c) => c.id));
+  const metrics = await listCampaignMetrics(businessId, periodWindow(parsePeriod("365d"), new Date(`${await businessToday(businessId)}T00:00:00Z`)), campaigns.map((c) => c.id));
 
   return (
     <>

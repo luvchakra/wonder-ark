@@ -1,5 +1,6 @@
 // EXP-FIN-04 (Payables) and EXP-FIN-05 (Receivables) exports -- /finance/payables and
 // /finance/receivables.
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn, ExportSheet } from "@cofounderai/core/exports/types";
 import { AGING_BUCKETS, AGING_BUCKET_LABELS, type AgingBucket, type AgingSummary } from "../lib/accounting/aging";
@@ -77,7 +78,7 @@ export const financePayablesExport: ExportAdapter<Record<string, never>> = {
       module: FINANCE_FILE_MODULE,
       resource: "payables",
       title: "Payables",
-      metadata: { Currency: currency, "Aged as of": new Date().toISOString().slice(0, 10) },
+      metadata: { Currency: currency, "Aged as of": await businessToday(context.businessId) },
       sheets: [
         { sheetName: "Open bills", rows: ledger.items, columns: openItemColumns("Supplier", currency) },
         byPartySheet("By supplier", "Supplier", ledger.bySupplier, currency),
@@ -101,7 +102,7 @@ export const financeReceivablesExport: ExportAdapter<Record<string, never>> = {
       module: FINANCE_FILE_MODULE,
       resource: "receivables",
       title: "Receivables",
-      metadata: { Currency: currency, "Aged as of": new Date().toISOString().slice(0, 10) },
+      metadata: { Currency: currency, "Aged as of": await businessToday(context.businessId) },
       sheets: [
         { sheetName: "Open invoices", rows: ledger.items, columns: openItemColumns("Customer", currency) },
         byPartySheet("By customer", "Customer", ledger.byParty, currency),

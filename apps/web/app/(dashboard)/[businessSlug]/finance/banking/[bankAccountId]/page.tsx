@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { hasPermission } from "@cofounderai/core/rbac/require-permission";
@@ -63,7 +64,7 @@ export default async function BankAccountPage({
   const settled = transactions.filter((t) => t.status !== "unmatched");
   const basePath = `/${businessSlug}/finance`;
   const dates = transactions.map((t) => t.txn_date).sort();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@cofounderai/core/ui/button";
@@ -51,7 +52,7 @@ export function NotificationPoliciesForm({ policies }: { policies: NotificationP
 
       <div className="flex items-center justify-between border-t border-zinc-800 pt-3">
         <p className="text-xs text-zinc-500">
-          Last updated {new Date(policies.updatedAt).toLocaleString()}
+          Last updated {formatDateTime(policies.updatedAt)}
           {policies.updatedBy ? "" : " (never changed)"}
         </p>
         <Button type="submit" disabled={pending}>

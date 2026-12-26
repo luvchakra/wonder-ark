@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { getPrimaryTaxRegistration } from "../tax-registrations/queries";
 import { parseGstRegistrationProfile } from "../tax-registrations/gst-registration-profile";
 import { getEffectiveTaxRule } from "../tax-rules/queries";
@@ -105,7 +106,7 @@ function toObligation(returnType: ReturnType, period: Period, dueDate: string, e
  * Sorted by due date, earliest first.
  */
 export async function getFilingCalendar(businessId: string, options: CalendarWindowOptions = {}): Promise<FilingObligation[]> {
-  const referenceDate = options.referenceDate ?? new Date().toISOString().slice(0, 10);
+  const referenceDate = options.referenceDate ?? (await businessToday(businessId));
   const context = await resolveContext(businessId, referenceDate);
   if (!context) return [];
 
@@ -154,7 +155,7 @@ export async function getFilingCalendar(businessId: string, options: CalendarWin
  * earliest first.
  */
 export async function getPaymentCalendar(businessId: string, options: CalendarWindowOptions = {}): Promise<PaymentObligation[]> {
-  const referenceDate = options.referenceDate ?? new Date().toISOString().slice(0, 10);
+  const referenceDate = options.referenceDate ?? (await businessToday(businessId));
   const context = await resolveContext(businessId, referenceDate);
   if (!context || !context.gstr3bRule) return [];
 

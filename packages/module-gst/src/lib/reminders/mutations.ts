@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createAdminClient as createCoreAdmin } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
@@ -69,11 +70,12 @@ export async function sendDueComplianceReminders(): Promise<{ sent: number; skip
       continue;
     }
 
+    const businessDate = await businessToday(businessId, core);
     const profile = parseGstRegistrationProfile((registration.metadata as Record<string, unknown>) ?? {});
     const jurisdiction = registration.jurisdiction as string | null;
 
     const obligations: { returnType: GstReturnType; period: Period; dueDate: string }[] = [];
-    const { filing: filingPeriods, annual } = periodsToRemind(today, profile.returnFrequency, registration.registered_from as string | null);
+    const { filing: filingPeriods, annual } = periodsToRemind(businessDate, profile.returnFrequency, registration.registered_from as string | null);
 
     if (gstr1Rule) {
       for (const period of filingPeriods) obligations.push({ returnType: "gstr1", period, dueDate: gstr1DueDate(period.periodEnd, profile.returnFrequency, gstr1Rule) });
@@ -86,7 +88,7 @@ export async function sendDueComplianceReminders(): Promise<{ sent: number; skip
     }
 
     for (const obligation of obligations) {
-      const result = await processObligation(gst, core, businessId, obligation, today);
+      const result = await processObligation(gst, core, businessId, obligation, businessDate);
       sent += result.sent;
       skipped += result.skipped;
     }

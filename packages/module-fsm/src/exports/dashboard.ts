@@ -1,6 +1,8 @@
 // EXP-FSM-01 -- Service dashboard export: the numbers behind every card and chart on
 // /[businessSlug]/service, one sheet per dataset (Summary, Jobs, Revenue, Technician,
 // Schedule, plus the four action queues the dashboard lists).
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { todayWindow } from "../lib/events/windows";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import {
@@ -24,16 +26,6 @@ type Filters = { range: "today" | "week" };
 type Metric = { metric: string; count?: number | null; amount?: number | null; rate?: number | null; note?: string };
 
 type TechnicianLoad = { technician: string; events: number; work: number; estimate: number; reminder: number; done: number; cancelled: number };
-
-/** The schedule window, computed exactly as dashboard/queries.ts#getDispatcherDashboard
- * does: today (UTC day) or the next 7 days from it. */
-export function dashboardScheduleWindow(range: Filters["range"], now = new Date()): { start: string; end: string; todayIso: string } {
-  const todayStart = new Date(now);
-  todayStart.setUTCHours(0, 0, 0, 0);
-  const scheduleEnd = new Date(todayStart);
-  scheduleEnd.setUTCDate(scheduleEnd.getUTCDate() + (range === "week" ? 7 : 1));
-  return { start: todayStart.toISOString(), end: scheduleEnd.toISOString(), todayIso: todayStart.toISOString().slice(0, 10) };
-}
 
 function technicianLoad(events: ScheduleEventItem[], details: Map<string, EventDetails>): TechnicianLoad[] {
   const byName = new Map<string, TechnicianLoad>();
@@ -71,7 +63,7 @@ export const fsmDashboardExport: ExportAdapter<Filters> = {
   parseFilters: (params) => ({ range: params.get("range") === "week" ? "week" : "today" }),
   describeFilters: (f) => ({ Schedule: f.range === "week" ? "This week" : "Today" }),
   async load(context, filters) {
-    const window = dashboardScheduleWindow(filters.range);
+    const window = todayWindow(await getBusinessTimeZone(context.businessId), filters.range === "week" ? 7 : 1);
     // Same datasets getDispatcherDashboard() reads, each without the 1,000-row cap.
     const [events, jobs, invoices, opportunities] = await Promise.all([
       listEventsForRange(context.businessId, window.start, window.end),
@@ -84,7 +76,7 @@ export const fsmDashboardExport: ExportAdapter<Filters> = {
     const unassignedJobs = jobs.filter((j) => j.status === "unscheduled");
     const jobsInProgress = jobs.filter((j) => j.status === "in_progress");
     const overdueInvoices = invoices.filter(
-      (i) => i.status !== "voided" && i.status !== "paid" && i.due_date !== null && i.due_date < window.todayIso && i.balance_amount > 0,
+      (i) => i.status !== "voided" && i.status !== "paid" && i.due_date !== null && i.due_date < window.day && i.balance_amount > 0,
     );
     const estimatesAwaiting = opportunities.filter((o) => o.status === "estimate_sent");
     const winRate = computeOpportunityWinRate(opportunities);
@@ -94,7 +86,7 @@ export const fsmDashboardExport: ExportAdapter<Filters> = {
       { metric: "Open jobs", count: jobs.filter((j) => j.status !== "completed" && j.status !== "cancelled").length },
       { metric: "Jobs in progress", count: jobsInProgress.length },
       { metric: "Unassigned jobs", count: unassignedJobs.length },
-      { metric: "Revenue (this month)", amount: computeRevenueThisMonth(invoices), note: "Invoiced, excluding drafts and voided invoices" },
+      { metric: "Revenue (this month)", amount: computeRevenueThisMonth(invoices, window.day), note: "Invoiced, excluding drafts and voided invoices" },
       { metric: "Outstanding", amount: computeOutstanding(invoices), note: "Unpaid balance, excluding drafts and voided invoices" },
       { metric: "Overdue invoices", count: overdueInvoices.length },
       // Blank, not 0%, when nothing has been won or lost yet -- as the dashboard shows "--".
@@ -134,7 +126,7 @@ export const fsmDashboardExport: ExportAdapter<Filters> = {
             { key: "date", header: "Date", type: "date", getValue: (p: { date: string }) => p.date },
             { key: "invoiced", header: "Invoiced", type: "currency", currency: "INR", getValue: (p: { total: number }) => p.total },
           ],
-          rows: buildRevenueTrend(invoices),
+          rows: buildRevenueTrend(invoices, window.day),
         },
         {
           sheetName: "Technician",

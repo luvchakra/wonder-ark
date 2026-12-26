@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@cofounderai/core/ui/card";
@@ -112,7 +113,7 @@ export default async function DiligenceItemPage({ params }: { params: Promise<{ 
               <CardTitle>Status</CardTitle>
               <CardDescription>
                 {item.status === "submitted" && !canApprove ? "Waiting for someone with approval rights to accept it." : ""}
-                {item.decidedAt ? `Decided ${new Date(item.decidedAt).toLocaleString("en-IN")}.` : ""}
+                {item.decidedAt ? `Decided ${formatDateTime(item.decidedAt)}.` : ""}
               </CardDescription>
             </CardHeader>
             <CardContent>
