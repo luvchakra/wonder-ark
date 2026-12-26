@@ -243,7 +243,8 @@ jobs:
 
   report:
     needs: [report-start, changes, typecheck, lint, unit, audit, db, build]
-    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Not when a newer push cancelled this run: that would show as a failed check.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
