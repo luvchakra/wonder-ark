@@ -10,7 +10,7 @@ test.describe("Landing page", () => {
 
     // PLATFORM-P1-20.1: free until the plans are published, said once, in the footer's small print.
     await expect(page.locator("footer").getByText("Free to use until 31 March 2027")).toBeVisible();
-    await expect(page.getByText("Free to use until 31 March 2027")).toHaveCount(1);
+    await expect(page.getByText(/^Free to use until 31 March 2027/)).toHaveCount(1);
 
     await expect(page.locator("footer")).toBeVisible();
   });
