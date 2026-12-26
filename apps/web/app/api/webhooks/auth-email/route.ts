@@ -6,8 +6,16 @@ import type { SendResult } from "@cofounderai/core/email/smtp";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-/** Supabase gives the hook 5 seconds, network included; past that the sign-up itself fails. */
-const ANSWER_WITHIN_MS = 3_500;
+/** Supabase gives the hook 5 seconds, network included; past that the sign-up itself fails and
+ * the emailed link is dead. */
+const ANSWER_WITHIN_MS = 3_000;
+
+/** What is left of that time, counted from when Supabase signed the request and not from when
+ * this code began: a server that has to start first can use up most of it (seen on live). */
+function timeLeft(headers: Headers): number {
+  const sentAt = Number(headers.get("webhook-timestamp")) * 1000;
+  return Math.min(ANSWER_WITHIN_MS, Math.max(0, sentAt + ANSWER_WITHIN_MS - Date.now()));
+}
 
 /**
  * ARK-83: Supabase Auth's Send Email Hook. It hands over each account email (sign-up, password
@@ -27,7 +35,7 @@ export async function POST(request: Request) {
 
   const kind = payload.email_data.email_action_type;
   const sending = sendAuthEmail(payload).catch((): SendResult => ({ status: "failed", reason: "The email could not be prepared." }));
-  const early = await Promise.race([sending, new Promise<null>((resolve) => setTimeout(resolve, ANSWER_WITHIN_MS, null))]);
+  const early = await Promise.race([sending, new Promise<null>((resolve) => setTimeout(resolve, timeLeft(request.headers), null))]);
 
   if (early === null) {
     after(async () => report(kind, await sending));
