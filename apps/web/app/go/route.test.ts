@@ -10,10 +10,17 @@ const h = vi.hoisted(() => ({
   businesses: [] as { business_settings: { slug: string } }[],
   businessesError: null as { message: string } | null,
   lastOrg: undefined as string | undefined,
+  invite: undefined as string | undefined,
   isSuperadmin: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (h.lastOrg ? { value: h.lastOrg } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({
+    get: (name: string) => {
+      const value = name === "wa_pending_invite" ? h.invite : h.lastOrg;
+      return value ? { value } : undefined;
+    },
+  }),
+ }));
 vi.mock("@cofounderai/core/db/server", () => ({
   createClient: async () => ({
     auth: { getClaims: async () => ({ data: h.claims ? { claims: h.claims } : null }) },
@@ -43,6 +50,7 @@ beforeEach(() => {
   h.businesses = [org("acme"), org("globex")];
   h.businessesError = null;
   h.lastOrg = undefined;
+  h.invite = undefined;
   h.isSuperadmin.mockResolvedValue(false);
 });
 
@@ -78,6 +86,20 @@ describe("/go", () => {
 
   it("treats a role the database cannot confirm as not an admin", async () => {
     h.isSuperadmin.mockRejectedValue(new Error("connection refused"));
+    expect(await go()).toBe("https://acme.ark.example.com/");
+  });
+
+  it("ARK-43: takes an invited person back to their invitation, with or without an organization", async () => {
+    h.invite = "a".repeat(43);
+    expect(await go()).toBe(`https://ark.example.com/invite/${h.invite}`);
+    h.businesses = [];
+    expect(await go()).toBe(`https://ark.example.com/invite/${h.invite}`);
+    h.claims = null;
+    expect(await go()).toBe("https://ark.example.com/login");
+  });
+
+  it("ignores an invitation cookie that isn't a token", async () => {
+    h.invite = "../../somewhere?else=1";
     expect(await go()).toBe("https://acme.ark.example.com/");
   });
 

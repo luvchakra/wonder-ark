@@ -1,5 +1,5 @@
 import { createAdminClient } from "../db/admin";
-import { platformSender, sendPlatformEmail } from "../email/platform-mailer";
+import { distinctSubject, platformSender, sendPlatformEmail } from "../email/platform-mailer";
 import { renderEmailHtml, renderEmailText } from "../email/render";
 import { registerEventHandler } from "../events/registry";
 import type { DomainEvent } from "../events/types";
@@ -73,7 +73,7 @@ export async function sendMemberEmail(event: DomainEvent): Promise<"sent" | "ski
   // Thrown only when it surely didn't go, so the event's retry can't send it twice.
   const result = await sendPlatformEmail({
     to,
-    subject,
+    subject: distinctSubject(subject),
     html: renderEmailHtml({ brandName: brandName(), heading: subject, body, action, websiteUrl: SITE_URL, replyToEmail: sender.fromEmail, platform: true }),
     text: renderEmailText(body, null, action),
   });

@@ -1235,7 +1235,7 @@ Source: [`docs/plan/15-MULTI-USER-RBAC-BACKLOG.md`](./plan/15-MULTI-USER-RBAC-BA
 | `RBAC-24` | Discovery authorization adapters without restructuring Discovery | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/users/access-ui.tsx` +3 |
 | `RBAC-25` | Users & Access navigation | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/roles/actions.ts` +2 |
 | `RBAC-26` | Users desktop/mobile | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/roles/[roleId]/page.tsx` +3 |
-| `RBAC-27` | Invite flow | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/roles/actions.ts` +11 |
+| `RBAC-27` | Invite flow | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/roles/actions.ts` +12 |
 | `RBAC-28` | User details / role change | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/roles/[roleId]/page.tsx` +2 |
 | `RBAC-29` | Roles desktop/mobile | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/roles/[roleId]/archive-role-button.tsx` +3 |
 | `RBAC-30` | Permission editor UI | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/admin/roles/actions.ts` +7 |

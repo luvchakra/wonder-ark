@@ -187,7 +187,7 @@ async function sendCustomerReminder(
   const result = await sendPlatformEmail({
     ...onBehalfOf(brandName, business?.contact_email),
     to: toEmail,
-    subject: `Upcoming appointment reminder from ${brandName}`,
+    subject: `Your appointment with ${brandName}: ${when}`,
     text: renderEmailText(`This is a reminder about your upcoming appointment on ${when}${arrivalWindow}.`),
     html: renderEmailHtml({
       brandName,
