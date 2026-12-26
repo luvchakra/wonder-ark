@@ -5,6 +5,9 @@ import { renderEmailHtml, type EmailAction } from "./render";
  * EMAIL-BRAND-01: the emails Supabase Auth sends itself (sign-up confirmation, password
  * reset, "your password changed"), in the same layout as every other platform email.
  *
+ * ARK-83: they are the fallback now. With Supabase's Send Email Hook on, WonderArk sends its
+ * own (auth-email.ts, same wording, current branding); switched off, Supabase uses these.
+ *
  * They live in the Supabase project's settings, not in this app, so this file is their
  * source: the test writes them to `supabase/templates/`, the local stack reads them from
  * there (`supabase/config.toml`), and `docs/ops/deployment-setup.md` says how to put them
