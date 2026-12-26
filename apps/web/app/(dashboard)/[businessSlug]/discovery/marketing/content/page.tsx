@@ -1,3 +1,5 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, FileText, Plus } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -83,7 +85,7 @@ export default async function ContentPage({
   );
 
   if (view === "calendar") {
-    const win = monthWindow(sp.month);
+    const win = monthWindow(sp.month, new Date(`${await businessToday(businessId)}T00:00:00Z`));
     let items = await listScheduledContent(businessId, { from: `${win.from}T00:00:00Z`, to: `${win.to}T23:59:59Z` });
     if (status !== "all") items = items.filter((c) => c.status === status);
     if (contentType !== "all") items = items.filter((c) => c.contentType === contentType);
@@ -154,7 +156,7 @@ export default async function ContentPage({
                       <p className="truncate text-xs text-muted-foreground">
                         {CONTENT_TYPE_LABEL[c.contentType]}
                         {c.campaignName ? ` · ${c.campaignName}` : ""}
-                        {c.scheduledAt ? ` · scheduled ${new Date(c.scheduledAt).toLocaleString("en-IN")}` : ""}
+                        {c.scheduledAt ? ` · scheduled ${formatDateTime(c.scheduledAt)}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">

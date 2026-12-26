@@ -1,3 +1,5 @@
+import { addDays } from "@cofounderai/core/lib/business-time";
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { createClient } from "../../db/server";
 import { createAdminClient } from "../../db/admin";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
@@ -101,10 +103,11 @@ export interface RecurringRunResult {
 export async function runRecurringEntry(
   businessId: string,
   id: string,
-  asOf = new Date().toISOString().slice(0, 10),
+  asOfDate?: string,
 ): Promise<RecurringRunResult> {
   const gst = createAdminClient();
   const core = createCoreAdminClient({ schema: "core" });
+  const asOf = asOfDate ?? (await businessToday(businessId, core));
 
   const { data: template, error } = await gst
     .from("recurring_entries")
@@ -227,14 +230,15 @@ export async function runRecurringEntry(
  * turn a small local issue into a platform-wide one.
  */
 export async function runDueRecurringEntries(
-  asOf = new Date().toISOString().slice(0, 10),
+  asOf?: string,
 ): Promise<{ businesses: number; posted: number; failed: number }> {
   const gst = createAdminClient();
   const { data, error } = await gst
     .from("recurring_entries")
     .select("id, business_id")
     .eq("is_active", true)
-    .lte("anchor_date", asOf);
+    // A day ahead, so no time zone is missed: each business's own date decides below.
+    .lte("anchor_date", asOf ?? addDays(new Date().toISOString().slice(0, 10), 1));
   if (error) throw error;
 
   const rows = (data ?? []) as { id: string; business_id: string }[];

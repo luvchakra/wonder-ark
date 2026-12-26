@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE } from "@cofounderai/core/lib/business-time";
 import { brandName } from "@cofounderai/core/lib/brand";
 import { Input } from "@cofounderai/core/ui/input";
 import { NativeSelect } from "@cofounderai/core/ui/native-select";
@@ -8,7 +9,7 @@ import { CopyTextButton } from "../ui/copy-text-button";
 import { safeHttpUrl } from "../../lib/data-sources/suggestions";
 import { CHANNEL_DRAFT_LABEL, CHANNEL_DRAFT_VARIANTS, type ChannelPost } from "../../lib/channels/drafts";
 
-const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: DEFAULT_TIME_ZONE });
 
 /**
  * DISC-CONS-P0-02.2: the drafts on a channel prospect. One action writes a draft of the

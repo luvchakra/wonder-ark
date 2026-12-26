@@ -1,5 +1,7 @@
 "use server";
 
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { instantInZone } from "@cofounderai/core/lib/business-time";
 import { businessPath } from "@/lib/business-path";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
@@ -19,22 +21,23 @@ async function schedulePath(businessId: string) {
   return `${await businessPath(businessId)}/service/schedule`;
 }
 
-function toIso(value: FormDataEntryValue | null): string | null {
+/** ARK-58: the form sends a wall-clock time with no zone. It means the business's clock,
+ * not the server's, which is 5.5 hours behind India. */
+function toIso(value: FormDataEntryValue | null, timeZone: string): string | null {
   const str = String(value ?? "").trim();
-  if (!str) return null;
-  const date = new Date(str);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
+  if (!str || Number.isNaN(Date.parse(`${str}Z`))) return null;
+  return instantInZone(str, timeZone).toISOString();
 }
 
 export async function createEventAction(businessId: string, _prevState: CreateEventActionState, formData: FormData): Promise<CreateEventActionState> {
   try {
     await requirePermission(businessId, "schedule.manage");
 
+    const timeZone = await getBusinessTimeZone(businessId);
     const kind = String(formData.get("kind") ?? "work") as EventKind;
     const jobId = String(formData.get("job_id") ?? "").trim() || undefined;
     const opportunityId = String(formData.get("opportunity_id") ?? "").trim() || undefined;
-    const startsAt = toIso(formData.get("starts_at"));
+    const startsAt = toIso(formData.get("starts_at"), timeZone);
     if (!startsAt) throw new Error("A start date/time is required.");
 
     const id = await createEvent(businessId, {
@@ -42,11 +45,11 @@ export async function createEventAction(businessId: string, _prevState: CreateEv
       jobId,
       opportunityId,
       startsAt,
-      endsAt: toIso(formData.get("ends_at")),
+      endsAt: toIso(formData.get("ends_at"), timeZone),
       allDay: formData.get("all_day") === "on",
       description: String(formData.get("description") ?? ""),
-      arrivalWindowStart: toIso(formData.get("arrival_window_start")),
-      arrivalWindowEnd: toIso(formData.get("arrival_window_end")),
+      arrivalWindowStart: toIso(formData.get("arrival_window_start"), timeZone),
+      arrivalWindowEnd: toIso(formData.get("arrival_window_end"), timeZone),
       assigneeEmployeeIds: formData.getAll("employee_ids").map(String),
     });
 

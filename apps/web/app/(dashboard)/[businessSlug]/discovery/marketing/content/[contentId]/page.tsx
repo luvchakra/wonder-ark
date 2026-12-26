@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from "@cofounderai/core/lib/format";
 import { notFound } from "next/navigation";
 import { isFeatureHidden } from "@cofounderai/core/entitlements/launch-features";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -142,8 +143,8 @@ export default async function ContentDetailPage({
             <CardHeader>
               <CardTitle>Status</CardTitle>
               <CardDescription>
-                {content.scheduledAt ? `Scheduled for ${new Date(content.scheduledAt).toLocaleString("en-IN")}. ` : ""}
-                {content.publishedAt ? `Published ${new Date(content.publishedAt).toLocaleString("en-IN")}.` : ""}
+                {content.scheduledAt ? `Scheduled for ${formatDateTime(content.scheduledAt)}. ` : ""}
+                {content.publishedAt ? `Published ${formatDateTime(content.publishedAt)}.` : ""}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -252,7 +253,7 @@ export default async function ContentDetailPage({
                       v{v.versionNumber} · {ORIGIN_LABEL[v.origin]}
                       {v.id === content.publishedVersionId ? <span className="ml-1 text-xs font-medium text-success-subtle">published</span> : null}
                     </span>
-                    <span className="text-xs text-muted-foreground">{new Date(v.createdAt).toLocaleDateString("en-IN")}</span>
+                    <span className="text-xs text-muted-foreground">{formatDate(v.createdAt)}</span>
                   </li>
                 ))}
               </ol>

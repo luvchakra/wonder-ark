@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import { listAiUsage, type AiUsageRun } from "@cofounderai/core/admin/platform-ai-usage";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@cofounderai/core/ui/table";
@@ -84,7 +85,7 @@ export default async function PlatformAiUsagePage() {
 }
 
 function formatWhen(createdAt: string): string {
-  return new Date(createdAt).toLocaleString();
+  return formatDateTime(createdAt);
 }
 
 function formatTokens(run: AiUsageRun): string {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -108,7 +108,7 @@ export function InvoiceEditor({
   deleteLineAction: (lineId: string) => Promise<void>;
   reorderAction: (orderedLineIds: string[]) => Promise<void>;
   sendAction: () => Promise<{ error: string } | void>;
-  recordPaymentAction: (method: PaymentMethod, amount: number, reference: string, notes: string) => Promise<void>;
+  recordPaymentAction: (method: PaymentMethod, amount: number, reference: string, notes: string, paymentId: string) => Promise<void>;
   voidAction: (reason: string) => Promise<void>;
   /** SEC-7: payments are corrected by voiding, never edited or deleted. */
   canVoidPayment?: boolean;
@@ -118,6 +118,8 @@ export function InvoiceEditor({
   const [addOpen, setAddOpen] = useState(false);
   const [adHoc, setAdHoc] = useState(items.length === 0);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  /** ARK-63: one id per payment typed in, kept across retries, so it is recorded once. */
+  const paymentId = useRef<string | null>(null);
   const [voidOpen, setVoidOpen] = useState(false);
   const [voidReason, setVoidReason] = useState("");
   const [voidingPayment, setVoidingPayment] = useState<(Payment & { allocated_amount: number }) | null>(null);
@@ -185,7 +187,10 @@ export function InvoiceEditor({
             </Button>
           ) : null}
           {canPay ? (
-            <Button variant="outline" size="sm" disabled={pending} onClick={() => setPaymentOpen(true)}>
+            <Button variant="outline" size="sm" disabled={pending} onClick={() => {
+              paymentId.current = null;
+              setPaymentOpen(true);
+            }}>
               Record payment
             </Button>
           ) : null}
@@ -613,13 +618,16 @@ export function InvoiceEditor({
             action={async (form: FormData) => {
               setError(null);
               setNotice(null);
+              paymentId.current ??= crypto.randomUUID();
               try {
                 await recordPaymentAction(
                   form.get("method") as PaymentMethod,
                   Number(form.get("amount") ?? 0),
                   String(form.get("reference") ?? ""),
                   String(form.get("notes") ?? ""),
+                  paymentId.current,
                 );
+                paymentId.current = null;
                 setPaymentOpen(false);
                 setNotice("Payment recorded.");
               } catch (err) {

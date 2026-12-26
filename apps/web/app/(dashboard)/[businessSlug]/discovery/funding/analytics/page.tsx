@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@cofounderai/core/ui/card";
@@ -69,7 +70,7 @@ export default async function FundingAnalyticsPage({
   const stays = timeInStage(history);
   const sources = sourceBreakdown(investors, pipeline);
   const series = stageEntriesByPeriod(history, grain, SERIES_STAGES);
-  const readinessS = readinessSummary(readiness, new Date().toISOString().slice(0, 10));
+  const readinessS = readinessSummary(readiness, await businessToday(businessId));
   const dataRoomS = dataRoomSummary(dataRoom, shares, new Date());
   const sent = outreach.filter((o) => o.status === "sent" || o.status === "replied" || (o.status === "closed" && o.sentAt));
   const replied = outreach.filter((o) => o.status === "replied");

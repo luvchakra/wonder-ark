@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { getFinanceSnapshot } from "./dashboard-queries";
 import { getAccountPeriodTotals } from "./report-queries";
@@ -47,7 +48,7 @@ export function burnAndRunway(cash: number, monthlyNet: number[]): { averageMont
 }
 
 export async function getFundingFinanceSnapshot(businessId: string): Promise<FundingFinanceSnapshot> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
   const months = lastCompleteMonths(today);
   const core = await createCoreClient({ schema: "core" });
   const [snapshot, settings, ...monthTotals] = await Promise.all([

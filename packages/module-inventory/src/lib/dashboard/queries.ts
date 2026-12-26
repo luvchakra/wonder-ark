@@ -1,3 +1,5 @@
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { addDays, dayInZone, instantInZone } from "@cofounderai/core/lib/business-time";
 import { allRows } from "@cofounderai/core/db/read-all";
 import { createClient } from "../../db/server";
 import { getBusinessGstProfile } from "../tenancy/queries";
@@ -18,14 +20,8 @@ const INCREASE_TYPES = new Set(["inbound", "transfer_in", "return", "return_dama
 
 const MOVEMENT_DAYS = 14;
 
-function last14DayKeys(): string[] {
-  const days: string[] = [];
-  for (let i = MOVEMENT_DAYS - 1; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    days.push(d.toISOString().slice(0, 10));
-  }
-  return days;
+function last14DayKeys(today: string): string[] {
+  return Array.from({ length: MOVEMENT_DAYS }, (_, i) => addDays(today, i - (MOVEMENT_DAYS - 1)));
 }
 
 /**
@@ -51,12 +47,10 @@ export async function getDashboardSummary(
   warehouseNameById: Map<string, string> = new Map(),
 ): Promise<DashboardSummary> {
   const supabase = await createClient();
-  const now = new Date();
-  const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-  const today = now.toISOString().slice(0, 10);
-  const windowStart = new Date();
-  windowStart.setDate(windowStart.getDate() - (MOVEMENT_DAYS - 1));
-  windowStart.setHours(0, 0, 0, 0);
+  const timeZone = await getBusinessTimeZone(businessId);
+  const today = dayInZone(new Date(), timeZone);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const windowStart = instantInZone(addDays(today, -(MOVEMENT_DAYS - 1)), timeZone);
 
   const [
     productsRes,
@@ -93,6 +87,8 @@ export async function getDashboardSummary(
       .from("purchase_orders")
       .select("id, cgst_amount, sgst_amount, igst_amount, supplier_id")
       .eq("org_id", businessId)
+      // ARK-66: an order still being written, or called off, is not a purchase.
+      .not("status", "in", "(draft,cancelled)")
       .gte("order_date", monthStart)),
     allRows(() => supabase
       .from("purchase_order_items")
@@ -223,9 +219,9 @@ export async function getDashboardSummary(
   const igstCollectedThisMonth = gstSalesRes.data.reduce((s, inv) => s + Number(inv.igst_amount), 0);
   const gstCollectedThisMonth = cgstCollectedThisMonth + sgstCollectedThisMonth + igstCollectedThisMonth;
 
-  const byDay = new Map(last14DayKeys().map((day) => [day, { increase: 0, decrease: 0 }]));
+  const byDay = new Map(last14DayKeys(today).map((day) => [day, { increase: 0, decrease: 0 }]));
   for (const m of movements) {
-    const day = m.created_at.slice(0, 10);
+    const day = dayInZone(new Date(m.created_at), timeZone);
     const bucket = byDay.get(day);
     if (!bucket) continue;
     if (INCREASE_TYPES.has(m.type)) bucket.increase += Number(m.quantity);
@@ -233,7 +229,7 @@ export async function getDashboardSummary(
   }
   const movementTrend = [...byDay.entries()].map(([day, v]) => ({
     day,
-    label: new Date(day).getDate(),
+    label: Number(day.slice(8)),
     ...v,
   }));
 

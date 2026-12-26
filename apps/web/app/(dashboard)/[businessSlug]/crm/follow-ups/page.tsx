@@ -4,7 +4,8 @@ import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getBusiness } from "@cofounderai/module-crm/lib/tenancy/queries";
 import { listFollowUpQueue } from "@cofounderai/module-crm/lib/follow-ups/queries";
 import { listEmployeeOptions } from "@cofounderai/module-crm/lib/tickets/queries";
-import { applyFollowUpQueueFilters } from "@cofounderai/module-crm/lib/follow-ups/queue";
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { applyFollowUpQueueFilters, startOfDay } from "@cofounderai/module-crm/lib/follow-ups/queue";
 import type { FollowUpQueueView } from "@cofounderai/module-crm/lib/follow-ups/queue";
 import { formatDate } from "@cofounderai/core/lib/format";
 import { Badge } from "@cofounderai/core/ui/badge";
@@ -50,7 +51,12 @@ export default async function CrmFollowUpsPage({
   const business = await getBusiness(businessId);
   if (!business) notFound();
 
-  const [queue, employees] = await Promise.all([listFollowUpQueue(businessId), listEmployeeOptions(businessId)]);
+  const [queue, employees, timeZone] = await Promise.all([
+    listFollowUpQueue(businessId),
+    listEmployeeOptions(businessId),
+    getBusinessTimeZone(businessId),
+  ]);
+  const now = new Date();
   const view = (VIEWS.find((v) => v.key === search.view)?.key ?? "all") as FollowUpQueueView;
   const employeeById = new Map(employees.map((e) => [e.id, e]));
 
@@ -66,13 +72,14 @@ export default async function CrmFollowUpsPage({
       channel: search.channel || undefined,
       priority: (search.priority as "low" | "normal" | "high" | undefined) || undefined,
     },
-    new Date(),
+    now,
+    timeZone,
   );
 
   const basePath = `/${businessSlug}/crm/follow-ups`;
   const activeFilterCount = [search.ownerId, search.source, search.channel, search.priority].filter(Boolean).length;
   const hasActiveFilters = activeFilterCount > 0;
-  const todayStart = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
+  const todayStart = startOfDay(now, timeZone);
   const isOverdue = (dueAt: string) => new Date(dueAt).getTime() < todayStart;
 
   return (

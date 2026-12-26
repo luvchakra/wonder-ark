@@ -1,3 +1,4 @@
+import { formatDate } from "../lib/format";
 import { PLANS_NOT_PUBLISHED_ERROR, PLANS_PUBLISHED } from "./free-period";
 import { createAdminClient } from "../db/admin";
 import { SITE_URL } from "../site";
@@ -96,7 +97,7 @@ export async function cancelSubscriptionAtPeriodEnd(businessId: string, reason: 
   const plan = await getPlan(sub.plan_id);
   await publishBillingNotification(businessId, "billing.cancellation_scheduled", {
     plan: plan?.name ?? null,
-    date: sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null,
+    date: sub.current_period_end ? formatDate(sub.current_period_end) : null,
   });
 }
 
@@ -210,7 +211,7 @@ export async function changePlan(businessId: string, planId: string, interval: B
     const target = await getPlan(planId);
     await publishBillingNotification(businessId, "billing.plan_change_scheduled", {
       plan: target?.name ?? null,
-      date: preview.effectiveAt ? new Date(preview.effectiveAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null,
+      date: preview.effectiveAt ? formatDate(preview.effectiveAt) : null,
     });
   }
   return preview;

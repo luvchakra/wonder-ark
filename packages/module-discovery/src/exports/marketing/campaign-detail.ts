@@ -1,4 +1,5 @@
 // EXP-MKT-04 -- Campaign detail / performance export (/discovery/marketing/campaigns/[campaignId]).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { ExportDeniedError, type ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import {
@@ -93,7 +94,7 @@ export const marketingCampaignExport: ExportAdapter<Filters> = {
     const campaign = filters.campaignId ? await getCampaign(context.businessId, filters.campaignId) : null;
     if (!campaign) throw new ExportDeniedError("Campaign not found.", 404);
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await businessToday(context.businessId);
     const from = (campaign.startAt ?? campaign.createdAt).slice(0, 10);
     const [metrics, content, assets, activity, attributions] = await Promise.all([
       listCampaignMetrics(context.businessId, { from: from < today ? from : today, to: today }, [campaign.id]),

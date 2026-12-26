@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import Link from "next/link";
 import { FileSearch } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
@@ -35,7 +36,7 @@ export default async function DiligencePage({
       ? undefined
       : "active";
   const [items, investors, rounds] = await Promise.all([listDiligence(businessId, status), listInvestors(businessId), listRounds(businessId)]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
 
   return (
     <>

@@ -16,6 +16,7 @@ const linkTexts = (html: string) =>
   [...html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, "").trim());
 
 const EMPTY: DispatcherDashboard = {
+  today: "2026-12-26",
   todaysEvents: [],
   unassignedJobs: [],
   jobsInProgress: [],

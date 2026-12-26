@@ -1,5 +1,7 @@
 // EXP-FSM-06 -- Service schedule export: exactly the day or week the Schedule page is
 // showing (its own `date` + `view` search params), every event on it.
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { scheduleRange } from "../lib/events/windows";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import { listEventsForRange } from "../lib/events/queries";
 import type { ScheduleEventItem } from "../lib/events/types";
@@ -7,38 +9,6 @@ import { EVENT_KIND_LABEL, EVENT_STATUS_LABEL, labelFor } from "./labels";
 import { describeEventsForExport, type EventDetails } from "./queries";
 
 type Filters = { date: string; view: "day" | "week" };
-
-// The schedule page's own date helpers (service/schedule/page.tsx), repeated so the
-// export covers exactly the days the page shows.
-function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-function addDays(iso: string, delta: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + delta);
-  return isoDate(d);
-}
-
-function mondayOf(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  const dow = d.getUTCDay();
-  d.setUTCDate(d.getUTCDate() + (dow === 0 ? -6 : 1 - dow));
-  return isoDate(d);
-}
-
-/** The page's `[rangeStart, rangeEnd)` for an anchor date and view. */
-export function scheduleRange(filters: Filters, now = new Date()): { days: string[]; start: string; end: string } {
-  const anchor = filters.date || isoDate(now);
-  const days = filters.view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(mondayOf(anchor), i)) : [anchor];
-  const first = days[0]!;
-  const last = days[days.length - 1]!;
-  return {
-    days,
-    start: new Date(`${first}T00:00:00`).toISOString(),
-    end: new Date(`${addDays(last, 1)}T00:00:00`).toISOString(),
-  };
-}
 
 type Row = ScheduleEventItem & { details: EventDetails | undefined };
 
@@ -56,14 +26,11 @@ export const fsmScheduleExport: ExportAdapter<Filters> = {
     };
   },
   describeFilters: (f) => {
-    const { days } = scheduleRange(f);
-    return {
-      View: f.view === "week" ? "Week" : "Day",
-      Dates: days.length > 1 ? `${days[0]} to ${days[days.length - 1]}` : days[0] ?? "",
-    };
+    const day = f.date || "today";
+    return { View: f.view === "week" ? "Week" : "Day", Dates: f.view === "week" ? `Week of ${day}` : day };
   },
   async load(context, filters) {
-    const range = scheduleRange(filters);
+    const range = scheduleRange(filters, await getBusinessTimeZone(context.businessId));
     const events = await listEventsForRange(context.businessId, range.start, range.end);
     const details = await describeEventsForExport(events);
     const rows: Row[] = events.map((e) => ({ ...e, details: details.get(e.id) }));

@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createClient } from "../../db/server";
@@ -48,7 +49,7 @@ function sumRoles(
  */
 export async function getFinanceSnapshot(businessId: string): Promise<FinanceSnapshot> {
   const { fiscalYearStartMonth } = await getActivationSettings(businessId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await businessToday(businessId);
   const fiscalYear = fiscalYearOf(today, fiscalYearStartMonth);
   const year = monthlyPeriodsForFiscalYear(fiscalYear, fiscalYearStartMonth);
   const thisMonth = year.find((p) => p.startDate <= today && today <= p.endDate) ?? year[0]!;

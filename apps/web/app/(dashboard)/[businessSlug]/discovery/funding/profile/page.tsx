@@ -1,3 +1,4 @@
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import type { ReactNode } from "react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
@@ -184,7 +185,7 @@ export default async function FundingProfilePage({ params }: { params: Promise<{
             <CardHeader>
               <CardTitle>From Finance</CardTitle>
               <CardDescription>
-                {financeData ? `Read-only, as of ${new Date(financeData.asOf).toLocaleString("en-IN")}.` : "Finance metrics unavailable."}
+                {financeData ? `Read-only, as of ${formatDateTime(financeData.asOf)}.` : "Finance metrics unavailable."}
               </CardDescription>
             </CardHeader>
             {financeData ? (

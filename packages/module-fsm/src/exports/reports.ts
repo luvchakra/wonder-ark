@@ -6,6 +6,7 @@
 // CSV is one table: the page's report tabs are client-side state (no URL parameter says
 // which one is open), so CSV carries the page's default tab, Jobs completed. Excel
 // carries all ten.
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import { resolveReportRange, type ReportRangePreset } from "../components/reports/date-range-control";
@@ -66,7 +67,7 @@ export const fsmReportsExport: ExportAdapter<Filters> = {
   },
   describeFilters: (f) => ({ Period: REPORT_RANGE_LABEL[f.range] }),
   async load(context, filters) {
-    const range = resolveReportRange(filters.range);
+    const range = resolveReportRange(filters.range, await businessToday(context.businessId));
     const [jobsCompleted, revenue, balances, payments, time] = await Promise.all([
       listJobsCompletedForExport(context.businessId, range),
       listRevenueReportsForExport(context.businessId, range),

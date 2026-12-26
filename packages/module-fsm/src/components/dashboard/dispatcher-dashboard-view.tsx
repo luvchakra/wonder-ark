@@ -34,11 +34,11 @@ export function DispatcherDashboardView({
 }) {
   const base = `/dashboard/businesses/${businessId}/fsm`;
   const openJobs = data.jobs.filter((j) => j.status !== "completed" && j.status !== "cancelled").length;
-  const revenueThisMonth = computeRevenueThisMonth(data.invoices);
+  const revenueThisMonth = computeRevenueThisMonth(data.invoices, data.today);
   const outstanding = computeOutstanding(data.invoices);
   const winRate = computeOpportunityWinRate(data.opportunities);
   const jobStatusBreakdown = buildJobStatusBreakdown(data.jobs);
-  const revenueTrend = buildRevenueTrend(data.invoices);
+  const revenueTrend = buildRevenueTrend(data.invoices, data.today);
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">

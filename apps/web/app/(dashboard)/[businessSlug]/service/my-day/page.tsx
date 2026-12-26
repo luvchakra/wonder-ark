@@ -1,3 +1,5 @@
+import { getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
+import { todayWindow } from "@cofounderai/module-fsm/lib/events/windows";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getBusiness } from "@cofounderai/module-fsm/lib/tenancy/queries";
@@ -28,9 +30,7 @@ export default async function MyDayPage({ params }: { params: Promise<{ business
     );
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-  const rangeStart = new Date(`${today}T00:00:00`).toISOString();
-  const rangeEnd = new Date(new Date(`${today}T00:00:00`).getTime() + 24 * 60 * 60 * 1000).toISOString();
+  const { start: rangeStart, end: rangeEnd } = todayWindow(await getBusinessTimeZone(businessId));
 
   const [events, openTimeEntry, canManageEvents, canClockInOut] = await Promise.all([
     listMyEventsForRange(businessId, employee.id, rangeStart, rangeEnd),

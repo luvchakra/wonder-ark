@@ -1,9 +1,8 @@
+import { DEFAULT_TIME_ZONE, addDays, dayInZone } from "@cofounderai/core/lib/business-time";
 import type { BreakdownItem } from "@cofounderai/core/ui/breakdown-bars";
 import type { Prospect } from "../prospects/types";
 
 export type { BreakdownItem };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type TrendPoint = { date: string; label: string; count: number };
 
@@ -15,23 +14,20 @@ export type TrendPoint = { date: string; label: string; count: number };
  * quiet days.
  */
 export function buildProspectTrend(prospects: Prospect[], days = 30): TrendPoint[] {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // ARK-58: Indian days, because this chart spans every business the person has.
+  const today = dayInZone(new Date(), DEFAULT_TIME_ZONE);
   const counts = new Map<string, number>();
   for (const p of prospects) {
-    const day = new Date(p.created_at);
-    day.setHours(0, 0, 0, 0);
-    const key = day.toISOString().slice(0, 10);
+    const key = dayInZone(new Date(p.created_at), DEFAULT_TIME_ZONE);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
   const points: TrendPoint[] = [];
   for (let i = days - 1; i >= 0; i--) {
-    const day = new Date(today.getTime() - i * DAY_MS);
-    const key = day.toISOString().slice(0, 10);
+    const key = addDays(today, -i);
     points.push({
       date: key,
-      label: day.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+      label: new Date(key).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" }),
       count: counts.get(key) ?? 0,
     });
   }

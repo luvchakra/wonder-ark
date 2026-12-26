@@ -1,5 +1,6 @@
 "use client";
 
+import { localToday } from "@cofounderai/core/lib/business-time";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, X } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
@@ -175,7 +176,7 @@ export function BillModal({
                 name="bill_date"
                 type="date"
                 required
-                defaultValue={new Date().toISOString().slice(0, 10)}
+                defaultValue={localToday()}
               />
             </div>
           </div>

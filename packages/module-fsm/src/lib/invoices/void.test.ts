@@ -94,9 +94,12 @@ describe("ARK-28: the job's invoice after a void", () => {
   it("is a new draft with the voided invoice's charges", async () => {
     getInvoiceForJob.mockResolvedValue({ id: "inv", status: "voided" });
     listInvoiceLines.mockResolvedValue([{ item_id: "i", quantity: 2, unit_price: 500, tax_rate: 18, taxable: true, hsn_code: null, job_charge_type_id: null, sort_order: 0 }]);
-    expect(await getOrCreateInvoiceForJob("b", "job")).toBe("new-invoice");
+    const id = await getOrCreateInvoiceForJob("b", "job");
+    expect(id).not.toBe("inv");
+    // ARK-62: a second click works out the same id, so it can't start another draft.
+    expect(await getOrCreateInvoiceForJob("b", "job")).toBe(id);
     expect(listInvoiceLines).toHaveBeenCalledWith("b", "inv");
-    expect(recompute).toHaveBeenCalledWith("b", "new-invoice");
+    expect(recompute).toHaveBeenCalledWith("b", id);
   });
   it("is the same invoice while it stands", async () => {
     getInvoiceForJob.mockResolvedValue({ id: "inv", status: "sent" });

@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getHiddenFeatures } from "@cofounderai/core/entitlements/launch-features";
@@ -49,7 +50,7 @@ export default async function ComplianceDashboardPage({
   const business = await getBusiness(businessId);
   if (!business) notFound();
 
-  const asOf = new Date().toISOString().slice(0, 10);
+  const asOf = await businessToday(businessId);
   const [data, riskDashboard, filingCalendar, snapshot, unposted, activation, hidden] = await Promise.all([
     getComplianceDashboard(businessId),
     getRiskDashboard(businessId, asOf),

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@cofounderai/core/lib/format";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -49,7 +50,7 @@ const GROUP_DESTINATION: Partial<Record<DisplayGroupKey, { label: string; tab: s
 
 function formatTime(iso: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return formatDateTime(iso);
 }
 
 /**

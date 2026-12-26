@@ -18,12 +18,17 @@ const getCurrentEmployee = vi.hoisted(() => vi.fn(async () => state.employee));
 const listMyEventsForRange = vi.hoisted(() => vi.fn(async () => state.events));
 const listOwnTimeEntriesForExport = vi.hoisted(() => vi.fn(async () => state.entries));
 const describeEventsForExport = vi.hoisted(() => vi.fn(async () => state.details));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  getBusinessTimeZone: async () => "Asia/Kolkata",
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../lib/employees/queries", () => ({ getCurrentEmployee }));
 vi.mock("../lib/events/queries", () => ({ listMyEventsForRange }));
 vi.mock("./queries", () => ({ listOwnTimeEntriesForExport, describeEventsForExport }));
 
 import { ExportDeniedError } from "@cofounderai/core/exports/server";
-import { fsmMyDayExport, myDayRange } from "./my-day";
+import { fsmMyDayExport } from "./my-day";
+import { todayWindow } from "../lib/events/windows";
 
 const context: ExportContext = {
   businessId: "biz-a",
@@ -92,7 +97,7 @@ describe("fsm.my-day (EXP-FSM-07)", () => {
   });
 
   it("requests only the signed-in technician's events and time entries, for today, in the resolved business", async () => {
-    const range = myDayRange();
+    const range = todayWindow("Asia/Kolkata");
     await fsmMyDayExport.load(context, fsmMyDayExport.parseFilters!(new URLSearchParams("employeeId=emp-other")));
     expect(getCurrentEmployee).toHaveBeenCalledWith("biz-a");
     expect(listMyEventsForRange).toHaveBeenCalledTimes(1);
@@ -102,11 +107,11 @@ describe("fsm.my-day (EXP-FSM-07)", () => {
   });
 
   it("uses the page's own 'today' window", () => {
-    const now = new Date("2026-09-26T06:00:00Z");
-    expect(myDayRange(now)).toEqual({
+    // ARK-58: 03:00 in India on the 26th, when the server's own clock still says the 25th.
+    expect(todayWindow("Asia/Kolkata", 1, new Date("2026-09-25T21:30:00Z"))).toEqual({
       day: "2026-09-26",
-      start: new Date("2026-09-26T00:00:00").toISOString(),
-      end: new Date(new Date("2026-09-26T00:00:00").getTime() + 86_400_000).toISOString(),
+      start: "2026-09-25T18:30:00.000Z",
+      end: "2026-09-26T18:30:00.000Z",
     });
   });
 

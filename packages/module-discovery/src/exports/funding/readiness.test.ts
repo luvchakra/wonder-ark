@@ -3,6 +3,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ listReadinessItems: vi.fn() }));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../../lib/funding/queries", () => ({ listReadinessItems: h.listReadinessItems }));
 
 import { fundingReadinessExport } from "./readiness";

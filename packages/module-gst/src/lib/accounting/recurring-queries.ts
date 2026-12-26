@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { nextOccurrence, type RecurrenceFrequency, type RecurringTemplateLine } from "./recurring";
@@ -32,7 +33,7 @@ export const listRecurringEntries = cache(
       .order("name", { ascending: true });
     if (error) throw error;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await businessToday(businessId);
     return ((data ?? []) as RecurringEntryRow[]).map((row) => {
       const lines = (row.template_lines ?? []) as RecurringTemplateLine[];
       return {

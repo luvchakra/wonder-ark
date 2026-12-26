@@ -74,6 +74,18 @@ describe("a Service invoice becomes paid only through a payment", () => {
     expect(recordPayment).not.toHaveBeenCalled();
   });
 
+  it("ARK-63: a retry of the same payment is recorded once, and isn't refused as too much", async () => {
+    const supabase = createFakeSupabase({
+      query: (call) => ({ data: call.table === "payment_allocations" ? { amount: 1180 } : { status: "sent" }, error: null }),
+    });
+    setup({ paid_amount: 1180, balance_amount: 0 });
+    createClient.mockResolvedValue(supabase);
+    getDocumentBalance.mockReset().mockResolvedValue({ paid_amount: 1180, balance_amount: 0 });
+    await mutations.recordManualPayment(BUSINESS, "inv-1", "upi", 1180, undefined, undefined, "pay-id");
+    expect(recordPayment).toHaveBeenCalledWith(expect.objectContaining({ id: "pay-id", amount: 1180 }));
+    expect(allocatePayment).toHaveBeenCalledWith(expect.objectContaining({ id: "pay-id", documentId: "inv-1" }));
+  });
+
   it("has no way to set paid or unpaid by hand", () => {
     expect(Object.keys(mutations).filter((name) => /^markInvoice(Paid|Unpaid)$/.test(name))).toEqual([]);
   });

@@ -1,4 +1,5 @@
 // EXP-FND-01 -- Funding dashboard export (/discovery/funding).
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
 import type { ExportColumn } from "@cofounderai/core/exports/types";
 import { getFundingFinanceSnapshot } from "@cofounderai/module-gst/contract/index";
@@ -64,6 +65,7 @@ export const fundingDashboardExport: ExportAdapter<Record<string, never>> = {
       getFundingFinanceSnapshot(businessId),
     ]);
     const now = new Date();
+    const today = await businessToday(context.businessId);
     const progress = round ? roundProgress(round, pipeline) : null;
     const funnel = investorFunnel(pipeline, history);
     const { data: financeData } = financeSource(finance);
@@ -78,6 +80,7 @@ export const fundingDashboardExport: ExportAdapter<Record<string, never>> = {
       diligence,
       financeAvailable: financeData !== null,
       now,
+      today,
     });
 
     const records = "Funding records";
@@ -121,7 +124,6 @@ export const fundingDashboardExport: ExportAdapter<Record<string, never>> = {
       ...financeFigures(finance),
     ];
 
-    const today = now.toISOString().slice(0, 10);
     const r = readinessSummary(readiness, today);
     const readinessRows: CountRow[] = [
       { label: "Ready", value: r.ready },

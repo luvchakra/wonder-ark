@@ -1,3 +1,5 @@
+import { addDays, dayInZone, instantInZone } from "@cofounderai/core/lib/business-time";
+import { businessToday, getBusinessTimeZone } from "@cofounderai/core/businesses/time-zone";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { fetchAllRows } from "@cofounderai/core/exports/fetch-all";
 import type { PaymentMethod } from "@cofounderai/core/payments/types";
@@ -88,18 +90,16 @@ function withDateRange(query: QueryBuilder, column: string, range?: ReportDateRa
 
 /** Same as reports/queries.ts#withTimestampRange -- `timestamptz` columns, `to` pushed to
  * the end of that day. */
-function withTimestampRange(query: QueryBuilder, column: string, range?: ReportDateRange): QueryBuilder {
+function withTimestampRange(query: QueryBuilder, column: string, timeZone: string, range?: ReportDateRange): QueryBuilder {
   let q = query;
-  if (range?.from) q = q.gte(column, `${range.from}T00:00:00.000Z`);
-  if (range?.to) q = q.lte(column, `${range.to}T23:59:59.999Z`);
+  if (range?.from) q = q.gte(column, instantInZone(range.from, timeZone).toISOString());
+  if (range?.to) q = q.lt(column, instantInZone(addDays(range.to, 1), timeZone).toISOString());
   return q;
 }
 
 /** Same default as reports/queries.ts#defaultToCurrentMonth. */
-function defaultToCurrentMonth(): ReportDateRange {
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  return { from: monthStart.toISOString().slice(0, 10) };
+function defaultToCurrentMonth(timeZone: string): ReportDateRange {
+  return { from: `${dayInZone(new Date(), timeZone).slice(0, 7)}-01` };
 }
 
 type NamedRow = { id: string; name: string };
@@ -666,12 +666,14 @@ export async function listOwnTimeEntriesForExport(
 
 /** listJobsCompletedReport, every row. */
 export async function listJobsCompletedForExport(businessId: string, range?: ReportDateRange): Promise<JobsCompletedRow[]> {
+  const timeZone = await getBusinessTimeZone(businessId);
   const fsm = await createFsmClient();
   const jobs = await fetchAllRows<{ id: string; number: string | null; party_id: string; service_type_id: string | null; completed_at: string | null }>(
     (from, to) =>
       withTimestampRange(
         fsm.from("jobs").select("id, number, party_id, service_type_id, completed_at").eq("business_id", businessId).eq("status", "completed"),
         "completed_at",
+        timeZone,
         range,
       )
         .order("completed_at", { ascending: false })
@@ -815,7 +817,7 @@ export async function listBalanceReportsForExport(businessId: string): Promise<{
     .map(([party_id, balance_amount]) => ({ party_id, party_name: partyNames.get(party_id) ?? "Unknown customer", balance_amount }))
     .sort((a, b) => b.balance_amount - a.balance_amount);
 
-  const today = new Date();
+  const today = new Date(`${await businessToday(businessId)}T00:00:00Z`);
   const aging = outstanding
     .map(({ doc, balance }) => {
       const dueDate = (doc.due_date as string | null) ?? (doc.doc_date as string);
@@ -884,7 +886,8 @@ export async function listTimeReportsForExport(
   range?: ReportDateRange,
 ): Promise<{ timecards: TimecardRow[]; productivity: ProductivityRow[] }> {
   const fsm = await createFsmClient();
-  const effectiveRange = range ?? defaultToCurrentMonth();
+  const timeZone = await getBusinessTimeZone(businessId);
+  const effectiveRange = range ?? defaultToCurrentMonth(timeZone);
   const entries = await fetchAllRows<{ id: string; employee_id: string; job_id: string; duration_minutes: number | string | null; is_billable: boolean }>(
     (from, to) =>
       withTimestampRange(
@@ -894,6 +897,7 @@ export async function listTimeReportsForExport(
           .eq("business_id", businessId)
           .not("duration_minutes", "is", null),
         "started_at",
+        timeZone,
         effectiveRange,
       )
         .order("id", { ascending: true })

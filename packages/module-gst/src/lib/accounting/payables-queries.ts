@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -77,7 +78,7 @@ export const getPayables = cache(async (businessId: string): Promise<PayablesLed
   }
 
   const partyNames = new Map(((parties ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
-  const items = buildOpenPayables(owed, paidByDocument, creditedByDocument, partyNames, new Date());
+  const items = buildOpenPayables(owed, paidByDocument, creditedByDocument, partyNames, new Date(`${await businessToday(businessId)}T00:00:00Z`));
 
   return { items, summary: summarisePayables(items), bySupplier: agingBySupplier(items) };
 });

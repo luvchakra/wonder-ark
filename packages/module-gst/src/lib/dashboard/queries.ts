@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { createClient } from "../../db/server";
 import { getGstProfile } from "../profile/queries";
 import { getPurchaseRegister, getSalesRegister } from "../filing/queries";
@@ -33,10 +34,11 @@ export async function getEinvoicesThisMonthCount(businessIds: string[]): Promise
  * inventory's own dashboard already surfaces on the purchase side alone.
  */
 export async function getComplianceDashboard(businessId: string): Promise<ComplianceDashboard> {
-  const now = new Date();
-  const period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  // ARK-58: this month on the business's calendar.
+  const period = (await businessToday(businessId)).slice(0, 7);
+  const [year, month] = period.split("-").map(Number) as [number, number];
   const start = `${period}-01`;
-  const end = `${period}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, "0")}`;
+  const end = `${period}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, "0")}`;
 
   const [profile, purchaseRegister, salesRegister, einvoicesThisMonth, ewayStatus, einvStatus] = await Promise.all([
     getGstProfile(businessId),

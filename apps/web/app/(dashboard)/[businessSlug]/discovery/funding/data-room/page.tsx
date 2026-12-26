@@ -1,3 +1,4 @@
+import { formatDate } from "@cofounderai/core/lib/format";
 import { FolderLock } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
@@ -350,7 +351,7 @@ function DocumentRow({
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span>
                   {s.investorName ?? s.recipientEmail} · {s.permission} · {live ? `until ${s.expiresAt.slice(0, 10)}` : s.revokedAt ? "revoked" : "expired"} · opened{" "}
-                  {s.accessCount}×{s.lastAccessedAt ? ` (last ${new Date(s.lastAccessedAt).toLocaleDateString("en-IN")})` : ""}
+                  {s.accessCount}×{s.lastAccessedAt ? ` (last ${formatDate(s.lastAccessedAt)})` : ""}
                   {s.dataRoomItemId !== item.id ? " · earlier version" : ""}
                 </span>
                 {live && canApprove ? (

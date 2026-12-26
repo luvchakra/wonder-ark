@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getBusiness } from "@cofounderai/module-fsm/lib/tenancy/queries";
@@ -34,7 +35,7 @@ export default async function ReportsPage({
   if (!business) notFound();
 
   const activePreset: ReportRangePreset = VALID_PRESETS.has(rangeParam as ReportRangePreset) ? (rangeParam as ReportRangePreset) : "all";
-  const range = resolveReportRange(activePreset);
+  const range = resolveReportRange(activePreset, await businessToday(businessId));
 
   const [jobsCompleted, revenueByService, revenueByTag, revenueByChargeType, revenueByMarketingSource, customerBalances, aging, payments, timecards, productivity] =
     await Promise.all([

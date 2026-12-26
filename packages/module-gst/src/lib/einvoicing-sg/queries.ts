@@ -1,3 +1,4 @@
+import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import { getEffectiveSgInvoiceNowMandateSchedule, determineActiveSgInvoiceNowPhases } from "./mandate";
 import { getInvoiceNowTransmission } from "./transmissions";
 import { determineSgInvoiceNowTransmissionStatus, type SgInvoiceNowTransmissionStatusResult } from "./transmission-status";
@@ -24,7 +25,7 @@ export async function getSgInvoiceNowTransmissionStatus(
   profile: SgInvoiceNowBusinessProfile,
   asOf?: string,
 ): Promise<SgInvoiceNowTransmissionStatusResult> {
-  const asOfDate = asOf ?? new Date().toISOString().slice(0, 10);
+  const asOfDate = asOf ?? (await businessToday(businessId));
 
   const [schedule, transmission] = await Promise.all([
     getEffectiveSgInvoiceNowMandateSchedule(asOfDate),

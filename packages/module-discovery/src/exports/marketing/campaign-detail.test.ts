@@ -12,6 +12,9 @@ const h = vi.hoisted(() => ({
   listAttributions: vi.fn(),
   listAssetsForExport: vi.fn(),
 }));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../../lib/marketing/queries", () => ({
   getCampaign: h.getCampaign,
   listCampaignMetrics: h.listCampaignMetrics,

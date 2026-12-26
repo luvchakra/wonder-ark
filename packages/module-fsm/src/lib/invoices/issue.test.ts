@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase, writtenRow, type RecordedCall } from "@cofounderai/core/test-support/fake-supabase";
 
-const state = vi.hoisted(() => ({ calls: [] as unknown[], status: "draft", customerState: "Kerala" as string | null, inventory: false, itemsFail: false, lines: [] as unknown[], client: null as unknown }));
+const state = vi.hoisted(() => ({ calls: [] as unknown[], status: "draft", number: "INV/26-27/0001" as string | null, customerState: "Kerala" as string | null, inventory: false, itemsFail: false, lines: [] as unknown[], client: null as unknown }));
 const recompute = vi.hoisted(() => vi.fn());
 const publish = vi.hoisted(() => vi.fn());
 
@@ -21,6 +21,7 @@ describe("issueInvoice", () => {
     publish.mockReset();
     state.calls = [];
     state.status = "draft";
+    state.number = "INV/26-27/0001";
     state.customerState = "Kerala";
     state.inventory = false;
     state.itemsFail = false;
@@ -34,16 +35,27 @@ describe("issueInvoice", () => {
         if (call.table === "items") return state.itemsFail ? { data: null, error: new Error("offline") } : { data: [{ id: "part", cost_price: "40.50" }], error: null };
         return { data: { status: state.status, party_id: "p", source_ref: { job_id: "j" } }, error: null };
       },
-      rpc: () => ({ data: "INV/26-27/0001", error: null }),
+      rpc: (call) => {
+        state.calls.push(call);
+        return { data: state.number, error: null };
+      },
     });
   });
-  const written = () => (state.calls as RecordedCall[]).map((c) => (c.kind === "query" ? writtenRow(c) : undefined)).filter(Boolean);
+  const written = () => (state.calls as RecordedCall[]).map((c) => (c.kind === "query" ? writtenRow(c) : c.args)).filter(Boolean);
 
   it("works out GST again, then numbers it and dates it the day it's issued", async () => {
     await issueInvoice("b", "i");
     expect(recompute).toHaveBeenCalledWith("b", "i");
-    expect(written()).toEqual([{ status: "issued", number: "INV/26-27/0001", doc_date: new Date().toISOString().slice(0, 10) }]);
+    // The number, the date and the status are set together by the database (ARK-62;
+    // scripts/test-business-dates-and-service-writes.mjs covers that side).
+    expect(written()).toEqual([{ p_business_id: "b", p_invoice_id: "i", p_cost_of_goods: null }]);
     expect(publish).toHaveBeenCalledTimes(1);
+  });
+
+  it("ARK-62: tells Finance nothing when another click issued it first", async () => {
+    state.number = null;
+    await issueInvoice("b", "i");
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it("ARK-32: keeps what the stocked parts cost, for Finance, when the business uses Inventory", async () => {
@@ -53,7 +65,7 @@ describe("issueInvoice", () => {
       { item_id: "labour", quantity: 1, unit_price: 500, tax_rate: 18, taxable: true },
     ];
     await issueInvoice("b", "i");
-    expect(written()[0]).toMatchObject({ status: "issued", source_ref: { job_id: "j", cost_of_goods: 121.5 } });
+    expect(written()[0]).toMatchObject({ p_cost_of_goods: 121.5 });
   });
 
   it("ARK-32: isn't issued, and uses no number, when the costs can't be read", async () => {

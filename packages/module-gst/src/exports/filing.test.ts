@@ -8,6 +8,10 @@ const q = vi.hoisted(() => ({
   getPurchaseRegister: vi.fn(),
   getLedgerCurrency: vi.fn(),
 }));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  getBusinessTimeZone: async () => "Asia/Kolkata",
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../lib/filing/queries", () => ({
   getBusinessGstFilingProfile: q.getBusinessGstFilingProfile,
   getSalesRegister: q.getSalesRegister,

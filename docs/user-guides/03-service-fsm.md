@@ -5,7 +5,7 @@ runs your field-service business: turning a lead into a scheduled job, a
 completed visit, and an invoice — with crew dispatch and inventory
 parts-tracking built in.
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 ## The Service dashboard
 
@@ -27,7 +27,8 @@ All under **Service → Settings** (needs the permission to manage settings; any
 - **Document & reminders** — "Customer reminder lead time (hours)", "Default arrival window
   (minutes)", "Estimate expiry (days, blank = never)", "Auto-generate an invoice when a job is
   completed", "Enable Customer Center (tokenised customer self-serve portal)" and "Enable the
-  public contact/request-service form". Click **Save settings**.
+  public contact/request-service form". Click **Save settings**. Reminders go out once a day,
+  so one with a lead time under 24 hours is sent the day before or that morning.
 - **Service types** — the categories jobs and opportunities are tagged with (for example
   "Repair" or "Installation"). Only active ones are offered when you create a job or
   opportunity.
@@ -90,7 +91,7 @@ links to the other). "Additional work required" lets CRM know, so a follow-up ca
 - **Schedule** — a dispatch calendar (**Today**, **Day**, **Week**) per technician. **New
   event** → **Create event**; **Edit**, **Cancel event** or **Delete** an event; **Print work
   orders** (needs its own permission). With Inventory, a **Low stock** banner warns
-  dispatchers before a crew goes out.
+  dispatchers before a crew goes out. Dates and times are on your business's own clock.
 - **My Day** — a technician's agenda for today, with **Open** and **Map** on each visit and
   **Clock in** / **Clock out**. **Notify: on the way** (which also emails the customer when
   email is set up), **Mark arrived** and **Mark done** need the permission to manage the
@@ -203,7 +204,9 @@ licensed, jobs just work as plain charges with no material tracking:
   already filed an explicit actual-usage report (actual used / returned /
   wasted), in which case that report is what moves stock, correctly
   accounting for any prior partial reports.
-- Cancelling a job **releases** any reservation back to available stock.
+  A part there isn't enough stock for is marked **Not taken from stock**: correct the
+  stock in Inventory, then record the usage on the job. Anything still reserved goes back.
+- Cancelling a job **releases** what that job reserved back to available stock.
 
 ## How this connects to other modules
 

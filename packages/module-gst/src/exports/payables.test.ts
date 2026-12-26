@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // EXP-FIN-04 (Payables) and EXP-FIN-05 (Receivables) exports.
 
 const q = vi.hoisted(() => ({ getPayablesForExport: vi.fn(), getReceivablesForExport: vi.fn(), getLedgerCurrency: vi.fn() }));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  getBusinessTimeZone: async () => "Asia/Kolkata",
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("./queries", () => ({ getPayablesForExport: q.getPayablesForExport, getReceivablesForExport: q.getReceivablesForExport }));
 vi.mock("./shared", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./shared")>()),

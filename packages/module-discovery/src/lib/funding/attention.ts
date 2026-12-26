@@ -22,9 +22,11 @@ export function fundingAttention(input: {
   diligence: DiligenceItem[];
   financeAvailable: boolean;
   now?: Date;
+  /** Today on the business's own calendar (ARK-58). */
+  today: string;
 }): FundingAttentionItem[] {
   const now = input.now ?? new Date();
-  const today = now.toISOString().slice(0, 10);
+  const today = input.today;
   const items: FundingAttentionItem[] = [];
 
   const profileSections = input.profile

@@ -1,5 +1,6 @@
 "use client";
 
+import { localToday } from "@cofounderai/core/lib/business-time";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
@@ -131,7 +132,7 @@ export function RecurringEntryModal({
                 name="anchor_date"
                 type="date"
                 required
-                defaultValue={new Date().toISOString().slice(0, 10)}
+                defaultValue={localToday()}
               />
               {/* Month-end is the case worth saying out loud, since it is the one people
                   expect to go wrong. */}

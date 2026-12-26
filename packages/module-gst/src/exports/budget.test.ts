@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // EXP-FIN-10 -- Budget vs Actual export.
 
 const q = vi.hoisted(() => ({ getActivationSettings: vi.fn(), getBudgetVsActual: vi.fn(), getLedgerCurrency: vi.fn() }));
+vi.mock("@cofounderai/core/businesses/time-zone", () => ({
+  getBusinessTimeZone: async () => "Asia/Kolkata",
+  businessToday: async () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+}));
 vi.mock("../lib/activation/queries", () => ({ getActivationSettings: q.getActivationSettings }));
 vi.mock("../lib/accounting/budget-queries", () => ({ getBudgetVsActual: q.getBudgetVsActual }));
 vi.mock("./shared", async (importOriginal) => ({

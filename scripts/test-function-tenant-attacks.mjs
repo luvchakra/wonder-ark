@@ -39,6 +39,7 @@ const NOT_CUSTOMER_DATA = {
   "core.audit_log_row_hash": "hashes the row the caller passes in",
   "core.business_slug_available": "public web addresses are unique across customers, so taken/free is the point",
   "core.business_slug_problem": "checks the text passed in",
+  "core.business_today": "today's date; another customer's time zone stays hidden, so it is the default zone's date",
   "core.called_from_inventory": "reads the caller's own call stack",
   "core.document_edit_permissions": "maps the text passed in",
   "core.email_hash": "hashes the text passed in",
@@ -80,6 +81,7 @@ const ARGS = {
   "discovery.move_investor_stage:p_from": "'identified'",
   "discovery.move_investor_stage:p_to": "'researched'",
   "inventory._movement_type": "'reserve'",
+  "inventory._reference": "'e2e-qa-reserved'",
   "inventory._is_full": "false",
   "gst.p_from": "'2000-01-01'",
   "gst.p_to": "'2100-01-01'",
@@ -221,6 +223,7 @@ function seedTenant(psql, user, name) {
   const warehouse = add("inventory.warehouses", { ...b, name: "'Main'", code: "'MN'" });
   const secondWarehouse = add("inventory.warehouses", { ...b, name: "'Second'", code: "'SC'" });
   add("inventory.stock_movements", { ...b, item_id: q(item), warehouse_id: q(warehouse), type: "'inbound'", quantity: "1000" });
+  add("inventory.stock_movements", { ...b, item_id: q(item), warehouse_id: q(warehouse), type: "'reserve'", quantity: "1", reference: "'e2e-qa-reserved'" });
   const document = (type, status = "draft", module = "inventory") => {
     const id = add("core.documents", {
       ...b, doc_type: q(type), source_module: q(module), party_id: q(party), source_ref: `jsonb_build_object('warehouse_id', '${warehouse}')`,
@@ -240,6 +243,7 @@ function seedTenant(psql, user, name) {
   const salesReturn = as(`insert into inventory.sales_returns (org_id, sales_order_id) values ('${business}', '${shippedOrder}') returning id`);
   as(`insert into inventory.sales_return_items (org_id, sales_return_id, product_id, quantity, unit_price)
       values ('${business}', '${salesReturn}', '${item}', 1, 20)`);
+  const serviceInvoice = document("invoice", "draft", "fsm").id;
   const purchaseOrder = document("purchase_order", "sent");
   document("supplier_bill", "approved", "gst");
   let transfers = 0;
@@ -324,6 +328,7 @@ function seedTenant(psql, user, name) {
     p_attachment_id: attachment,
     p_payment_id: payment,
     p_document_id: invoice,
+    "fsm.issue_invoice:p_invoice_id": serviceInvoice,
     "core.p_event_id": domainEvent,
     "fsm.p_event_id": add("fsm.events", { ...b, kind: "'work'", job_id: q(fsm.p_job_id), starts_at: "now()" }),
     "crm.p_opportunity_id": crmOpportunity,
