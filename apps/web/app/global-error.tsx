@@ -2,7 +2,7 @@
 
 import { brand, brandName } from "@cofounderai/core/lib/brand";
 import { brandHex } from "@cofounderai/core/brand/hex";
-import { useReportCrash } from "@cofounderai/core/hooks/use-report-crash";
+import { RELOADING_TEXT, useReportCrash } from "@cofounderai/core/hooks/use-report-crash";
 import { BRAND_ICON } from "@cofounderai/core/brand/generated/assets";
 
 /**
@@ -24,7 +24,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   // Router context wraps this boundary, and the hook does nothing without it.
-  useReportCrash(error);
+  const reloading = useReportCrash(error);
   return (
     <html lang="en">
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", color: brandHex().dark }}>
@@ -44,10 +44,11 @@ export default function GlobalError({
               fixed-name icon: nothing here may depend on next/image or the stylesheet. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={brand().iconUrl ?? BRAND_ICON.favicon64} alt={`${brandName()}`} width={64} height={64} />
-          <h1 style={{ fontSize: "1.125rem", fontWeight: 600, margin: 0 }}>Something went wrong</h1>
+          {reloading ? null : <h1 style={{ fontSize: "1.125rem", fontWeight: 600, margin: 0 }}>Something went wrong</h1>}
           <p style={{ maxWidth: "28rem", fontSize: "0.875rem", color: brandHex().slate, margin: 0 }}>
-            An unexpected error occurred. Please try again.
+            {reloading ? RELOADING_TEXT : "An unexpected error occurred. Please try again."}
           </p>
+          {reloading ? null : (
           <button
             onClick={reset}
             style={{
@@ -62,6 +63,7 @@ export default function GlobalError({
           >
             Try again
           </button>
+          )}
         </div>
       </body>
     </html>
