@@ -14,9 +14,10 @@ test("the site reads its database", async ({ request }) => {
 });
 
 for (const path of ["/dashboard", "/platform"])
-  test(`${path} is closed to visitors`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page).toHaveURL(/\/login(\?|$)/);
+  test(`${path} is closed to visitors`, async ({ request, baseURL }) => {
+    const res = await request.get(path);
+    expect(res.status()).toBe(307);
+    expect(new URL(res.headers().location, baseURL).pathname).toBe("/login");
   });
 
 test("the scheduled jobs refuse a caller without the secret", async ({ request }) => {
