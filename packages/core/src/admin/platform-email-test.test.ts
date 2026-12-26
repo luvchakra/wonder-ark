@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /** PLATFORM-P1-14.4: the Keys page's "Send test email". */
 const h = vi.hoisted(() => ({ requireSuperadmin: vi.fn(), send: vi.fn(), sender: vi.fn(), load: vi.fn() }));
 vi.mock("../rbac/platform-admin", () => ({ requireSuperadmin: h.requireSuperadmin }));
-vi.mock("../email/platform-mailer", () => ({ sendPlatformEmail: h.send, platformSender: h.sender }));
+vi.mock("../email/platform-mailer", () => ({ distinctSubject: (s: string) => s, sendPlatformEmail: h.send, platformSender: h.sender }));
 vi.mock("./platform-key-store", () => ({ loadPlatformKeys: h.load }));
 
 import { sendPlatformTestEmail } from "./platform-email-test";

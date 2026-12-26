@@ -60,6 +60,16 @@ export function onBehalfOf(businessName: string, contactEmail?: string | null): 
   return { fromName: `${businessName} via ${brandName()}`, ...(reply ? { replyTo: reply } : {}) };
 }
 
+/**
+ * HUB-35: for an email that can be sent twice and whose button matters. Gmail groups emails
+ * with the same subject and folds the repeated part, button included, behind "•••". The time
+ * makes each subject its own. IST is named because the reader may be anywhere.
+ */
+export function distinctSubject(subject: string, now = new Date()): string {
+  const time = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", second: "2-digit" });
+  return `${subject} · ${time} IST`;
+}
+
 export type PlatformEmail = Omit<OutboundEmail, "fromEmail" | "fromName"> & { fromName?: string };
 
 /** Sends one email from the platform's mailbox. Not set up: "failed", with what to do. */

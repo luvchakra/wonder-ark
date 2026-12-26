@@ -1,6 +1,6 @@
 import { allRowsIn } from "@cofounderai/core/db/read-all";
 import { createHash } from "node:crypto";
-import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, distinctSubject, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
@@ -201,7 +201,7 @@ export async function sendInvoice(businessId: string, jobId: string, invoiceId: 
   const result = await sendPlatformEmail({
     ...onBehalfOf(brandName, business?.contact_email),
     to: toEmail,
-    subject: `Invoice from ${brandName}`,
+    subject: distinctSubject(`Invoice from ${brandName}`),
     text: renderEmailText(body, null, action),
     html: renderEmailHtml({ brandName, heading: "Your invoice", body, action, websiteUrl: business?.website ?? null, replyToEmail: business?.contact_email ?? fromAddress }),
   });

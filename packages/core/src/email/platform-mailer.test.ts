@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const keys = vi.hoisted(() => ({ values: {} as Record<string, string | undefined> }));
 vi.mock("../admin/platform-key-store", () => ({ platformKey: async (name: string) => keys.values[name] }));
 
-const { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail, sendPlatformEmailOnce } = await import("./platform-mailer");
+const { EMAIL_NOT_SET_UP, distinctSubject, onBehalfOf, platformSender, sendPlatformEmail, sendPlatformEmailOnce } = await import("./platform-mailer");
 
 const GODADDY = {
   SMTP_HOST: "smtpout.secureserver.net",
@@ -93,5 +93,14 @@ describe("onBehalfOf", () => {
     const t = transportReturning({ accepted: ["x"], messageId: "<1>" });
     await sendPlatformEmail({ ...email, ...onBehalfOf("Acme Repairs", "hello@acme.example") }, t.deps);
     expect(t.sendMail.mock.calls[0]![0]).toMatchObject({ from: { name: "Acme Repairs via WonderArk", address: "hello@wonderapps.biz" }, replyTo: "hello@acme.example" });
+  });
+});
+
+describe("distinctSubject", () => {
+  // HUB-35: Gmail folds a second email with the same subject, hiding its button.
+  it("gives the same email sent twice two different subjects", () => {
+    const first = distinctSubject("Estimate from Acme", new Date("2026-12-26T07:01:05Z"));
+    expect(first).toBe("Estimate from Acme · 26 Dec, 12:31:05 pm IST");
+    expect(distinctSubject("Estimate from Acme", new Date("2026-12-26T07:01:06Z"))).not.toBe(first);
   });
 });

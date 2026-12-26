@@ -1,5 +1,5 @@
 import { allRows } from "@cofounderai/core/db/read-all";
-import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, distinctSubject, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { loadGstStates } from "@cofounderai/core/documents/gst-states";
@@ -344,7 +344,7 @@ export async function sendEstimate(businessId: string, opportunityId: string, es
   const result = await sendPlatformEmail({
     ...onBehalfOf(brandName, business?.contact_email),
     to: toEmail,
-    subject: `Estimate from ${brandName}`,
+    subject: distinctSubject(`Estimate from ${brandName}`),
     text: renderEmailText(body, null, action),
     html: renderEmailHtml({
       brandName,

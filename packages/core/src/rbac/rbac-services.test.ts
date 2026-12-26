@@ -5,7 +5,7 @@ const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("../db/server", () => ({ createClient }));
 vi.mock("../db/admin", () => ({ createAdminClient: vi.fn() }));
 // EMAIL-SMTP-01: no SMTP mailbox set up in these tests, so an invitation is not emailed.
-vi.mock("../email/platform-mailer", () => ({ platformSender: async () => null, sendPlatformEmail: vi.fn() }));
+vi.mock("../email/platform-mailer", () => ({ distinctSubject: (s: string) => s, platformSender: async () => null, sendPlatformEmail: vi.fn() }));
 
 const { modulesVisibleTo } = await import("./effective");
 const { hashInvitationToken, inviteMember, changeMemberRole, createRole } = await import("./members");

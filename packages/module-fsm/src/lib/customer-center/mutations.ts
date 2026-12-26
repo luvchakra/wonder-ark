@@ -1,4 +1,4 @@
-import { EMAIL_NOT_SET_UP, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { EMAIL_NOT_SET_UP, distinctSubject, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
@@ -56,7 +56,7 @@ export async function sendCustomerCenterAccess(businessId: string, partyId: stri
   const result = await sendPlatformEmail({
     ...onBehalfOf(brandName, business?.contact_email),
     to: party.email,
-    subject: `Your Customer Center from ${brandName}`,
+    subject: distinctSubject(`Your Customer Center from ${brandName}`),
     text: renderEmailText(body, null, action),
     html: renderEmailHtml({
       brandName,

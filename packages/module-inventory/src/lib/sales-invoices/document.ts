@@ -4,7 +4,7 @@ import { writeAuditLog } from "@cofounderai/core/audit/mutations";
 import { loadInvoiceView } from "@cofounderai/core/documents/invoice-loader";
 import { createInvoiceLinkToken, INVOICE_LINK_DAYS, verifyInvoiceLinkToken } from "@cofounderai/core/documents/invoice-link";
 import type { InvoiceView } from "@cofounderai/core/documents/invoice-view";
-import { onBehalfOf, platformSender, EMAIL_NOT_SET_UP, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { distinctSubject, onBehalfOf, platformSender, EMAIL_NOT_SET_UP, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { requireModule } from "@cofounderai/core/licensing/queries";
 import { requirePermission } from "@cofounderai/core/rbac/require-permission";
@@ -60,7 +60,7 @@ export async function emailSalesInvoice(businessId: string, invoiceId: string): 
   const result = await sendPlatformEmail({
     ...onBehalfOf(view.seller.name, view.seller.email),
     to,
-    subject: `Invoice ${view.number ?? ""} from ${view.seller.name}`,
+    subject: distinctSubject(`Invoice ${view.number ?? ""} from ${view.seller.name}`),
     text: renderEmailText(body, null, action),
     html: renderEmailHtml({
       brandName: view.seller.name,

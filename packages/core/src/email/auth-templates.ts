@@ -17,17 +17,25 @@ import { renderEmailHtml, type EmailAction } from "./render";
  */
 const link = (type: "email" | "recovery") => `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=${type}`;
 
+/**
+ * HUB-35: Gmail groups emails with the same subject and folds repeated content behind "•••",
+ * so the button of a second sign-up or reset email was hidden. Supabase has no time to offer
+ * here, so four characters of the link's own hash tell the emails apart. (The hash can start
+ * with "pkce_", which is skipped; the other 50-odd characters stay out of the subject.)
+ */
+const ref = "(ref {{ slice .TokenHash 5 9 }})";
+
 type AuthTemplate = { subject: string; heading: string; body: string; action?: EmailAction };
 
 const templates = () => ({
   confirmation: {
-    subject: `Confirm your email for ${brandName()}`,
+    subject: `Confirm your email for ${brandName()} ${ref}`,
     heading: "Confirm your email",
     body: `Thanks for signing up for ${brandName()}. Confirm this email address to finish creating your account.\n\nThe link works once, for one hour. If you didn't sign up, you can ignore this email.`,
     action: { label: "Confirm email", url: link("email") },
   },
   recovery: {
-    subject: `Reset your ${brandName()} password`,
+    subject: `Reset your ${brandName()} password ${ref}`,
     heading: "Reset your password",
     body: `We received a request to reset the password for your ${brandName()} account.\n\nThe link works once, for one hour. If you didn't ask for this, you can ignore this email and your password stays the same.`,
     action: { label: "Choose a new password", url: link("recovery") },

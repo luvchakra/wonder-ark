@@ -1,4 +1,4 @@
-import { onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
+import { distinctSubject, onBehalfOf, platformSender, sendPlatformEmail } from "@cofounderai/core/email/platform-mailer";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { renderEmailHtml, renderEmailText } from "@cofounderai/core/email/render";
 import { requireModule } from "@cofounderai/core/licensing/queries";
@@ -188,7 +188,7 @@ async function tryNotifyCustomerOnTheWay(businessId: string, eventId: string): P
     const result = await sendPlatformEmail({
       ...onBehalfOf(brandName, business?.contact_email),
     to: toEmail,
-      subject: `${brandName} is on the way`,
+      subject: distinctSubject(`${brandName} is on the way`),
       text: renderEmailText("Your technician is on the way."),
       html: renderEmailHtml({ brandName, body: "Your technician is **on the way**.", websiteUrl: business?.website ?? null, replyToEmail: business?.contact_email ?? fromAddress }),
     });
