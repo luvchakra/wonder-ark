@@ -6,7 +6,7 @@ differ, licensing the modules you need, plans and billing, and adding your
 team. The last section (§14) is for whoever runs the platform itself rather than for
 everyday users.
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## 1. Creating an account
 
@@ -371,7 +371,8 @@ LinkedIn and have no password, **Email me a link** lets you set one.
 you a copy of the personal data WonderArk holds about you as a person, as a
 JSON file: your sign-in details (including which sign-in methods you use),
 profile, account and business memberships, any employee records that name
-you, the Terms and Privacy versions you accepted, the feedback you sent, and the actions recorded under your name (up
+you, the Terms and Privacy versions you accepted, the feedback you sent, what kind of place you came
+from when you signed up, and the actions recorded under your name (up
 to the 5,000 most recent).
 Records you created *for a business* — its customers, invoices, prospects and
 so on — belong to that business and are exported from within each module

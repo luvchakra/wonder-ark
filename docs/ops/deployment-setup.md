@@ -219,3 +219,12 @@ Everything else is set on the Platform Admin portal (Keys, AI Providers, Billing
 
 `BUSINESS_ADMIN_EMAILS` is optional. Vercel sets `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` itself.
 
+
+## Where new members come from (ARK-84)
+
+Each new account's source is saved once in `platform.member_sources`. The WonderApps portal reads
+totals only, from `wonderapps_dashboard.new_members_by_source`, with its own read-only login. Keep
+the `wonderapps_dashboard` schema out of Supabase's exposed API schemas.
+
+To leave one of our own test accounts out of the totals, add its id, never its email address:
+`insert into wonderapps_dashboard.excluded_accounts (account_id, note) values ('<user id>', 'our own test account');`

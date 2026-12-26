@@ -6,6 +6,7 @@ import { Input } from "@cofounderai/core/ui/input";
 import { PasswordInput } from "@cofounderai/core/ui/password-input";
 import { Label } from "@cofounderai/core/ui/label";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
+import { heldMemberSource } from "../member-source/storage";
 import { ResendConfirmation } from "./resend-confirmation";
 import { signInWithOAuthProvider, type AuthActionState } from "@/app/(auth)/actions";
 import { OAUTH_PROVIDERS, OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@cofounderai/core/auth/oauth-providers";
@@ -38,7 +39,16 @@ export function AuthForm({
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-6">
-      <form action={formAction} className="flex flex-col gap-4">
+      <form
+        action={formAction}
+        // ARK-84: sent with the sign-up itself, because the emailed link may open on another device.
+        onSubmit={(event) => {
+          const field = event.currentTarget.elements.namedItem("memberSource");
+          if (field instanceof HTMLInputElement) field.value = heldMemberSource() ?? "";
+        }}
+        className="flex flex-col gap-4"
+      >
+        {!isLogin ? <input type="hidden" name="memberSource" /> : null}
         {returnTo ? <input type="hidden" name="next" value={returnTo} /> : null}
         {!isLogin ? (
           <div className="flex flex-col gap-2">

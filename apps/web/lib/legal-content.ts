@@ -178,6 +178,7 @@ export const privacySections = (): LegalSection[] => [
 - **Messages sent through the Service:** emails you send from ${brandName()} and the replies they receive, and — if you connect them — messages from channels such as WhatsApp, Instagram or Facebook.
 - **Payment details:** when you buy something, our payment provider collects your card or bank details. We receive only the payment status, amount and reference numbers — never your full card number.
 - **AI provider keys:** if you connect your own AI provider API key, we store it encrypted.
+- **Where you came from:** When you create an account, we save what kind of place you came from (such as a search engine, a social network or one of our own links), the name of that link and the first page you opened. We use this only to see which of our posts and pages help people find us. Until you join, it stays in your browser tab. We don't use a cookie for it, we don't save your IP address with it, and it is deleted with your account.
 - **Technical information:** your IP address, browser and device type, and logs of requests and errors, which our hosting providers record so the Service can run securely.`,
   },
   {
@@ -256,7 +257,7 @@ You can download a copy of the personal data we hold about you at any time from 
   {
     id: "cookies",
     title: "Cookies and similar technologies",
-    body: `We use only the cookies and browser storage the Service needs to work: authentication cookies that keep you signed in, and preferences stored in your browser such as your light or dark theme and which menu sections you have collapsed. We do not use advertising or cross-site tracking cookies.`,
+    body: `The cookies and browser storage we use are there to make the Service work: authentication cookies that keep you signed in, and preferences stored in your browser such as your light or dark theme and which menu sections you have collapsed. The one other thing kept in your browser is where you came from, held in the open tab until you join (see "What we collect"). We do not use advertising or cross-site tracking cookies.`,
   },
   {
     id: "children",
