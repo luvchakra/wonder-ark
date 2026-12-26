@@ -133,7 +133,7 @@ test.describe("SEC-LIC-UI licensing in the browser", () => {
     for (const path of ["inventory/dashboard", "service/jobs", "crm/leads", "finance/accounts"]) {
       const response = await page.goto(`/${t.businesses.A2.slug}/${path}`);
       expect(response?.status(), path).toBeLessThan(500);
-      await expect(page.getByRole("heading", { level: 1 }), path).toContainText(/not (licensed|available|included)|isn.t (licensed|included|part)|licen[cs]e/i);
+      await expect(page.getByRole("heading", { level: 1 }), path).toContainText(/not (licensed|available|included)|isn.t (licensed|included|part|turned on)|licen[cs]e/i);
     }
     // The licensed module still opens.
     await page.goto(`/${t.businesses.A2.slug}/discovery/dashboard`);

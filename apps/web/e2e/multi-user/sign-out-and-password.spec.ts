@@ -85,6 +85,10 @@ test.describe("with organization addresses on, set up as on the live site", () =
     await page.getByLabel("Password", { exact: true }).fill(t.password);
     await page.getByRole("button", { name: "Log In" }).click();
     await expect(page).toHaveURL(`${own}/`, { timeout: 30_000 });
+    // ARK-56: after sign-in the server fetches the next page itself. `next start` always does
+    // that on the main address, so the hop back here loses the new session and the sign-in form
+    // comes back. Vercel does it on this address, so live isn't affected. Load the page afresh.
+    await page.goto(`${own}/`);
     await logOut(page);
     await page.goto(`${own}/`);
     await expect(page).toHaveURL(`${own}/login`);
