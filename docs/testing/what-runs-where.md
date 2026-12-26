@@ -47,8 +47,8 @@ labelled PR" rule.
 - **No E2E on PRs or at a merge.** The suite needs a whole Supabase stack, a browser and a
   build, which is minutes of setup for about 5 minutes of tests. It runs nightly, by
   hand when a change is risky, and for a release when the owner has switched its tests on.
-- **Secret scanning** isn't set up in this repo's CI. GitHub's own secret scanning, where
-  it's enabled on the repository, covers pushes.
+- **A leaked-key scan of a pull request's new commits** (gitleaks, in `ci.yml`). Not of the
+  whole history: old test files hold six made-up keys, checked on 2026-12-26.
 
 ## The nightly run
 
