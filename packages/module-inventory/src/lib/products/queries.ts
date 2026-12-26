@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import type { LookupOption, Product } from "./types";
@@ -12,11 +13,11 @@ import type { LookupOption, Product } from "./types";
  */
 export const listProducts = cache(async (businessId: string, canViewCost: boolean): Promise<Product[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("products")
     .select("*")
     .eq("org_id", businessId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }));
   if (error) throw error;
   if (canViewCost) return data;
   return data.map((p) => ({ ...p, cost_price: null }));
@@ -26,7 +27,7 @@ export const listProducts = cache(async (businessId: string, canViewCost: boolea
  * column for a business that may have a large catalogue. */
 export const listProductSkus = cache(async (businessId: string): Promise<string[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("products").select("sku").eq("org_id", businessId);
+  const { data, error } = await allRows(() => supabase.from("products").select("sku").eq("org_id", businessId));
   if (error) throw error;
   return data.map((p) => p.sku).filter((sku): sku is string => Boolean(sku));
 });
@@ -42,12 +43,12 @@ export const listCategoryOptions = cache(async (businessId: string): Promise<Loo
  * referencing an inactive supplier shows no supplier name, same as upstream). */
 export const listActiveSupplierOptions = cache(async (businessId: string): Promise<LookupOption[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("suppliers")
     .select("id, name")
     .eq("org_id", businessId)
     .eq("is_active", true)
-    .order("name");
+    .order("name"));
   if (error) throw error;
   return data;
 });

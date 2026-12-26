@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createClient } from "../../db/server";
 import { listAccountRoles, listAccounts } from "./queries";
@@ -99,28 +100,45 @@ export async function listUnpostedDocuments(
   businessId: string,
   limit = 50,
 ): Promise<UnpostedDocument[]> {
-  const core = await createCoreClient({ schema: "core" });
-  const { data: documents, error } = await core
-    .from("documents")
-    .select("id, doc_type, number, doc_date, total_amount, source_module, status, source_ref")
-    .eq("business_id", businessId)
-    .in("doc_type", POSTABLE_DOC_TYPES)
-    .not("status", "in", NOT_ISSUED_STATUSES)
-    .order("doc_date", { ascending: false })
-    .limit(limit);
+  const { data, error } = await (await postableDocuments(businessId))().limit(limit);
   if (error) throw error;
+  return withoutPosted(businessId, data ?? []);
+}
 
-  const candidates = (documents ?? []) as (UnpostedDocument & { status: string; source_ref: Record<string, unknown> | null })[];
+/** The same check over every document of a period: "ready to file" can't rest on the latest 50. */
+export async function listUnpostedDocumentsBetween(businessId: string, from: string, to: string): Promise<UnpostedDocument[]> {
+  const documents = await postableDocuments(businessId);
+  const { data, error } = await allRows(() => documents().gte("doc_date", from).lte("doc_date", to));
+  if (error) throw error;
+  return withoutPosted(businessId, data);
+}
+
+async function postableDocuments(businessId: string) {
+  const core = await createCoreClient({ schema: "core" });
+  return () =>
+    core
+      .from("documents")
+      .select("id, doc_type, number, doc_date, total_amount, source_module, status, source_ref")
+      .eq("business_id", businessId)
+      .in("doc_type", POSTABLE_DOC_TYPES)
+      .not("status", "in", NOT_ISSUED_STATUSES)
+      .order("doc_date", { ascending: false });
+}
+
+async function withoutPosted(
+  businessId: string,
+  candidates: (UnpostedDocument & { status: string; source_ref: Record<string, unknown> | null })[],
+): Promise<UnpostedDocument[]> {
   if (candidates.length === 0) return [];
 
   const gst = await createClient();
-  const { data: posted, error: postedError } = await gst
+  const { data: posted, error: postedError } = await allRowsIn(candidates.map((d) => d.id), (batch) => gst
     .from("journal_entries")
     .select("source_document_id, posting_rule_key")
     .eq("business_id", businessId)
     // A draft is a posting that stopped part-way, not one that reached the ledger.
     .neq("status", "draft")
-    .in("source_document_id", candidates.map((d) => d.id));
+    .in("source_document_id", batch));
   if (postedError) throw postedError;
 
   const rows = (posted ?? []) as { source_document_id: string | null; posting_rule_key: string | null }[];

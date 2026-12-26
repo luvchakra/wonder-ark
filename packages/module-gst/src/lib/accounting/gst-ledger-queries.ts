@@ -1,3 +1,4 @@
+import { allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { listAccountRoles } from "./queries";
@@ -29,12 +30,12 @@ export const getGstLedgerSummary = cache(
       return { ...summariseGstLedger([]), hasAccounts: false };
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await allRowsIn(relevant, (batch) => supabase
       .from("journal_lines")
       .select("account_id, tax_code, debit, credit, journal_entries(posting_date, status)")
       .eq("business_id", businessId)
-      .in("account_id", relevant)
-      .not("tax_code", "is", null);
+      .in("account_id", batch)
+      .not("tax_code", "is", null));
     if (error) throw error;
 
     type Raw = {

@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { apportionTaxableValues, isValidGstin } from "@cofounderai/core/lib/gst";
@@ -46,7 +47,7 @@ export const getBusinessGstFilingProfile = cache(async (businessId: string): Pro
 export const getPurchaseRegister = cache(
   async (businessId: string, start: string, end: string): Promise<PurchaseRegister> => {
     const supabase = await coreClient();
-    const { data: rows, error: billsError } = await supabase
+    const { data: rows, error: billsError } = await allRows(() => supabase
       .from("documents")
       .select("id, doc_type, number, doc_date, party_id, source_ref, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount")
       .eq("business_id", businessId)
@@ -54,7 +55,7 @@ export const getPurchaseRegister = cache(
       .not("status", "in", NOT_ISSUED_STATUSES)
       .gte("doc_date", start)
       .lte("doc_date", end)
-      .order("doc_date");
+      .order("doc_date"));
     if (billsError) throw billsError;
     // A supplier credit reduces what was bought, and the credit claimed on it.
     const bills = rows.map((row) => {
@@ -71,8 +72,8 @@ export const getPurchaseRegister = cache(
 
     const partyIds = [...new Set(bills.map((bill) => bill.party_id).filter((id): id is string => !!id))];
     const [partiesRes, taxIdsRes] = await Promise.all([
-      partyIds.length ? supabase.from("parties").select("id, name").in("id", partyIds) : Promise.resolve({ data: [], error: null }),
-      partyIds.length ? supabase.from("tax_identities").select("party_id, gstin").in("party_id", partyIds) : Promise.resolve({ data: [], error: null }),
+      partyIds.length ? allRowsIn(partyIds, (batch) => supabase.from("parties").select("id, name").in("id", batch)) : Promise.resolve({ data: [], error: null }),
+      partyIds.length ? allRowsIn(partyIds, (batch) => supabase.from("tax_identities").select("party_id, gstin").in("party_id", batch), "party_id") : Promise.resolve({ data: [], error: null }),
     ]);
     if (partiesRes.error) throw partiesRes.error;
     if (taxIdsRes.error) throw taxIdsRes.error;
@@ -81,13 +82,13 @@ export const getPurchaseRegister = cache(
 
     const billIds = bills.map((bill) => bill.id);
     const { data: lines, error: linesError } = billIds.length
-      ? await supabase.from("document_lines").select("document_id, item_id, quantity, unit_price, cgst_amount, sgst_amount, igst_amount").in("document_id", billIds)
+      ? await allRowsIn(billIds, (batch) => supabase.from("document_lines").select("document_id, item_id, quantity, unit_price, cgst_amount, sgst_amount, igst_amount").in("document_id", batch))
       : { data: [], error: null };
     if (linesError) throw linesError;
 
     const itemIds = [...new Set(lines.map((l) => l.item_id))];
     const { data: items, error: itemsError } = itemIds.length
-      ? await supabase.from("items").select("id, hsn_code").in("id", itemIds)
+      ? await allRowsIn(itemIds, (batch) => supabase.from("items").select("id, hsn_code").in("id", batch))
       : { data: [], error: null };
     if (itemsError) throw itemsError;
     const hsnByItemId = new Map(items.map((i) => [i.id, i.hsn_code]));
@@ -187,7 +188,7 @@ export const getPurchaseRegister = cache(
 export const getSalesRegister = cache(
   async (businessId: string, start: string, end: string): Promise<SalesRegister> => {
     const supabase = await coreClient();
-    const { data: invoices, error: invoicesError } = await supabase
+    const { data: invoices, error: invoicesError } = await allRows(() => supabase
       .from("documents")
       .select("id, number, doc_date, party_id, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount")
       .eq("business_id", businessId)
@@ -195,15 +196,15 @@ export const getSalesRegister = cache(
       .not("status", "in", NOT_ISSUED_STATUSES)
       .gte("doc_date", start)
       .lte("doc_date", end)
-      .order("doc_date");
+      .order("doc_date"));
     if (invoicesError) throw invoicesError;
 
     const partyIds = [...new Set(invoices.map((inv) => inv.party_id).filter((id): id is string => !!id))];
     const [partiesRes, taxIdsRes, addressesRes] = await Promise.all([
-      partyIds.length ? supabase.from("parties").select("id, name").in("id", partyIds) : Promise.resolve({ data: [], error: null }),
-      partyIds.length ? supabase.from("tax_identities").select("party_id, gstin").in("party_id", partyIds) : Promise.resolve({ data: [], error: null }),
+      partyIds.length ? allRowsIn(partyIds, (batch) => supabase.from("parties").select("id, name").in("id", batch)) : Promise.resolve({ data: [], error: null }),
+      partyIds.length ? allRowsIn(partyIds, (batch) => supabase.from("tax_identities").select("party_id, gstin").in("party_id", batch), "party_id") : Promise.resolve({ data: [], error: null }),
       partyIds.length
-        ? supabase.from("addresses").select("party_id, state").in("party_id", partyIds).eq("kind", "billing").eq("is_primary", true)
+        ? allRowsIn(partyIds, (batch) => supabase.from("addresses").select("party_id, state").in("party_id", batch).eq("kind", "billing").eq("is_primary", true))
         : Promise.resolve({ data: [], error: null }),
     ]);
     if (partiesRes.error) throw partiesRes.error;
@@ -215,7 +216,7 @@ export const getSalesRegister = cache(
 
     const invoiceIds = invoices.map((inv) => inv.id);
     const { data: lines, error: linesError } = invoiceIds.length
-      ? await supabase.from("document_lines").select("document_id, hsn_code, quantity, unit_price, cgst_amount, sgst_amount, igst_amount").in("document_id", invoiceIds)
+      ? await allRowsIn(invoiceIds, (batch) => supabase.from("document_lines").select("document_id, hsn_code, quantity, unit_price, cgst_amount, sgst_amount, igst_amount").in("document_id", batch))
       : { data: [], error: null };
     if (linesError) throw linesError;
     const linesByInvoice = new Map<string, typeof lines>();
@@ -225,7 +226,7 @@ export const getSalesRegister = cache(
       linesByInvoice.set(line.document_id, arr);
     }
 
-    const { data: creditNotesRaw, error: creditNotesError } = await supabase
+    const { data: creditNotesRaw, error: creditNotesError } = await allRows(() => supabase
       .from("documents")
       .select("id, number, doc_date, source_ref, subtotal, discount_amount, shipping_amount, cgst_amount, sgst_amount, igst_amount")
       .eq("business_id", businessId)
@@ -233,7 +234,7 @@ export const getSalesRegister = cache(
       .not("status", "in", NOT_ISSUED_STATUSES)
       .gte("doc_date", start)
       .lte("doc_date", end)
-      .order("doc_date");
+      .order("doc_date"));
     if (creditNotesError) throw creditNotesError;
     const invoiceNumberById = new Map(invoices.map((inv) => [inv.id, inv.number]));
 

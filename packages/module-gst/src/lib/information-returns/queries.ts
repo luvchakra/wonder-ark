@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { determineForm1099Obligation } from "./determine";
 import { getEffectiveEfileThreshold, getEffectiveForm1099Threshold } from "./rules";
@@ -35,15 +36,15 @@ export async function getVendorPaymentTotals(businessId: string, calendarYear: n
   const yearStart = `${calendarYear}-01-01`;
   const yearEnd = `${calendarYear}-12-31`;
 
-  const rolesRes = await core.from("party_roles").select("party_id").eq("business_id", businessId).in("role", VENDOR_ROLES);
+  const rolesRes = await allRows(() => core.from("party_roles").select("party_id").eq("business_id", businessId).in("role", VENDOR_ROLES));
   if (rolesRes.error) throw rolesRes.error;
   const vendorPartyIds = [...new Set(rolesRes.data.map((r) => r.party_id as string))];
   if (vendorPartyIds.length === 0) return [];
 
   const [paymentsRes, partiesRes] = await Promise.all([
     // SEC-7: a voided payment was never paid -- it doesn't count toward the threshold.
-    core.from("payments").select("party_id, amount").eq("business_id", businessId).in("party_id", vendorPartyIds).is("voided_at", null).gte("payment_date", yearStart).lte("payment_date", yearEnd),
-    core.from("parties").select("id, name, kind").in("id", vendorPartyIds),
+    allRowsIn(vendorPartyIds, (batch) => core.from("payments").select("party_id, amount").eq("business_id", businessId).in("party_id", batch).is("voided_at", null).gte("payment_date", yearStart).lte("payment_date", yearEnd)),
+    allRowsIn(vendorPartyIds, (batch) => core.from("parties").select("id, name, kind").in("id", batch)),
   ]);
   if (paymentsRes.error) throw paymentsRes.error;
   if (partiesRes.error) throw partiesRes.error;

@@ -40,6 +40,7 @@ function makeClient() {
       lte: (col: string, v: string) => (filters.push((r) => String(r[col]) <= v), api),
       gte: (col: string, v: string) => (filters.push((r) => String(r[col]) >= v), api),
       order: () => api,
+      range: () => api,
       limit: () => api,
       insert: (rows: Row | Row[]) => {
         const list: Row[] = (Array.isArray(rows) ? rows : [rows]).map((r) => ({ id: `${table}-${++db.seq}`, ...r }));

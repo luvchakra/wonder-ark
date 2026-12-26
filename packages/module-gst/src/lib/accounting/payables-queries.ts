@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import {
@@ -27,12 +28,12 @@ export interface PayablesLedger {
 export const getPayables = cache(async (businessId: string): Promise<PayablesLedger> => {
   const core = await createCoreClient({ schema: "core" });
 
-  const { data: documents, error } = await core
+  const { data: documents, error } = await allRows(() => core
     .from("documents")
     .select("id, doc_type, number, status, party_id, doc_date, due_date, total_amount, source_ref")
     .eq("business_id", businessId)
     .in("doc_type", ["supplier_bill", "supplier_credit"])
-    .order("due_date", { ascending: true, nullsFirst: false });
+    .order("due_date", { ascending: true, nullsFirst: false }));
   if (error) throw error;
 
   const all = (documents ?? []) as PayableDocument[];
@@ -56,16 +57,16 @@ export const getPayables = cache(async (businessId: string): Promise<PayablesLed
 
   const [{ data: allocations, error: allocationError }, { data: parties, error: partyError }] =
     await Promise.all([
-      core
+      allRowsIn(owed.map((d) => d.id), (batch) => core
         .from("payment_allocations")
         .select("document_id, amount")
         .eq("business_id", businessId)
-        .in("document_id", owed.map((d) => d.id)),
-      core
+        .in("document_id", batch)),
+      allRowsIn(owed.map((d) => d.party_id), (batch) => core
         .from("parties")
         .select("id, name")
         .eq("business_id", businessId)
-        .in("id", [...new Set(owed.map((d) => d.party_id))]),
+        .in("id", batch)),
     ]);
   if (allocationError) throw allocationError;
   if (partyError) throw partyError;

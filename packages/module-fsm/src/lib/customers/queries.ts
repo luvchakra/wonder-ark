@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -15,31 +16,30 @@ function coreClient() {
  * has no embed target back onto `parties`. */
 export const listFsmCustomers = cache(async (businessId: string): Promise<FsmCustomer[]> => {
   const core = await coreClient();
-  const { data: roles, error: rolesError } = await core
+  const { data: roles, error: rolesError } = await allRows(() => core
     .from("party_roles")
     .select("party_id")
     .eq("business_id", businessId)
-    .eq("role", "customer");
+    .eq("role", "customer"));
   if (rolesError) throw rolesError;
   if (roles.length === 0) return [];
 
   const partyIds = roles.map((r) => r.party_id);
-  const { data: parties, error: partiesError } = await core
-    .from("parties")
-    .select("id, name, email, phone, is_active, created_at")
-    .in("id", partyIds)
-    .order("name");
+  const { data: parties, error: partiesError } = await allRowsIn(partyIds, (batch) =>
+    core.from("parties").select("id, name, email, phone, is_active, created_at").in("id", batch),
+  );
   if (partiesError) throw partiesError;
+  parties.sort((a, b) => a.name.localeCompare(b.name));
 
   const [taxRes, addressRes] = await Promise.all([
-    core.from("tax_identities").select("party_id, gstin, state").eq("business_id", businessId).in("party_id", partyIds),
-    core
+    allRowsIn(partyIds, (batch) => core.from("tax_identities").select("party_id, gstin, state").eq("business_id", businessId).in("party_id", batch), "party_id"),
+    allRowsIn(partyIds, (batch) => core
       .from("addresses")
       .select("party_id, formatted")
       .eq("business_id", businessId)
       .eq("kind", "billing")
       .eq("is_primary", true)
-      .in("party_id", partyIds),
+      .in("party_id", batch)),
   ]);
   if (taxRes.error) throw taxRes.error;
   if (addressRes.error) throw addressRes.error;
@@ -48,8 +48,8 @@ export const listFsmCustomers = cache(async (businessId: string): Promise<FsmCus
 
   const fsm = await createClient();
   const [jobCounts, opportunityCounts] = await Promise.all([
-    fsm.from("jobs").select("party_id").eq("business_id", businessId).in("party_id", partyIds).not("status", "in", "(completed,cancelled)"),
-    fsm.from("opportunities").select("party_id").eq("business_id", businessId).in("party_id", partyIds).not("status", "in", "(won,lost)"),
+    allRowsIn(partyIds, (batch) => fsm.from("jobs").select("party_id").eq("business_id", businessId).in("party_id", batch).not("status", "in", "(completed,cancelled)")),
+    allRowsIn(partyIds, (batch) => fsm.from("opportunities").select("party_id").eq("business_id", businessId).in("party_id", batch).not("status", "in", "(won,lost)")),
   ]);
   if (jobCounts.error) throw jobCounts.error;
   if (opportunityCounts.error) throw opportunityCounts.error;

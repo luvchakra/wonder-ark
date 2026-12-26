@@ -1,3 +1,4 @@
+import { allRows } from "@cofounderai/core/db/read-all";
 import { createClient } from "../../db/server";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { requireModule } from "@cofounderai/core/licensing/queries";
@@ -73,12 +74,12 @@ export async function importBankStatement(
   }
 
   const supabase = await createClient();
-  const { data: existing, error: existingError } = await supabase
+  const { data: existing, error: existingError } = await allRows(() => supabase
     .from("bank_transactions")
     .select("import_fingerprint")
     .eq("business_id", businessId)
     .eq("bank_account_id", bankAccountId)
-    .in("import_fingerprint", parsed.rows.map((r) => r.importFingerprint));
+    .in("import_fingerprint", parsed.rows.map((r) => r.importFingerprint)));
   if (existingError) throw existingError;
 
   const already = new Set(
@@ -219,12 +220,12 @@ export async function completeReconciliation(
     .single();
   if (accountError) throw accountError;
 
-  const { data: transactions, error: txnError } = await supabase
+  const { data: transactions, error: txnError } = await allRows(() => supabase
     .from("bank_transactions")
     .select("amount, status")
     .eq("business_id", businessId)
     .eq("bank_account_id", input.bankAccountId)
-    .lte("txn_date", input.statementEnd);
+    .lte("txn_date", input.statementEnd));
   if (txnError) throw txnError;
 
   const rows = (transactions ?? []) as { amount: number; status: string }[];

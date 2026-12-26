@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { NOT_ISSUED_STATUSES, taxableValueOf } from "../accounting/document-events";
 import { resolveCaProvinceCode } from "../compliance/ca-provinces";
@@ -79,20 +80,20 @@ export type CaGstHstReturn = {
 async function resolveCaSaleLines(businessId: string, periodStart: string, periodEnd: string): Promise<CaGstHstReturnLine[]> {
   const core = await coreClient();
 
-  const docsResult = await core
+  const docsResult = await allRows(() => core
     .from("documents")
     .select("id, doc_type, party_id, subtotal, discount_amount, shipping_amount")
     .eq("business_id", businessId)
     .in("doc_type", SALE_DOC_TYPES)
     .not("status", "in", NOT_ISSUED_STATUSES)
     .gte("doc_date", periodStart)
-    .lte("doc_date", periodEnd);
+    .lte("doc_date", periodEnd));
   if (docsResult.error) throw docsResult.error;
   const docs = docsResult.data as { id: string; doc_type: SaleDocType; party_id: string; subtotal: string | number; discount_amount: string | number; shipping_amount: string | number }[];
   if (docs.length === 0) return [];
 
   const partyIds = [...new Set(docs.map((d) => d.party_id))];
-  const addressesRes = await core.from("addresses").select("id, party_id, kind, is_primary, formatted, city, state, postal_code, country").in("party_id", partyIds);
+  const addressesRes = await allRowsIn(partyIds, (batch) => core.from("addresses").select("id, party_id, kind, is_primary, formatted, city, state, postal_code, country").in("party_id", batch));
   if (addressesRes.error) throw addressesRes.error;
 
   const addressesByPartyId = new Map<string, PartyAddress[]>();

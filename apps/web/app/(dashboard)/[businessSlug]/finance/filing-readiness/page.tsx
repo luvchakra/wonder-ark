@@ -7,9 +7,9 @@ import { assessItc } from "@cofounderai/module-gst/lib/accounting/itc";
 import { assessFilingReadiness } from "@cofounderai/module-gst/lib/accounting/filing-readiness";
 import { getPurchaseRegister, getSalesRegister } from "@cofounderai/module-gst/lib/filing/queries";
 import { getPurchaseReconciliation } from "@cofounderai/module-gst/lib/reconciliation/queries";
-import { listUnpostedDocuments } from "@cofounderai/module-gst/lib/accounting/dashboard-queries";
+import { listUnpostedDocumentsBetween } from "@cofounderai/module-gst/lib/accounting/dashboard-queries";
 import { listAccountingPeriods } from "@cofounderai/module-gst/lib/accounting/queries";
-import { listBankAccounts, listBankTransactions } from "@cofounderai/module-gst/lib/accounting/banking-queries";
+import { countUnmatchedBankLines } from "@cofounderai/module-gst/lib/accounting/banking-queries";
 import { fiscalYearOf, monthlyPeriodsForFiscalYear, periodForDate } from "@cofounderai/module-gst/lib/accounting/periods";
 import { getActivationSettings } from "@cofounderai/module-gst/lib/activation/queries";
 import { FilingReadinessView } from "@cofounderai/module-gst/components/accounting/filing-readiness-view";
@@ -44,14 +44,16 @@ export default async function FilingReadinessPage({
     year.find((p) => p.startDate <= today && today <= p.endDate) ??
     year[0]!;
 
-  const [ledger, sales, purchases, twoB, unposted, periods, bankAccounts] = await Promise.all([
+  const [ledger, sales, purchases, twoB, unposted, periods, unmatchedBankLines] = await Promise.all([
     getGstLedgerSummary(businessId, selected.startDate, selected.endDate),
     getSalesRegister(businessId, selected.startDate, selected.endDate),
     getPurchaseRegister(businessId, selected.startDate, selected.endDate),
     getPurchaseReconciliation(businessId, selected.gstPeriod),
-    listUnpostedDocuments(businessId),
+    listUnpostedDocumentsBetween(businessId, selected.startDate, selected.endDate),
     listAccountingPeriods(businessId),
-    listBankAccounts(businessId),
+    // Only the period being filed: a line from three months ago is a real problem, but not
+    // this return's problem.
+    countUnmatchedBankLines(businessId, selected.startDate, selected.endDate),
   ]);
 
   const reconciliation = reconcileGst(
@@ -67,25 +69,9 @@ export default async function FilingReadinessPage({
     twoBAvailable: twoB !== null,
   });
 
-  // Unmatched bank lines are counted only within the period being filed: a line from
-  // three months ago is a real problem, but not this return's problem.
-  const bankLines = await Promise.all(
-    bankAccounts.map((account) => listBankTransactions(businessId, account.id)),
-  );
-  const unmatchedBankLines = bankLines
-    .flat()
-    .filter(
-      (line) =>
-        line.status === "unmatched" &&
-        line.txn_date >= selected.startDate &&
-        line.txn_date <= selected.endDate,
-    ).length;
-
   const readiness = assessFilingReadiness({
     hasAccounts: ledger.hasAccounts,
-    unpostedCount: unposted.filter(
-      (d) => d.doc_date >= selected.startDate && d.doc_date <= selected.endDate,
-    ).length,
+    unpostedCount: unposted.length,
     ledgerAgreesWithReturn: reconciliation.agrees,
     ledgerReturnGap: reconciliation.largestGap,
     itcAtRisk: itc.atRisk,

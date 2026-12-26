@@ -1,7 +1,8 @@
+import { allRows, allRowsIn } from "@cofounderai/core/db/read-all";
 import { cache } from "react";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
-import { getDocumentBalance } from "@cofounderai/core/payments/queries";
+import { getDocumentBalances } from "@cofounderai/core/payments/queries";
 import { loadInvoiceView } from "@cofounderai/core/documents/invoice-loader";
 import type { InvoiceView } from "@cofounderai/core/documents/invoice-view";
 import { PortalTokenError, resolvePortalToken } from "../portal-tokens/tokens";
@@ -69,13 +70,13 @@ export const getInvoice = cache(async (businessId: string, invoiceId: string): P
  * total. Same "no PostgREST embed" join-in-JS pattern as every other list query here. */
 export const listInvoices = cache(async (businessId: string): Promise<InvoiceListItem[]> => {
   const core = await coreClient();
-  const { data: docs, error } = await core
+  const { data: docs, error } = await allRows(() => core
     .from("documents")
     .select(INVOICE_SELECT)
     .eq("business_id", businessId)
     .eq("doc_type", "invoice")
     .eq("source_module", "fsm")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }));
   if (error) throw error;
   if (docs.length === 0) return [];
 
@@ -85,22 +86,21 @@ export const listInvoices = cache(async (businessId: string): Promise<InvoiceLis
 
   const fsm = await createCoreClient({ schema: "fsm" });
   const [jobsRes, partiesRes, balances] = await Promise.all([
-    jobIds.length ? fsm.from("jobs").select("id, number").in("id", jobIds) : Promise.resolve({ data: [], error: null }),
-    core.from("parties").select("id, name").in("id", partyIds),
-    Promise.all(invoices.map((i) => getDocumentBalance(i.id))),
+    jobIds.length ? allRowsIn(jobIds, (batch) => fsm.from("jobs").select("id, number").in("id", batch)) : Promise.resolve({ data: [], error: null }),
+    allRowsIn(partyIds, (batch) => core.from("parties").select("id, name").in("id", batch)),
+    getDocumentBalances(invoices.map((i) => i.id)),
   ]);
   if (jobsRes.error) throw jobsRes.error;
   if (partiesRes.error) throw partiesRes.error;
 
   const jobNumberById = new Map(jobsRes.data.map((j: { id: string; number: string | null }) => [j.id, j.number]));
   const partyNameById = new Map(partiesRes.data.map((p) => [p.id, p.name]));
-  const balanceByDocId = new Map(balances.filter((b) => b !== null).map((b) => [b!.document_id, b!.balance_amount]));
-
+  
   return invoices.map((invoice) => ({
     ...invoice,
     party_name: partyNameById.get(invoice.party_id) ?? "Unknown customer",
     job_number: invoice.job_id ? jobNumberById.get(invoice.job_id) ?? null : null,
-    balance_amount: balanceByDocId.get(invoice.id) ?? invoice.total_amount,
+    balance_amount: balances.get(invoice.id)?.balance_amount ?? invoice.total_amount,
   }));
 });
 

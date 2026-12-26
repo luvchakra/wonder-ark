@@ -1,3 +1,4 @@
+import { allRows, allRowsIn } from "../db/read-all";
 import { createClient } from "../db/server";
 import type { DocumentAging, DocumentBalance, Payment, PaymentAllocation } from "./types";
 
@@ -7,21 +8,21 @@ function coreClient() {
 
 export async function listPaymentsForBusiness(businessId: string): Promise<Payment[]> {
   const supabase = await coreClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("payments")
     .select("*")
     .eq("business_id", businessId)
-    .order("payment_date", { ascending: false });
+    .order("payment_date", { ascending: false }));
   if (error) throw error;
   return data;
 }
 
 export async function listAllocationsForPayment(paymentId: string): Promise<PaymentAllocation[]> {
   const supabase = await coreClient();
-  const { data, error } = await supabase
+  const { data, error } = await allRows(() => supabase
     .from("payment_allocations")
     .select("*")
-    .eq("payment_id", paymentId);
+    .eq("payment_id", paymentId));
   if (error) throw error;
   return data;
 }
@@ -33,10 +34,10 @@ export async function listAllocationsForPayment(paymentId: string): Promise<Paym
  * without owning payment data itself. */
 export async function listPaymentsForDocument(documentId: string): Promise<(Payment & { allocated_amount: number })[]> {
   const supabase = await coreClient();
-  const { data: allocations, error: allocError } = await supabase
+  const { data: allocations, error: allocError } = await allRows(() => supabase
     .from("payment_allocations")
     .select("payment_id, amount")
-    .eq("document_id", documentId);
+    .eq("document_id", documentId));
   if (allocError) throw allocError;
 
   // SEC-7: a voided payment's allocations are released, so it no longer shows up through
@@ -45,10 +46,10 @@ export async function listPaymentsForDocument(documentId: string): Promise<(Paym
   const [{ data: payments, error: paymentsError }, { data: voided, error: voidedError }] = await Promise.all([
     allocations.length === 0
       ? Promise.resolve({ data: [] as Payment[], error: null })
-      : supabase.from("payments").select("*").in("id", allocations.map((a) => a.payment_id)),
+      : allRowsIn(allocations.map((a) => a.payment_id), (batch) => supabase.from("payments").select("*").in("id", batch)),
     // A string, so PostgREST reads it as jsonb containment -- an array argument would be
     // sent as a Postgres array literal.
-    supabase.from("payments").select("*").contains("voided_allocations", JSON.stringify([{ document_id: documentId }])),
+    allRows(() => supabase.from("payments").select("*").contains("voided_allocations", JSON.stringify([{ document_id: documentId }]))),
   ]);
   if (paymentsError) throw paymentsError;
   if (voidedError) throw voidedError;
@@ -81,13 +82,20 @@ export async function getDocumentBalance(
   return data;
 }
 
+/** What is still owed on each of these documents, by document id. */
+export async function getDocumentBalances(documentIds: string[]): Promise<Map<string, DocumentBalance>> {
+  const supabase = await coreClient();
+  const { data, error } = await allRowsIn(documentIds, (batch) => supabase.from("document_balances").select("*").in("document_id", batch), "document_id");
+  if (error) throw error;
+  return new Map((data as DocumentBalance[]).map((b) => [b.document_id, b]));
+}
+
 export async function listAgingForBusiness(businessId: string): Promise<DocumentAging[]> {
   const supabase = await coreClient();
-  const { data, error } = await supabase
-    .from("document_aging")
-    .select("*")
-    .eq("business_id", businessId)
-    .order("days_overdue", { ascending: false });
+  const { data, error } = await allRows(
+    () => supabase.from("document_aging").select("*").eq("business_id", businessId).order("days_overdue", { ascending: false }),
+    "document_id",
+  );
   if (error) throw error;
   return data;
 }

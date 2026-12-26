@@ -1,7 +1,7 @@
 // EXP-FIN-13 -- Filing Readiness export (/finance/filing-readiness).
 import type { ExportAdapter } from "@cofounderai/core/exports/server";
-import { listUnpostedDocuments, type UnpostedDocument } from "../lib/accounting/dashboard-queries";
-import { listBankAccounts, listBankTransactions } from "../lib/accounting/banking-queries";
+import { listUnpostedDocumentsBetween, type UnpostedDocument } from "../lib/accounting/dashboard-queries";
+import { countUnmatchedBankLines } from "../lib/accounting/banking-queries";
 import { assessFilingReadiness, type ReadinessCheck } from "../lib/accounting/filing-readiness";
 import { listAccountingPeriods } from "../lib/accounting/queries";
 import { periodForDate } from "../lib/accounting/periods";
@@ -45,25 +45,19 @@ export const financeFilingReadinessExport: ExportAdapter<Filters> = {
   async load(context, filters) {
     const businessId = context.businessId;
     const selected = await resolveFiscalMonth(businessId, filters.period);
-    const [{ ledger, sales, twoB, reconciliation, itc }, unposted, periods, bankAccounts, currency] = await Promise.all([
+    const [{ ledger, sales, twoB, reconciliation, itc }, unposted, periods, unmatchedBankLines, currency] = await Promise.all([
       loadGstPeriodPosition(businessId, selected),
-      listUnpostedDocuments(businessId),
+      listUnpostedDocumentsBetween(businessId, selected.startDate, selected.endDate),
       listAccountingPeriods(businessId),
-      listBankAccounts(businessId),
+      countUnmatchedBankLines(businessId, selected.startDate, selected.endDate),
       getLedgerCurrency(businessId),
     ]);
 
-    const bankLines = await Promise.all(bankAccounts.map((account) => listBankTransactions(businessId, account.id)));
-    const unmatchedBankLines = bankLines
-      .flat()
-      .filter((line) => line.status === "unmatched" && line.txn_date >= selected.startDate && line.txn_date <= selected.endDate).length;
-
-    const unpostedInPeriod = unposted.filter((d) => d.doc_date >= selected.startDate && d.doc_date <= selected.endDate);
     const invalidGstinCount = sales.b2b.filter((row) => !row.gstin).length;
 
     const readiness = assessFilingReadiness({
       hasAccounts: ledger.hasAccounts,
-      unpostedCount: unpostedInPeriod.length,
+      unpostedCount: unposted.length,
       ledgerAgreesWithReturn: reconciliation.agrees,
       ledgerReturnGap: reconciliation.largestGap,
       itcAtRisk: itc.atRisk,
@@ -74,7 +68,7 @@ export const financeFilingReadinessExport: ExportAdapter<Filters> = {
     });
 
     const figures: Record<string, { amount: number | null; count: number | null }> = {
-      posted: { amount: null, count: unpostedInPeriod.length },
+      posted: { amount: null, count: unposted.length },
       reconciled: { amount: reconciliation.largestGap, count: null },
       itc: { amount: itc.atRisk, count: null },
       gstin: { amount: null, count: invalidGstinCount },
@@ -115,7 +109,7 @@ export const financeFilingReadinessExport: ExportAdapter<Filters> = {
         },
         {
           sheetName: "Unposted documents",
-          rows: unpostedInPeriod,
+          rows: unposted,
           columns: [
             { key: "period", header: "Period", getValue: () => selected.gstPeriod },
             { key: "type", header: "Document type", getValue: (d: UnpostedDocument) => humanizeCode(d.doc_type) },
