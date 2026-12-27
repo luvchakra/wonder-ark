@@ -75,30 +75,47 @@ export function founderCheck(body) {
   return /^(none|no|n\/a|-)?\.?$/i.test(text) ? "" : text;
 }
 
+const NAME = String.raw`(?:"[^"]*"|[\w%]+)(?:\.(?:"[^"]*"|[\w%]+))*`;
+/** One step of an "alter table", at its start or after a comma. The word "column" may be left out everywhere. */
+const step = (what) => new RegExp(String.raw`^alter\s+(?:foreign\s+)?table\s+(?:[\s\S]*,|(?:if\s+exists\s+)?(?:only\s+)?${NAME}\s*\*?)\s*\b${what}`, "i");
 const BREAKING = [
-  [/\bdrop\s+(table|column|schema|type|view)\b/i, "removes stored data or its structure"],
+  [/\bdrop\s+(table|column|attribute|schema|type|domain|view|materialized\s+view|foreign\s+table|sequence|extension|owned|database)\b/i, "removes stored data or its structure"],
+  [step(String.raw`drop\b(?!\s+constraint\b)`), "removes stored data or its structure"],
   [/\btruncate\b/i, "empties a table"],
   [/\bdelete\s+from\b|\bthen\s+delete\b/i, "deletes stored rows"],
-  [/\brename\s+(to|column)\b/i, "renames stored data"],
-  [/\balter\s+column\s+\S+\s+(set\s+data\s+)?type\b/i, "changes the type of stored data"],
+  [/\brename\s+(to|column|attribute|value)\b/i, "renames stored data"],
+  [step(String.raw`rename\b(?!\s+constraint\b)`), "renames stored data"],
+  [/\balter\s+(column|attribute)\s+\S+\s+(set\s+data\s+)?type\b/i, "changes the type of stored data"],
+  [step(String.raw`alter\s+${NAME}\s+(?:set\s+data\s+)?type\b`), "changes the type of stored data"],
   [/\bset\s+not\s+null\b/i, "makes stored data required"],
 ];
 /**
- * What a migration does to data already stored. A function's body doesn't run when it is applied, so it doesn't
- * count; a DO block's does. Rights ("revoke truncate") and the name of a function aren't data either. Filling a
- * column or a table that the same file adds overwrites nothing.
+ * What a migration does to data already stored. A function's body counts only when the same file runs it, and a DO
+ * block's always does, with the SQL it writes as text. Rights ("revoke truncate") and the name of a function aren't
+ * data. Filling a column or a table that the same file adds overwrites nothing. A function that is in the database
+ * already can't be looked into from here: docs/releases.md says what to do then.
  */
 export function dataChange(sql) {
-  const quiet = /^(grant|revoke|comment|alter\s+default\s+privileges|(create(\s+or\s+replace)?|alter)\s+(function|procedure|trigger|policy|role|index|constraint)|drop\s+(function|trigger|policy|index))\b/i;
-  const bodies = [];
-  const plain = sql
-    .replace(/--.*$/gm, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(\bdo\s+(?:language\s+\w+\s+)?)?(\$\w*\$)([\s\S]*?)\2/gi, (_, runs, _tag, body) => (runs ? (bodies.push(body), "") : "''"))
+  const quiet = /^(grant|revoke|comment|alter\s+default\s+privileges|(create(\s+or\s+replace)?|alter)\s+(function|procedure|trigger|policy|role|index|constraint)|drop\s+(function|procedure|trigger|policy|index))\b/i;
+  const text = sql.replace(/--.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  const functions = [...text.matchAll(/\bcreate\s+(?:or\s+replace\s+)?(?:function|procedure)\s+(?:"?\w+"?\.)?"?(\w+)"?\s*\([\s\S]*?(\$\w*\$)([\s\S]*?)\2/gi)].map((m) => ({ name: m[1], body: m[3] }));
+  const run = [];
+  const plain = text
+    .replace(/(\bdo\s+(?:language\s+\w+\s+)?)?(\$\w*\$)([\s\S]*?)\2/gi, (_, runs, _tag, body) => (runs ? (run.push(body), "") : "''"))
     .replace(/'(?:[^']|'')*'/g, "''");
-  const statements = plain.split(";").map((s) => s.trim()).filter((s) => s && !quiet.test(s));
+  const statements = plain
+    .split(";")
+    // Inside a body a statement can follow "begin", "then", "else" or "loop".
+    .map((s) => s.trim().replace(/^(?!merge|insert|with|create|select)[\s\S]*?\b(?:begin|then|else|loop)\s+(?=(?:alter|update|insert|drop|delete|merge|truncate)\b)/i, ""))
+    .filter((s) => s && !quiet.test(s));
+  const calls = statements.filter((s) => /^(?:begin\s+)?(select|perform|call|with|execute)\b/i.test(s));
+  const runs = (f) => !run.includes(f.body) && new RegExp(String.raw`\b${f.name}"?\s*\(`, "i").test([...calls, ...run].join("\n"));
+  for (let f; (f = functions.find(runs)); ) run.push(f.body); // one function can call the next
+  // SQL written as text: execute 'drop table a', or execute format('…').
+  const written = run.filter((b) => /\bexecute\b/i.test(b)).flatMap((b) => [...b.matchAll(/'((?:[^']|'')*)'|(\$\w*\$)([\s\S]*?)\2/g)].map((m) => (m[1] ?? m[3]).replace(/''/g, "'")));
+
   const names = (re) => new Set([...plain.matchAll(re)].map((m) => m[1].toLowerCase()));
-  const added = names(/\badd\s+column\s+(?:if\s+not\s+exists\s+)?"?(\w+)/gi);
+  const added = names(/\badd\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?"?(?!(?:constraint|primary|unique|check|foreign|exclude|column|if)\b)(\w+)/gi);
   const created = names(/\bcreate\s+table\s+([\w."]+)/gi); // not "if not exists": that table may be there already, with rows
   /** Does "set a = 1, b = 2 from …" touch a column that had values before this file? */
   const old = (set) => {
@@ -114,7 +131,7 @@ export function dataChange(sql) {
     const merge = /\bmerge\s+into\s+(?:only\s+)?([\w."]+)[\s\S]*?\bthen\s+update\s+set\s+([\s\S]*)/i.exec(s);
     return [update, upsert, merge].some((m) => m && !created.has(m[1].toLowerCase()) && old(m[2]));
   });
-  return unique([...BREAKING.filter(([re]) => statements.some((s) => re.test(s))).map(([, what]) => what), ...(overwrites ? ["overwrites stored values"] : []), ...bodies.flatMap(dataChange)]);
+  return unique([...BREAKING.filter(([re]) => statements.some((s) => re.test(s))).map(([, what]) => what), ...(overwrites ? ["overwrites stored values"] : []), ...[...run, ...written].flatMap(dataChange)]);
 }
 
 /** A test report as counts and the first failures. Reads Playwright's JSON and any JUnit file (node --test, Vitest, Jest). */

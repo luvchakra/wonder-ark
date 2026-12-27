@@ -47,13 +47,14 @@ jobs:
           ref: ${{ env.RELEASE_SHA }}
           persist-credentials: false
       - if: env.RUN_TESTS == 'true' || env.RUN_LIVE == 'true'
-        run: npm ci --no-audit --no-fund && cd apps/web && npx playwright install --with-deps chromium
+        run: npm ci --no-audit --no-fund
 
       - name: Live check
         id: live
         if: env.RUN_LIVE == 'true'
         continue-on-error: true
         env:
+          SMOKE_CHANNEL: chrome # already on the machine, so no browser is downloaded
           RELEASE_SHA: "" # it was seen live before this started; a newer one may have replaced it since
         run: node scripts/smoke.mjs "$LIVE_URL" test-results/live.json
       - name: Report the live check
@@ -62,6 +63,9 @@ jobs:
           OUTCOME: ${{ steps.live.outcome }}
         run: node scripts/release.mjs stage live "$OUTCOME" --site "$LIVE_URL" --suite "Checks of the live site=apps/web/test-results/live.json"
 
+      - if: always() && env.RUN_TESTS == 'true'
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
       - name: Automatic tests
         id: tests
         if: always() && env.RUN_TESTS == 'true'
