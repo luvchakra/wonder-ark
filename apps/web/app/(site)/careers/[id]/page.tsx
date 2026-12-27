@@ -1,7 +1,7 @@
 import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
 import { cache } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ArrowLeft } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
 import { SITE_URL } from "@cofounderai/core/site";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@cofounderai/core/ui/button";
 import { toast } from "@cofounderai/core/ui/sonner";

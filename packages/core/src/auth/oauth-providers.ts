@@ -8,13 +8,13 @@ import { cache } from "react";
  * button at all: it looks like the supported way in, and clicking it comes back with
  * Supabase's own "Unsupported provider: provider is not enabled", which reads as a fault
  * in the app rather than an unfinished setup step. Asking the project itself means a
- * button appears the moment an operator enables its provider in the Supabase dashboard --
+ * button appears within the hour after an operator enables its provider in the Supabase dashboard --
  * no redeploy, no env var to remember to flip in a second place.
  *
  * `/auth/v1/settings` is a public, unauthenticated endpoint (it only needs the
  * publishable key, the same key the browser already carries) whose whole purpose is
  * telling a client what the project supports. It answers in a few milliseconds and is
- * cached for five minutes, so the login page -- the first thing every returning founder
+ * cached for an hour, so the login page -- the first thing every returning founder
  * loads -- does not pay for this on every request.
  */
 
@@ -35,7 +35,7 @@ export function isOAuthProvider(value: unknown): value is OAuthProvider {
 
 type AuthSettings = { external?: Record<string, boolean> };
 
-const SETTINGS_CACHE_SECONDS = 300;
+const SETTINGS_CACHE_SECONDS = 3600;
 
 const allEnabled = (): Record<OAuthProvider, boolean> => ({ google: true, azure: true, linkedin_oidc: true });
 

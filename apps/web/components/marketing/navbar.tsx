@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { Menu, X } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";

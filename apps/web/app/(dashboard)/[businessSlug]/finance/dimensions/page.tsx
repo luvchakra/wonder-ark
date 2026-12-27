@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { hasPermission } from "@cofounderai/core/rbac/require-permission";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 
 /** "What you can do" list for an AI/BYOK provider failure -- shared between the
  * full-page AiErrorNotice boundary and AiActionForm's inline error. */

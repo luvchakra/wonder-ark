@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@cofounderai/core/ui/table";
 import { campaignTotals, formatMetric } from "../../lib/marketing/metrics";
 import { MARKETING_CHANNEL_LABEL, type CampaignMetricRow, type MarketingCampaign } from "../../lib/marketing/types";

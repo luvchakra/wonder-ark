@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { EmptyState } from "@cofounderai/core/ui/empty-state";
 import type { OfferingPortfolioRow } from "../../lib/portfolio/types";
 

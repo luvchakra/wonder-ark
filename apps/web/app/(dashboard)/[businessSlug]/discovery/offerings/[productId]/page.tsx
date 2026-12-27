@@ -3,7 +3,7 @@ import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { getProduct, getWorkspaceForProduct } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { getIcpProfile } from "@cofounderai/module-discovery/lib/icp/queries";
 import { SetupView } from "./setup-view";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { FindView } from "./prospects/discover/find-view";
 
 /**

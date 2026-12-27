@@ -33,8 +33,10 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except static assets and image optimization files.
+     * Match all request paths except static assets, image optimization files, and the few
+     * paths that are the same for everyone or check their own secret (the scheduled jobs).
+     * None of those reads a session, and each match costs server time.
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico$|manifest.webmanifest$|robots.txt$|sitemap.xml$|api/version$|api/health$|api/cron/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

@@ -152,8 +152,8 @@ deploy, nothing to rebuild.
    the same build works in local dev, previews and production — but every
    origin you want that to work from has to be on this allowlist.
 
-That is the whole of it. Within five minutes (the button's cached view of
-the project's settings) — or immediately on the next cold start — the
+That is the whole of it. Within an hour (the button's cached view of
+the project's settings), or at once after a new release, the
 Google button appears on both the login and signup pages.
 
 ### Checking it worked
@@ -179,7 +179,7 @@ goes to the same address Google verified.
 **Continue with Microsoft** and **Continue with LinkedIn** work exactly like
 the Google button (§2): the code is already in place, each button is hidden
 until its provider is switched on for the deployment, and turning one on is a
-configuration change only — nothing to redeploy. Within about five minutes of
+configuration change only — nothing to redeploy. Within about an hour of
 enabling a provider its button appears on both the login and the signup page.
 
 For each provider you do the same two things as for Google:

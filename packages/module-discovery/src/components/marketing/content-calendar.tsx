@@ -1,5 +1,5 @@
 import { localToday } from "@cofounderai/core/lib/business-time";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { CONTENT_STATUS_LABEL, type MarketingContent } from "../../lib/marketing/types";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

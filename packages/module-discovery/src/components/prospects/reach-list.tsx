@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { Input } from "@cofounderai/core/ui/input";

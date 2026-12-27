@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { AlertTriangle } from "lucide-react";
 import { formatDate } from "@cofounderai/core/lib/format";
 import { cn } from "@cofounderai/core/lib/utils";

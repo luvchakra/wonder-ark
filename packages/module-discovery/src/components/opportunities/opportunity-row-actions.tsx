@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
 import { Button, buttonVariants } from "@cofounderai/core/ui/button";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { DASHBOARD_BIN_LABEL } from "../../lib/opportunities/dashboard";
 import type { AccountOfferingEntry, CrossOfferingAccount } from "../../lib/portfolio/types";

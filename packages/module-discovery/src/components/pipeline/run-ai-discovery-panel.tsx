@@ -2,7 +2,7 @@
 
 import { formatDateTime } from "@cofounderai/core/lib/format";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Circle, HelpCircle, Loader2, RotateCcw, Sparkles, XCircle } from "lucide-react";
 import { Button, buttonVariants } from "@cofounderai/core/ui/button";

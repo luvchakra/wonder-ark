@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { getPlatformPlan } from "@cofounderai/core/admin/platform-plans";
 import { listPlanModuleEntitlements } from "@cofounderai/core/admin/platform-plan-modules";
 import { listPlanLimits } from "@cofounderai/core/admin/platform-plan-limits";

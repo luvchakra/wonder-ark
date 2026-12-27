@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getCurrentAccount } from "@cofounderai/module-discovery/lib/tenancy/queries";

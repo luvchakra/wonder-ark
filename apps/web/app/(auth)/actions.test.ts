@@ -537,8 +537,11 @@ describe("signInWithOAuthProvider — Microsoft and LinkedIn", () => {
     // never bound with.
     const forged = signInWithOAuthProvider as (...args: unknown[]) => Promise<void>;
     await captureRedirect(() => forged("google", "https://evil.example"));
+    await captureRedirect(() => signInWithOAuthProvider("google", form({ next: "https://evil.example" })));
 
-    expect(auth.signInWithOAuth.mock.calls[0]![0].options.redirectTo).toBe(`${ORIGIN}/auth/callback?next=/dashboard`);
+    for (const [args] of auth.signInWithOAuth.mock.calls) {
+      expect(args.options.redirectTo).toBe(`${ORIGIN}/auth/callback?next=/dashboard`);
+    }
   });
 });
 
@@ -546,7 +549,7 @@ describe("signInWithOAuthProvider — back to a help page", () => {
   it("carries a help page through the callback", async () => {
     const auth = mockAuth();
 
-    await captureRedirect(() => signInWithOAuthProvider("google", "/help/getting-started"));
+    await captureRedirect(() => signInWithOAuthProvider("google", form({ next: "/help/getting-started" })));
 
     expect(auth.signInWithOAuth.mock.calls[0]![0].options.redirectTo).toBe(`${ORIGIN}/auth/callback?next=/help/getting-started`);
   });
@@ -554,7 +557,7 @@ describe("signInWithOAuthProvider — back to a help page", () => {
   it("drops anything that isn't a help page", async () => {
     const auth = mockAuth();
 
-    await captureRedirect(() => signInWithOAuthProvider("google", "/platform/settings"));
+    await captureRedirect(() => signInWithOAuthProvider("google", form({ next: "/platform/settings" })));
 
     expect(auth.signInWithOAuth.mock.calls[0]![0].options.redirectTo).toBe(`${ORIGIN}/auth/callback?next=/dashboard`);
   });

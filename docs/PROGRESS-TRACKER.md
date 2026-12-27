@@ -1270,7 +1270,7 @@ Source: [`docs/plan/16-BRANDING-BACKLOG.md`](./plan/16-BRANDING-BACKLOG.md)
 | `BRAND-11` | Email/documents | ✅ Done | `packages/core/src/email/render.test.ts` +1 |
 | `BRAND-12` | Visual QA | ✅ Done | `apps/web/e2e/authenticated/branding.spec.ts` +1 |
 | `BRAND-13` | Install banner | ✅ Done | `apps/web/app/layout.tsx` +8 |
-| `BRAND-14` | Name, logo and colours managed from the admin portal | ✅ Done | `apps/web/app/api/brand/icon/route.ts` +36 |
+| `BRAND-14` | Name, logo and colours managed from the admin portal | ✅ Done | `apps/web/app/api/brand/icon/route.ts` +37 |
 
 ## Discovery — prospect data and consumer discovery
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { listBusinesses } from "@cofounderai/module-discovery/lib/tenancy/queries";
 import { resolveBusinessSlugById } from "@cofounderai/core/businesses/resolve";
 import { getBusinessSubscription } from "@cofounderai/core/billing/overview";

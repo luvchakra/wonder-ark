@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { createClient } from "@cofounderai/core/db/server";
 import { RecoveryHashHandler } from "@/components/auth/recovery-hash-handler";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";

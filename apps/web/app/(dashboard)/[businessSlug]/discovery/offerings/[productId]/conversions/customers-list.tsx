@@ -1,5 +1,5 @@
 import { formatDate } from "@cofounderai/core/lib/format";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import type { ProspectWithPipeline } from "@cofounderai/module-discovery/lib/prospects/queries";
 import { getHandoffStatusForProspect } from "@cofounderai/module-fsm/contract/index";
 import { CreateOpportunityButton } from "./create-opportunity-button";

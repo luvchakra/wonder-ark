@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition, type DragEvent } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { toast } from "@cofounderai/core/ui/sonner";
 import type { Opportunity, OpportunityStage } from "@cofounderai/module-crm/lib/opportunities/types";
 

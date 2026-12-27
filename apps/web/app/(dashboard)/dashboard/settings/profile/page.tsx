@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@cofounderai/core/db/server";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { buttonVariants } from "@cofounderai/core/ui/button-variants";
 import { ProfileCard } from "@/components/settings/profile-card";
 import { contactEmail } from "@/lib/legal";

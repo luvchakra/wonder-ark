@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "../navigation/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { cn } from "../../lib/utils";

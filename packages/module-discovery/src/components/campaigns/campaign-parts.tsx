@@ -1,5 +1,5 @@
 import { brandName } from "@cofounderai/core/lib/brand";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ChevronDown } from "lucide-react";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import { Badge } from "@cofounderai/core/ui/badge";

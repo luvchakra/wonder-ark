@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { CheckCircle2, Circle } from "lucide-react";
 import type { WizardStep } from "../../lib/activation/types";
 

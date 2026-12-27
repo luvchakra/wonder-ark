@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Check } from "lucide-react";
 import type { PlanOption, SubscriptionTax } from "@cofounderai/core/billing/overview";
 import { Button } from "@cofounderai/core/ui/button";

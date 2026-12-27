@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";

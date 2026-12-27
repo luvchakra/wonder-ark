@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Landmark, Receipt, Wallet } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
 import { StatCard } from "@cofounderai/core/ui/stat-card";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   AlertTriangle,

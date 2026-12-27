@@ -17,6 +17,7 @@ const AUTHORED = new Set([
   "packages/core/src/lib/brand.ts",
   "packages/core/src/help/faq.ts",
   "packages/core/src/admin/platform-key-registry.ts",
+  "packages/core/src/email/portal-emails.ts",
 ]);
 
 const READS_BRAND = /^(brand|brandName|withBrandName|brandHex|brandTitle|brandTitleTemplate|brandDescription|brandThemeColor|brandMetadataIcons|brandManifestIcons)$/;

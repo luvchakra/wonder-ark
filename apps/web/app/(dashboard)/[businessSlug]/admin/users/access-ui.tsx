@@ -1,5 +1,5 @@
 import { formatDate } from "@cofounderai/core/lib/format";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ShieldAlert } from "lucide-react";
 import { moduleRegistry } from "@cofounderai/module-registry";
 import { ModuleIcon } from "@cofounderai/core/shell/module-icon";

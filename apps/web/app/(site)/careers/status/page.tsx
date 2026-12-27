@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { careerApplicationStatus, failureMessage } from "@cofounderai/core/careers/wonderjobs";
 import { careersRateLimited } from "@/lib/careers-rate-limit";
 import { CareersNotice, CareersShell } from "../careers-ui";

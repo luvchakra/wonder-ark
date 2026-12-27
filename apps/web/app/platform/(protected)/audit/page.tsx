@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { listAuditLogActors, searchPlatformAuditLog } from "@cofounderai/core/admin/platform-audit-log";
 import { AuditSearchExplorer } from "./audit-search-explorer";
 

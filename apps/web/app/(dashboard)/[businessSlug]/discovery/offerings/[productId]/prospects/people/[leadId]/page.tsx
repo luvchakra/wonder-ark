@@ -1,5 +1,5 @@
 import { DEFAULT_TIME_ZONE } from "@cofounderai/core/lib/business-time";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { Input } from "@cofounderai/core/ui/input";

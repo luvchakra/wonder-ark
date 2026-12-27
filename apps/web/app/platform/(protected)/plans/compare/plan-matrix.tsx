@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { toast } from "sonner";
 import type { PlatformPlan } from "@cofounderai/core/admin/platform-plans";
 import { Switch } from "@cofounderai/core/ui/switch";

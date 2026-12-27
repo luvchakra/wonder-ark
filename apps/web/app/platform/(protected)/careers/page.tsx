@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { SITE_URL } from "@cofounderai/core/site";
 import { getCareersKeyStatus } from "@cofounderai/core/careers/connection";
 import { CareersKeyControls } from "./careers-key-controls";

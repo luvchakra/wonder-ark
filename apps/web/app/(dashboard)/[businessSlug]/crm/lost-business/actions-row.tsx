@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ChevronDown, X } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";
 import {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ShieldCheck } from "lucide-react";
 import { isHiddenHref } from "@cofounderai/core/lib/launch-features";
 import { Button } from "@cofounderai/core/ui/button";

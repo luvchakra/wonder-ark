@@ -1,5 +1,5 @@
 import { formatDateTime } from "@cofounderai/core/lib/format";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { PIPELINE_STAGE_LABEL } from "../../lib/pipeline/types";
 import type { PipelineRun, PipelineRunStatus, PipelineRunTrigger, PipelineStageRun } from "../../lib/pipeline/types";

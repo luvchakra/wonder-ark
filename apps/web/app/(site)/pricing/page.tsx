@@ -1,6 +1,6 @@
 import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Check, Mail } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
 import { FREE_UNTIL, FREE_USE_LINE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
@@ -22,10 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // The plan catalogue is edited by a superadmin on /platform/plans, so this page is
-// prerendered and refreshed every five minutes (same as the login page's branding) rather
-// than rendered per request -- a price change shows up within five minutes, and the page
-// itself comes off the CDN.
-export const revalidate = 300;
+// prerendered and refreshed when a plan is saved there, and hourly as a backstop, rather than rendered per
+// request: the page itself comes off the CDN.
+export const revalidate = 3600;
 
 /** Things every plan includes because of how the platform is built (ADR-4/ADR-9), not
  * because of any plan setting -- so they are true whatever a superadmin configures. */

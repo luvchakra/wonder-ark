@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { History } from "lucide-react";
 import { listAuditActors, listAuditLogForBusiness } from "@cofounderai/core/audit/queries";
 import { ACTION_LABEL } from "@cofounderai/core/audit/format";

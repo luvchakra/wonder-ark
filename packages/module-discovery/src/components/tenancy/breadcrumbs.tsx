@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ChevronRight } from "lucide-react";
 
 /** Hierarchical context once a business (or product) has been clicked into --

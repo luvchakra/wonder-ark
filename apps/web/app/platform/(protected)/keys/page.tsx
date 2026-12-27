@@ -1,6 +1,6 @@
 import { formatDate } from "@cofounderai/core/lib/format";
 import { withBrandName } from "@cofounderai/core/lib/brand";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { getPlatformKeysOverview, type PlatformKeyStatus } from "@cofounderai/core/admin/platform-keys";
 import { PLATFORM_AI_KEY_ENV, PLATFORM_KEY_GROUP_LABEL, type PlatformKeyGroup } from "@cofounderai/core/admin/platform-key-registry";

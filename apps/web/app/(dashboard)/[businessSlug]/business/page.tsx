@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";
 import { Globe, Sparkles, CreditCard, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
 import {
   getBusiness,

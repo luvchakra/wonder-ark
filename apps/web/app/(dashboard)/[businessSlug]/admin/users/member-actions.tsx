@@ -2,7 +2,7 @@
 // RBAC-16 -- changing a role shows the permissions added and removed (role comparison) before confirming.
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useRouter } from "next/navigation";
 import { Crown, Lock, MoreHorizontal, ShieldCheck, UserCheck, UserMinus, UserX, Eye } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";

@@ -6,7 +6,7 @@ vi.mock("@cofounderai/core/db/admin", () => ({
 }));
 
 import { GET } from "./route";
-import { GET as version } from "../version/route";
+import { GET as version, dynamic } from "../version/route";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -27,10 +27,9 @@ describe("ARK-01: what the release pipeline asks a site", () => {
     }
   });
 
-  it("answers with the first 12 characters of the commit, never cached", async () => {
+  it("answers with the first 12 characters of the commit, from a copy saved with the build", async () => {
     vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "0123456789abcdef0123");
-    const res = version();
-    expect(await res.json()).toEqual({ version: "0123456789ab" });
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await version().json()).toEqual({ version: "0123456789ab" });
+    expect(dynamic).toBe("force-static");
   });
 });

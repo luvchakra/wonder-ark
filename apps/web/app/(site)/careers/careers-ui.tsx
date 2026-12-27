@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { jobTypeLabel, salaryLabel, workModeLabel, type CareerJob } from "@cofounderai/core/careers/format";
 import type { WonderJobsFailure } from "@cofounderai/core/careers/wonderjobs";
 

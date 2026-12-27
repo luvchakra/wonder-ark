@@ -1,5 +1,5 @@
 import { formatDate } from "@cofounderai/core/lib/format";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { StatusBadge, type StatusTone } from "@cofounderai/core/ui/status-badge";
 import { SUBSCRIPTION_STATUS_LABEL } from "@cofounderai/core/billing/state";
 import type { PaymentStatus, SubscriptionStatus } from "@cofounderai/core/billing/subscription-types";

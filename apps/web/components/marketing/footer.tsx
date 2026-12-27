@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { FREE_USE_LINE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
 import { brand, brandName } from "@cofounderai/core/lib/brand";

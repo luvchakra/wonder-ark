@@ -1,21 +1,36 @@
 "use client";
 
-import { useActionState } from "react";
-import Link from "next/link";
+import { Suspense, useActionState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "@cofounderai/core/navigation/link";
 import { Input } from "@cofounderai/core/ui/input";
 import { PasswordInput } from "@cofounderai/core/ui/password-input";
 import { Label } from "@cofounderai/core/ui/label";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import { heldMemberSource } from "../member-source/storage";
+import { signInReturnPath } from "@cofounderai/core/help/access";
 import { ResendConfirmation } from "./resend-confirmation";
 import { signInWithOAuthProvider, type AuthActionState } from "@/app/(auth)/actions";
 import { OAUTH_PROVIDERS, OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@cofounderai/core/auth/oauth-providers";
+
+/** Where sign-in goes back to (`/login?next=`, see core/help/access.ts). Read in the browser so
+ * the page itself is a saved copy, not rendered for each visit; the server re-checks the value, so nothing sent
+ * from here can steer the redirect elsewhere. */
+function ReturnToField() {
+  const returnTo = signInReturnPath(useSearchParams().get("next"));
+  return returnTo ? <input type="hidden" name="next" value={returnTo} /> : null;
+}
+
+const returnToField = (
+  <Suspense fallback={null}>
+    <ReturnToField />
+  </Suspense>
+);
 
 export function AuthForm({
   mode,
   action,
   providers,
-  returnTo = null,
 }: {
   mode: "login" | "signup";
   action: (
@@ -25,9 +40,6 @@ export function AuthForm({
   /** Which sign-in providers this deployment's Supabase project actually has turned on.
    * A button that cannot work is worse than no button -- see core/auth/oauth-providers.ts. */
   providers: Record<OAuthProvider, boolean>;
-  /** A help page to come back to after sign-in (core/help/access.ts); the server
-   * re-checks it, so nothing sent from here can steer the redirect elsewhere. */
-  returnTo?: string | null;
 }) {
   const [state, formAction] = useActionState<AuthActionState, FormData>(
     action,
@@ -49,7 +61,7 @@ export function AuthForm({
         className="flex flex-col gap-4"
       >
         {!isLogin ? <input type="hidden" name="memberSource" /> : null}
-        {returnTo ? <input type="hidden" name="next" value={returnTo} /> : null}
+        {isLogin ? returnToField : null}
         {!isLogin ? (
           <div className="flex flex-col gap-2">
             <Label htmlFor="name">Name</Label>
@@ -101,7 +113,8 @@ export function AuthForm({
 
           <div className="flex flex-col gap-2">
             {enabledProviders.map((provider) => (
-              <form key={provider} action={signInWithOAuthProvider.bind(null, provider, returnTo)}>
+              <form key={provider} action={signInWithOAuthProvider.bind(null, provider)}>
+                {isLogin ? returnToField : null}
                 <SubmitButton variant="outline" className="w-full" pendingText="Redirecting…">
                   <ProviderMark provider={provider} />
                   Continue with {OAUTH_PROVIDER_LABELS[provider]}

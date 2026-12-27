@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { listPlatformSubscriptions } from "@cofounderai/core/admin/platform-billing-ops";
 import { SUBSCRIPTION_STATUS_LABEL } from "@cofounderai/core/billing/state";
 import type { SubscriptionStatus } from "@cofounderai/core/billing/subscription-types";
