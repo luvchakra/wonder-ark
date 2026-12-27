@@ -114,7 +114,7 @@ async function recordCrash(crash: Crash, source: CrashInput["source"], now: Date
       failure = `The limit of ${CRASH_EMAILS_PER_DAY[source]} crash emails a day was reached.`;
     } else {
       const severity = crash.severity === "critical" ? "Critical" : "Warning";
-      const result = await emailOperators(await operatorEmails(), `[${severity}] ${crash.message}`, emailBody(crash, details));
+      const result = await emailOperators("crash-alert", await operatorEmails(), `[${severity}] ${crash.message}`, emailBody(crash, details));
       if (result.status !== "sent") failure = result.reason;
       retry = result.status === "failed";
     }

@@ -59,7 +59,8 @@ describe("reportCrash", () => {
     await crash(20);
     await crash(40);
     expect(h.emailOperators).toHaveBeenCalledTimes(1);
-    const [to, subject, body] = h.emailOperators.mock.calls[0]!;
+    const [id, to, subject, body] = h.emailOperators.mock.calls[0]!;
+    expect(id).toBe("crash-alert");
     expect(to).toEqual(["ops@example.org"]);
     expect(subject).toBe("[Critical] WonderArk crashed on /[businessSlug]/crm (Error)");
     expect(subject + body + JSON.stringify(rows)).not.toContain("Asha");
@@ -91,6 +92,14 @@ describe("reportCrash", () => {
     await crash(90);
     expect(h.emailOperators).toHaveBeenCalledTimes(1);
     expect(rows[0]).toMatchObject({ notified_at: null, notify_error: "Connection ended" });
+  });
+
+  it("doesn't try again when the owner switched the email off", async () => {
+    h.emailOperators.mockResolvedValueOnce({ status: "off", reason: "Switched off" });
+    await crash(0);
+    await crash(90);
+    expect(h.emailOperators).toHaveBeenCalledTimes(1);
+    expect(rows[0]).toMatchObject({ notified_at: null, notify_error: "Switched off" });
   });
 
   it("stops at the daily limit but still records the crash", async () => {

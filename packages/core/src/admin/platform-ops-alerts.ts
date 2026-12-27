@@ -1,5 +1,6 @@
 import { createAdminClient } from "../db/admin";
 import { emailOperators, operatorEmails } from "../email/operator-email";
+import { publishPortalEmails } from "../email/portal-emails";
 import { requireSuperadmin } from "../rbac/platform-admin";
 import { SITE_URL } from "../site";
 import { crashesStillOpen } from "./crash-alerts";
@@ -17,11 +18,12 @@ import { collectHealthSnapshot, evaluateAlerts, type OpsAlert } from "./platform
 
 type OpenedAlert = { id: string; alert_key: string; severity: string; message: string };
 
-export type OpsAlertRunResult = { firing: number; opened: number; emailed: number; emailErrors: number };
+export type OpsAlertRunResult = { firing: number; opened: number; emailed: number; emailErrors: number; portalList: Awaited<ReturnType<typeof publishPortalEmails>> };
 
 /** Sends one email per opened episode. Returns null when sent, otherwise why it wasn't. */
 async function emailAlert(alert: OpenedAlert, to: string[]): Promise<string | null> {
   const result = await emailOperators(
+    "health-alert",
     to,
     `[${alert.severity === "critical" ? "Critical" : "Warning"}] ${alert.message}`,
     `${alert.message}\n\nSee the details on the system health page: ${SITE_URL}/platform/health`,
@@ -37,10 +39,11 @@ export async function runOpsAlertCheck(): Promise<OpsAlertRunResult> {
   if (error) throw new Error(error.message);
   const opened = (data ?? []) as OpenedAlert[];
 
+  const to = await operatorEmails();
+  const portalList = await publishPortalEmails(to);
   let emailed = 0;
   let emailErrors = 0;
   if (opened.length > 0) {
-    const to = await operatorEmails();
     for (const alert of opened) {
       let failure: string | null;
       try {
@@ -54,7 +57,7 @@ export async function runOpsAlertCheck(): Promise<OpsAlertRunResult> {
       else emailed++;
     }
   }
-  return { firing: alerts.length, opened: opened.length, emailed, emailErrors };
+  return { firing: alerts.length, opened: opened.length, emailed, emailErrors, portalList };
 }
 
 export type OpsAlertRow = {
