@@ -59,8 +59,9 @@ in the portal first:
 2. Its "Stored data" check turns red, and the owner is asked by email and in the portal.
 3. Don't merge it, and don't run its SQL on the live database, until that check is green. GitHub
    doesn't stop either: `main` has no required checks.
-4. After a yes `release-approved.yml` runs the check again. GitHub can start scheduled runs hours
-   late, so to go on sooner run it by hand (Actions → Release approved → Run workflow).
+4. After a yes `release-approved.yml` runs the check again. It looks once an hour, and GitHub can
+   start it hours late, so to go on sooner run it by hand (Actions → Release approved → Run workflow).
+   The portal does this itself only for an app whose hosting key it has.
 
 The yes covers those exact files. Editing one afterwards asks again.
 
@@ -95,7 +96,8 @@ next tested release replaces it.
   says that the version is built. Or run `release.yml` by hand with the commit (and the address Vercel
   gave the build, if tests come first).
 - **Nothing started after a merge.** Vercel skips a merge that changes nothing the app is built
-  from (docs, migrations, workflows), so there is no release and nothing is wrong.
+  from (docs, migrations, workflows, tests), so there is no release and nothing is wrong. Vercel
+  still counts the skipped build towards its daily number, so batch small changes.
   The pipeline asks the same rule, `apps/web/vercel-ignore-build.sh`, and tells the portal.
 - **The portal is down.** Vercel → the project → Deployments → the version → Promote. This skips
   the gate and leaves no change request, so it is for emergencies only.

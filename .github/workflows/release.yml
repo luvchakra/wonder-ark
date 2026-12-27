@@ -56,6 +56,15 @@ jobs:
       ROLLBACK_URL: https://vercel.com/d?to=%2F%5Bteam%5D%2Fwonderark%2Fdeployments
     steps:
       - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 1 # GitHub's download sometimes hangs for minutes: give up and ask again
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - if: steps.code.outcome != 'success'
+        uses: actions/checkout@v4
         timeout-minutes: 5
         with:
           ref: ${{ env.RELEASE_SHA }}

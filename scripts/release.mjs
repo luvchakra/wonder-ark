@@ -108,8 +108,13 @@ export function dataChange(sql) {
     // Inside a body a statement can follow "begin", "then", "else" or "loop".
     .map((s) => s.trim().replace(/^(?!merge|insert|with|create|select)[\s\S]*?\b(?:begin|then|else|loop)\s+(?=(?:alter|update|insert|drop|delete|merge|truncate)\b)/i, ""))
     .filter((s) => s && !quiet.test(s));
-  const calls = statements.filter((s) => /^(?:begin\s+)?(select|perform|call|with|execute)\b/i.test(s));
-  const runs = (f) => !run.includes(f.body) && new RegExp(String.raw`\b${f.name}"?\s*\(`, "i").test([...calls, ...run].join("\n"));
+  const calls = statements.filter((s) => /^(?:begin\s+)?(select|perform|call|with|execute|insert|update|delete|merge|create\s+(?:table|materialized)\b[\s\S]*?\bas\s*\(?\s*(?:select|with))\b/i.test(s));
+  // Quoted text in a body is a call only when it reads like a statement: 'select f()' is, the name 'f(int)' isn't.
+  const quoted = /'((?:[^']|'')*)'/g;
+  // When a body joins text onto a statement ('select ' || name, format('select %s', name)), any name in it may be the call.
+  const joined = /(?:'|\$\w*\$)\s*(?:select|perform|call|with|do|insert|update)\b[^']*(?:'\s*\|\||%)/i;
+  const called = (body) => joined.test(body) ? body : body.replace(quoted, (_, text) => (/^\s*(select|perform|call|with|do|insert|update)\b/i.test(text) ? ` ${text} ` : "''"));
+  const runs = (f) => !run.includes(f.body) && new RegExp(String.raw`\b${f.name}"?\s*\(`, "i").test([...calls, ...run.map(called)].join("\n"));
   for (let f; (f = functions.find(runs)); ) run.push(f.body); // one function can call the next
   // SQL written as text: execute 'drop table a', or execute format('…').
   const written = run.filter((b) => /\bexecute\b/i.test(b)).flatMap((b) => [...b.matchAll(/'((?:[^']|'')*)'|(\$\w*\$)([\s\S]*?)\2/g)].map((m) => (m[1] ?? m[3]).replace(/''/g, "'")));
@@ -195,14 +200,15 @@ export function mayMerge(pr, needs, data, nightly, repository) {
 
 /**
  * Would hosting skip the build of this merge? Asks the app's own rule: `ignoreCommand` in vercel.json, which
- * ends with 0 to skip. Any doubt means a build, so a release that never starts is still noticed.
+ * ends with 0 to skip. `built` is the version hosting built last, which is what its rule compares with; without it,
+ * the commit before. Any doubt means a build, so a release that never starts is still noticed.
  */
-export function skipsBuild(config, cwd = process.cwd()) {
+export function skipsBuild(config, cwd = process.cwd(), built = "") {
   const command = JSON.parse(config).ignoreCommand;
   if (!command) return false;
   try {
     const [now, before] = execFileSync("git", ["rev-parse", "HEAD", "HEAD^"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split("\n");
-    execFileSync("bash", ["-c", command], { cwd, stdio: "ignore", timeout: 60_000, env: { PATH: env.PATH, HOME: env.HOME, VERCEL: "1", VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main", VERCEL_GIT_COMMIT_SHA: now, VERCEL_GIT_PREVIOUS_SHA: before } });
+    execFileSync("bash", ["-c", command], { cwd, stdio: "ignore", timeout: 60_000, env: { PATH: env.PATH, HOME: env.HOME, VERCEL: "1", VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main", VERCEL_GIT_COMMIT_SHA: now, VERCEL_GIT_PREVIOUS_SHA: built || before, RELEASE_CHECK: "1" } });
     return true;
   } catch {
     return false;
@@ -219,9 +225,9 @@ const output = (k, v) => {
 };
 const event = () => JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"));
 /** The app's own "skip this build" rule, for a project whose vercel.json may be in a folder of the repository. */
-const unbuilt = () => {
+const unbuilt = (built) => {
   const config = env.VERCEL_CONFIG || "vercel.json";
-  return existsSync(config) && skipsBuild(readFileSync(config, "utf8"), dirname(config));
+  return existsSync(config) && skipsBuild(readFileSync(config, "utf8"), dirname(config), built);
 };
 const run = () => `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
 
@@ -378,10 +384,10 @@ const commands = {
 
   async open() {
     const sha = env.RELEASE_SHA;
-    const { sha: last, holds } = await portal({ action: "base" });
+    const { sha: last, built, holds } = await portal({ action: "base" });
     if (env.EARLY === "true") {
       // Started by the merge, while hosting is still building.
-      const why = unbuilt() ? "Hosting builds nothing for this merge." : holds !== false ? "Its tests come first and need the built version, so its release starts when that is ready." : "";
+      const why = unbuilt(built) ? "Hosting builds nothing for this merge." : holds !== false ? "Its tests come first and need the built version, so its release starts when that is ready." : "";
       if (why) {
         console.log(why);
         // Beside this run, release-start.yml waits for a built signal that may not come.
@@ -427,7 +433,8 @@ const commands = {
       output("START", true);
     };
     const prs = (await github(`commits/${sha}/pulls`)).map((p) => ({ n: p.number, title: p.title.slice(0, 300) }));
-    if (unbuilt()) {
+    const { built } = await portal({ action: "base" });
+    if (unbuilt(built)) {
       await portal({ action: "merged", sha, prs, unbuilt: true });
       return console.log("Hosting builds nothing for this merge, so it has no release of its own.");
     }
@@ -510,34 +517,36 @@ const commands = {
     const began = Date.now();
     const seconds = () => Math.round((Date.now() - began) / 1000);
     let nudge = 0; // when hosting is told again, in seconds
-    for (let turn = 0; seconds() < Number(env.WAIT_SECONDS || 1500); turn++) {
-      const res = await fetch(`${env.LIVE_URL}${env.VERSION_PATH || "/api/version"}`, { cache: "no-store", signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    let end = Number(env.WAIT_SECONDS || 1500);
+    for (let turn = 0; seconds() < end; turn++) {
+      const build = await github(`commits/${sha}/status`).then((r) => buildState(r.statuses, env.VERCEL_STATUS)).catch(() => "building");
+      // The live site is asked once the build is done. Before that only now and then, for a build that shows no status.
+      const res = build !== "built" && turn % 6 !== 5 ? null : await fetch(`${env.LIVE_URL}${env.VERSION_PATH || "/api/version"}`, { cache: "no-store", signal: AbortSignal.timeout(10_000) }).catch(() => null);
       const { version } = res?.ok ? await res.json().catch(() => ({})) : {};
       if (version && String(version).length >= 7 && sha.startsWith(version)) return console.log(`${env.LIVE_URL} shows ${version} after ${seconds()} seconds`);
-      if (turn % 3 === 0) {
-        const build = await github(`commits/${sha}/status`).then((r) => buildState(r.statuses, env.VERCEL_STATUS)).catch(() => "building");
-        if (build === "failed") {
-          await commands.stage("candidate", "failure", "--note", "Vercel couldn't build this version.");
-          return;
-        }
-        if (build === "canceled") {
-          console.log("Hosting dropped this build for a newer one, which carries its changes.");
-          return output("GO", false);
-        }
-        if (build === "built" && !nudge) nudge = seconds() + 15;
-        else if (build === "built" && seconds() >= nudge) {
-          // Built, and still not live: hosting missed the open gate, or it waits to be told, as after a rollback.
-          nudge = seconds() + 60;
-          const { stopped } = await portal({ action: "promote", id }).catch((e) => console.log(e.message)) ?? {};
-          if (stopped) {
-            await gate(sha, "failure", `CHG-${id}: kept off, the site was rolled back`);
-            output("REPORTED", true);
-            throw new Error("The site was rolled back while this version was being built, so it was kept off.");
-          }
-          await gate(sha, "success", `CHG-${id}: may go live`);
-        }
+      if (build === "failed") {
+        await commands.stage("candidate", "failure", "--note", "Vercel couldn't build this version.");
+        return;
       }
-      await wait(3);
+      if (build === "canceled") {
+        console.log("Hosting dropped this build for a newer one, which carries its changes.");
+        return output("GO", false);
+      }
+      if (build === "built" && !nudge) {
+        nudge = seconds() + 15;
+        end = Math.min(end, seconds() + 600); // a version that is ready goes live in seconds
+      } else if (build === "built" && seconds() >= nudge) {
+        // Built, and still not live: hosting missed the open gate, or it waits to be told, as after a rollback.
+        nudge = seconds() + 60;
+        const { stopped } = await portal({ action: "promote", id }).catch((e) => console.log(e.message)) ?? {};
+        if (stopped) {
+          await gate(sha, "failure", `CHG-${id}: kept off, the site was rolled back`);
+          output("REPORTED", true);
+          throw new Error("The site was rolled back while this version was being built, so it was kept off.");
+        }
+        await gate(sha, "success", `CHG-${id}: may go live`);
+      }
+      await wait(Number(env.POLL_SECONDS || 10));
     }
     throw new Error("The live address didn't switch to the new version in time.");
   },
