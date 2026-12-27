@@ -206,7 +206,7 @@ on the account until they set one through **Forgot password?**.
 
 ## What must stay in Vercel (2026-11-21)
 
-Everything else is set on the Platform Admin portal (Keys, AI Providers, Billing → Providers, Careers). Eight variables stay, each because the portal cannot hold it:
+Everything else is set on the Platform Admin portal (Keys, AI Providers, Billing → Providers, Careers). Nine variables stay, each because the portal cannot hold it:
 
 | Variable | Why it stays |
 |---|---|
@@ -216,6 +216,7 @@ Everything else is set on the Platform Admin portal (Keys, AI Providers, Billing
 | `CRON_SECRET` | Vercel's scheduler sends it with each scheduled job and reads it only from here |
 | `BASE_APP_HOST`, `ORG_ADDRESS_REQUIRED` | Read on every request before the database, to tell an organization's address from the main one |
 | `PLATFORM_ADMIN_EMAILS` | Who may open the portal; kept outside it so a mistake there cannot lock everyone out |
+| `PORTAL_EMAIL_KEY` | Proves to the WonderApps portal that WonderArk is asking; see below |
 
 `BUSINESS_ADMIN_EMAILS` is optional. Vercel sets `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` itself.
 
@@ -228,3 +229,15 @@ the `wonderapps_dashboard` schema out of Supabase's exposed API schemas.
 
 To leave one of our own test accounts out of the totals, add its id, never its email address:
 `insert into wonderapps_dashboard.excluded_accounts (account_id, note) values ('<user id>', 'our own test account');`
+
+## Where crash and health alerts go (PLATFORM-P1-07.4)
+
+The owner sets the addresses on the WonderApps portal's Email page. Just before sending an alert,
+the live site asks the portal where it goes (`packages/core/src/email/portal-emails.ts`). An empty
+answer means the alert is switched off. With no usable answer within 4 seconds, the alert goes to
+the platform admins, as before. The daily health check also sends the portal the list of emails.
+
+`PORTAL_EMAIL_KEY` is set for Production only, and the portal keeps only its SHA-256. To replace
+it, set a new random value, redeploy, and give the portal the new hash. Without it, alerts go to
+the platform admins. These addresses never decide who may open the admin portal; that stays
+`PLATFORM_ADMIN_EMAILS` and `platform.admins`.
