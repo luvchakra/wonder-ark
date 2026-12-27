@@ -16,11 +16,10 @@ import { LandingButton } from "./landing-button";
  * bar doesn't link them.
  */
 const NAV_LINKS = [
-  { href: "/#modules", label: "Modules" },
-  { href: "/#how-it-works", label: "How It Works" },
-  { href: "/#benefits", label: "Benefits" },
+  { href: "/#modules", label: "What it does" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#faq", label: "Questions" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/#faq", label: "FAQ" },
   // PLATFORM-P1-13.1: open positions, from WonderJobs.
   { href: "/careers", label: "Careers" },
 ];

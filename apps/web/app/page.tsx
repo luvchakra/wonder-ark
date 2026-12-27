@@ -1,18 +1,9 @@
 import { loadBrand } from "@cofounderai/core/brand/load";
 import { Navbar } from "@/components/marketing/navbar";
 import { Hero } from "@/components/marketing/hero";
-import { FounderProblem } from "@/components/marketing/founder-problem";
-import { Transformation } from "@/components/marketing/transformation";
 import { HowItWorks } from "@/components/marketing/how-it-works";
-import { Benefits } from "@/components/marketing/benefits";
-import { Differentiation } from "@/components/marketing/differentiation";
 import { Modules } from "@/components/marketing/modules";
-import { ModuleFlow } from "@/components/marketing/module-flow";
-import { Trust } from "@/components/marketing/trust";
-import { Pricing } from "@/components/marketing/pricing";
-import { SocialProof } from "@/components/marketing/social-proof";
 import { Faq } from "@/components/marketing/faq";
-import { FinalCta } from "@/components/marketing/final-cta";
 import { Footer } from "@/components/marketing/footer";
 
 // co-founder-ai's own "/" is its marketing landing page. A signed-in visitor is sent
@@ -26,18 +17,9 @@ export default async function Home() {
       <Navbar />
       <main>
         <Hero />
-        <FounderProblem />
-        <Transformation />
-        <HowItWorks />
-        <Benefits />
-        <Differentiation />
         <Modules />
-        <ModuleFlow />
-        <Trust />
-        <Pricing />
-        <SocialProof />
+        <HowItWorks />
         <Faq />
-        <FinalCta />
       </main>
       <Footer />
     </div>
