@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { AlertTriangle, CalendarClock, CheckCircle2 } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { Button } from "@cofounderai/core/ui/button";

@@ -1,5 +1,5 @@
 import { businessToday } from "@cofounderai/core/businesses/time-zone";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { Button } from "@cofounderai/core/ui/button";
 import { hasPermission } from "@cofounderai/core/rbac/require-permission";

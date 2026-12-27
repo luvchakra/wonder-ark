@@ -1,5 +1,5 @@
 import { formatDateTime } from "@cofounderai/core/lib/format";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@cofounderai/core/ui/card";

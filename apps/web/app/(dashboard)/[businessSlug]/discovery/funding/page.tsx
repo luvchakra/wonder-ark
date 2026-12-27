@@ -1,6 +1,6 @@
 import { formatDateTime } from "@cofounderai/core/lib/format";
 import { businessToday } from "@cofounderai/core/businesses/time-zone";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Landmark, Plus } from "lucide-react";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";

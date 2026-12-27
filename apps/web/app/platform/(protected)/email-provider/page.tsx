@@ -1,6 +1,6 @@
 import { brandName } from "@cofounderai/core/lib/brand";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { getEmailProviderConfig } from "@cofounderai/core/admin/platform-email-provider";
 import { EmailProviderDialog } from "./email-provider-dialog";
 

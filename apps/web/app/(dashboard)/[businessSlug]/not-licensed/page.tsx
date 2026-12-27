@@ -1,6 +1,6 @@
 import { brandName } from "@cofounderai/core/lib/brand";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Lock } from "lucide-react";
 import { moduleRegistry } from "@cofounderai/module-registry";
 import { PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";

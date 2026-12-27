@@ -1,5 +1,5 @@
 // RBAC-12 / RBAC-29 -- the Roles page: system roles, then custom roles, with members and permissions.
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ChevronRight, Plus } from "lucide-react";
 import { listBusinessRoles, type BusinessRoleSummary } from "@cofounderai/core/rbac/members";
 import { PageHeader } from "@cofounderai/core/ui/page-header";

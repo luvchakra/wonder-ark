@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Switch } from "@cofounderai/core/ui/switch";

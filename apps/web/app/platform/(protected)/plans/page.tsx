@@ -1,5 +1,5 @@
 import { brandName } from "@cofounderai/core/lib/brand";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { listPlatformPlans } from "@cofounderai/core/admin/platform-plans";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { Button } from "@cofounderai/core/ui/button";

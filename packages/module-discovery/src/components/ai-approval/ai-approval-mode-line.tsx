@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { AI_APPROVAL_MODE_STATUS, type AiApprovalMode } from "../../lib/ai-approval/types";
 
 /** DISC-AI-APPROVAL-01: the one line shown where Discovery's AI flows start -- the

@@ -52,6 +52,25 @@ to any app.
 - **Redeploy only the latest main, once.**
 - **Treat "rate limited" statuses as infrastructure**, not test failures.
 
+## 7. Server time (CPU) is a budget too
+
+The free plan pauses every project of the account once their functions have together used 4 CPU
+hours in 30 days. WonderArk shares its account with WonderID. A call costs about 0.07 CPU seconds
+on average, and far more on the first call after a release, so what matters is the number of calls.
+
+- **Check it:** `node scripts/vercel-usage.mjs` lists the calls per day and project, and fails when
+  a day went over 3,000. That pace is a bit under half of the allowance.
+- **Links:** use `@cofounderai/core/navigation/link`, never `next/link` (`npm run lint:boundaries` refuses it). It
+  loads a page in advance only when someone points at its link. Before, each signed-in page view
+  made about 20 calls. `e2e/authenticated/page-calls.spec.ts` holds the number down.
+- **Walk through the app on a local copy** (`npm run e2e:local`), not on the live site. Live gets the
+  release's own short check and a quick look at the changed screen.
+- **Public pages stay saved copies.** Reading `searchParams`, cookies or headers in one makes it
+  run for every visitor. Read them in the browser instead.
+- **No browser polling and no scheduled job more often than the feature needs.**
+- **Scanners** looking for `.env`, `.git` or WordPress files are refused by the project's Vercel
+  firewall, before any code runs.
+
 ## Also: hold the single build slot for less time
 
 - Leave the build cache on. Don't repeat CI's lint or test work inside the hosted build.

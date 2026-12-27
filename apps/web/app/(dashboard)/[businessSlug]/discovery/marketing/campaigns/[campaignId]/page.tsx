@@ -1,6 +1,6 @@
 import { businessToday } from "@cofounderai/core/businesses/time-zone";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@cofounderai/core/ui/page-header";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";

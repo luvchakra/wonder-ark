@@ -1,5 +1,5 @@
 import { formatDate } from "@cofounderai/core/lib/format";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { EmptyState } from "@cofounderai/core/ui/empty-state";
 import type { WatchlistEntryWithProspect } from "../../lib/watchlist/types";
 

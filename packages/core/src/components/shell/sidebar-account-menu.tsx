@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
+import Link from "../navigation/link";
 import { BarChart3, ChevronsUpDown, CreditCard, Database, LifeBuoy, LogOut, Shield, ShieldCheck, SunMoon, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, avatarToneClass } from "../ui/avatar";
 import { SubmitButton } from "../ui/submit-button";

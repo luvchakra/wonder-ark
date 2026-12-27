@@ -41,6 +41,7 @@ export async function createPlanAction(_prevState: PlanFormState, formData: Form
 
   revalidatePath("/platform/plans");
   revalidatePath("/platform/plans/compare");
+  revalidatePath("/pricing");
   return { status: "success" };
 }
 
@@ -55,5 +56,6 @@ export async function updatePlanAction(id: string, _prevState: PlanFormState, fo
 
   revalidatePath("/platform/plans");
   revalidatePath("/platform/plans/compare");
+  revalidatePath("/pricing");
   return { status: "success" };
 }

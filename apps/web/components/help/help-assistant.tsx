@@ -2,7 +2,7 @@
 
 import { brandName } from "@cofounderai/core/lib/brand";
 import { useActionState, useRef } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Input } from "@cofounderai/core/ui/input";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";

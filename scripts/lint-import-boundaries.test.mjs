@@ -34,6 +34,21 @@ test("flags a module reaching into another module's internals", () => {
   }
 });
 
+test("flags next/link anywhere but the app's own link", () => {
+  const root = makeFixture({
+    "packages/core/src/components/navigation/link.tsx": `import NextLink from "next/link";\n`,
+    "packages/module-a/src/row.tsx": `import Link from "next/link";\n`,
+    "apps/web/app/page.tsx": `import Link from "@cofounderai/core/navigation/link";\n`,
+  });
+  try {
+    const { violations } = runLint(root);
+    assert.equal(violations.length, 1);
+    assert.match(violations[0], /module-a\/src\/row\.tsx: imports "next\/link"/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("flags core importing a module at all", () => {
   const root = makeFixture({
     "packages/core/src/oops.ts": `import { thing } from "@cofounderai/module-fsm/contract";\nexport { thing };\n`,

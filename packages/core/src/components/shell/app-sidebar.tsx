@@ -2,7 +2,7 @@
 
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "../navigation/link";
 import { useRouter } from "next/navigation";
 import { useAppPathname } from "./org-address-context";
 import { ChevronDown, Lock, Plus, X } from "lucide-react";

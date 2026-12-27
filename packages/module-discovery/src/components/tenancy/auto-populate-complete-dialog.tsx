@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useRouter } from "next/navigation";
 import { ClipboardCheck, PartyPopper } from "lucide-react";
 import { Button, buttonVariants } from "@cofounderai/core/ui/button";

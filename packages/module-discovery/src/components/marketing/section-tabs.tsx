@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useAppPathname } from "@cofounderai/core/shell/org-address-context";
 import { cn } from "@cofounderai/core/lib/utils";
 

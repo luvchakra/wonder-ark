@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "../navigation/link";
 import { Building2, Check, ChevronDown, Pin, Settings2 } from "lucide-react";
 import {
   DropdownMenu,

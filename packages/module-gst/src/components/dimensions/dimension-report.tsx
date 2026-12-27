@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { cn } from "@cofounderai/core/lib/utils";
 import {
   Table,

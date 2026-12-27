@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { resolveBusinessIdBySlug } from "@cofounderai/core/businesses/resolve";

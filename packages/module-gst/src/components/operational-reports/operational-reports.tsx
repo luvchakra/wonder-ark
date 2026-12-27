@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import type { ReactNode } from "react";
 import { Info } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";

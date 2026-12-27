@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { listGuides } from "@cofounderai/core/help/guides";
 import { FAQ_CATEGORIES, listFaq } from "@cofounderai/core/help/faq";

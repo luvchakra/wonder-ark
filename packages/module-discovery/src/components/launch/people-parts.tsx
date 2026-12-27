@@ -1,5 +1,5 @@
 import { brandName } from "@cofounderai/core/lib/brand";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import { Button } from "@cofounderai/core/ui/button";
 import { Input } from "@cofounderai/core/ui/input";

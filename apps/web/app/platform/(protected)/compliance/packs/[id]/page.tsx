@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { getCompliancePack, listCompliancePackFeatures } from "@cofounderai/core/admin/platform-compliance";
 import { PlatformImpactBanner } from "../../../../impact-banner";
 import { FeatureFlagsSection } from "./feature-flags-section";

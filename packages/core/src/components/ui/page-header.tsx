@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "../navigation/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "../../lib/utils";
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import type { ReactNode } from "react";
 
 /** Matches **bold** or [label](url), in order, so plain text between matches passes

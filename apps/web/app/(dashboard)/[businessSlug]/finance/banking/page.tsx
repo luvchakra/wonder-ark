@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { Wand2 } from "lucide-react";
 import { Button } from "@cofounderai/core/ui/button";

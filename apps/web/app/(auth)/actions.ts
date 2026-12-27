@@ -215,10 +215,12 @@ export async function updatePassword(
  * the allowlist, and the post-auth destination is the dashboard -- or, when sign-in started
  * from a help page's redirect, that help page, checked against the fixed help-page shape
  * (core/help/access.ts). Nothing else the client sends can steer the redirect. */
-export async function signInWithOAuthProvider(provider: OAuthProvider, returnTo?: string | null) {
+export async function signInWithOAuthProvider(provider: OAuthProvider, formData?: FormData) {
   if (!isOAuthProvider(provider)) redirect(`/login?error=${encodeURIComponent("That sign-in method isn't available.")}`);
   const closed = await orgAddressClosedReason();
   if (closed) redirect(`/login?error=${encodeURIComponent(closed)}`);
+  const next = formData instanceof FormData ? formData.get("next") : null;
+  const returnTo = typeof next === "string" ? next : null;
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({

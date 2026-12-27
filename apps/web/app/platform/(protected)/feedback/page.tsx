@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { FEEDBACK_PAGE_SIZE, listFeedback } from "@cofounderai/core/admin/platform-feedback";
 import { Button } from "@cofounderai/core/ui/button";
 import { ReasonActionDialog } from "../../reason-action-dialog";

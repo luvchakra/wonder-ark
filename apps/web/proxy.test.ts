@@ -34,6 +34,9 @@ describe("matcher", () => {
     "/dashboard/businesses/biz-1/inventory/products",
     "/dashboard/settings/licenses",
     "/api/webhooks/email-inbound",
+    "/api/versions",
+    "/api/v1/customers",
+    "/robots.txt/x",
   ])("intercepts %s", (pathname) => {
     expect(matches(pathname)).toBe(true);
   });
@@ -47,7 +50,13 @@ describe("matcher", () => {
     "/photo.jpeg",
     "/animation.gif",
     "/image.webp",
-  ])("skips the static asset %s", (pathname) => {
+    "/manifest.webmanifest",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/api/version",
+    "/api/health",
+    "/api/cron/drain-events",
+  ])("skips %s", (pathname) => {
     expect(matches(pathname)).toBe(false);
   });
 

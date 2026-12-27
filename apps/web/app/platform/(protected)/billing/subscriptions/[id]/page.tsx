@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { moduleAppName } from "@cofounderai/core/admin/module-names";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { getPlatformSubscription } from "@cofounderai/core/admin/platform-billing-ops";
 import { Badge } from "@cofounderai/core/ui/badge";

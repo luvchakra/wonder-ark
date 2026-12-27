@@ -1,6 +1,6 @@
 import { brandName } from "@cofounderai/core/lib/brand";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import { AiActionForm } from "../ai/ai-action-form";
 import type { CampaignPreview } from "../../lib/campaigns/preview";

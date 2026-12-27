@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { getOrganization, type ConsoleBusiness, type ConsoleOrganization } from "@cofounderai/core/admin/platform-organizations";
 import { getEnvironmentStats } from "@cofounderai/core/admin/platform-environment-stats";

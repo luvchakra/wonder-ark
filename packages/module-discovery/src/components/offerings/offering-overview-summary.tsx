@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { buttonVariants } from "@cofounderai/core/ui/button-variants";
 import { AiActionForm } from "../ai/ai-action-form";

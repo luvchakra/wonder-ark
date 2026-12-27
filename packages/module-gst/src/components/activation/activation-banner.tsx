@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Sparkles } from "lucide-react";
 
 /** FIN-3: the dashboard's own pointer to the activation checklist -- shown only until the

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Button } from "@cofounderai/core/ui/button";
 import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import type { CampaignTasks } from "../../lib/campaigns/tasks";

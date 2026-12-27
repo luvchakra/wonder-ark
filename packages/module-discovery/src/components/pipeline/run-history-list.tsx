@@ -1,5 +1,5 @@
 import { formatDateTime } from "@cofounderai/core/lib/format";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { EmptyState } from "@cofounderai/core/ui/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@cofounderai/core/ui/table";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { brand, brandName } from "@cofounderai/core/lib/brand";
 import { brandTitle } from "@cofounderai/core/brand/identity";
 import { loadBrand } from "@cofounderai/core/brand/load";
@@ -11,17 +11,17 @@ import { backgroundStyleFor } from "@/lib/login-branding";
 import { getPublicLoginBranding } from "@cofounderai/core/admin/platform-branding";
 import { contactEmail } from "@/lib/legal";
 
-// Prerendered and revalidated every five minutes rather than rendered per request. This
+// Prerendered and revalidated hourly (at once when branding is published) rather than rendered per request. This
 // used to be `force-dynamic` because the live `platform.branding` read below needs
 // SUPABASE_SERVICE_ROLE_KEY, which a build without `.env.local` lacked -- but
 // `getPublicLoginBranding()` has since learned to serve its documented defaults when the
 // key or the row is missing, so a prerender can no longer fail on it. What that buys: the
 // login screen, the first thing every returning founder loads, comes off the CDN instead
-// of a 1-2 s cold function render, and a superadmin's branding change still shows within
-// five minutes. Pages under here that genuinely read the request (reset-password reads
+// of a 1-2 s cold function render, and a superadmin's published branding still shows at
+// once. Pages under here that genuinely read the request (reset-password reads
 // the session) stay dynamic on their own; login reads its `?error=` in the browser
 // (components/auth/login-error.tsx) precisely so it doesn't have to.
-export const revalidate = 300;
+export const revalidate = 3600;
 
 /**
  * PLATFORM-P0-03.3 ("Platform Login Branding",

@@ -28,7 +28,7 @@ import {
   readIdealUser,
 } from "@cofounderai/module-discovery/lib/icp/audience";
 import { getThemeSuggestion } from "@cofounderai/module-discovery/lib/audience/themes";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import {
   generateIcpAction,
   updateIcpAction,

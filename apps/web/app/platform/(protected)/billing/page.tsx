@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { getBillingProviderStatus, type BillingProviderStatus } from "@cofounderai/core/admin/platform-billing";
 import { getPlatformBillingOverview, listPlatformBillingEvents } from "@cofounderai/core/admin/platform-billing-ops";
 import { Badge } from "@cofounderai/core/ui/badge";

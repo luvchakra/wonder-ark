@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Search, Users } from "lucide-react";
 import { listBusinessMembers, listBusinessRoles, listPermissionCatalogue, type BusinessMember } from "@cofounderai/core/rbac/members";
 import { PageHeader } from "@cofounderai/core/ui/page-header";

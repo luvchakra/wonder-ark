@@ -24,7 +24,7 @@ import {
   saveSignupPageAction,
   autoDiscoverOneProspectAction,
 } from "./actions";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { audienceTypeOf } from "@cofounderai/module-discovery/lib/icp/audience";
 import { listLeads } from "@cofounderai/module-discovery/lib/audience/leads";
 import { getSignupPage } from "@cofounderai/module-discovery/lib/audience/pages";

@@ -1,6 +1,6 @@
 import { BRAND_LOGO } from "@cofounderai/core/brand/generated/assets";
 import { DEFAULT_BRAND, wordmarkParts } from "@cofounderai/core/lib/brand";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { getPlatformBrandingDraft, type PlatformBrandingValues } from "@cofounderai/core/admin/platform-branding";
 import { backgroundStyleFor } from "@/lib/login-branding";
 import { Card, CardContent, CardHeader, CardTitle } from "@cofounderai/core/ui/card";

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withBrandName } from "../lib/brand";
 
 /**
  * PLATFORM-P1-07.4 (owner, 2026-12-27: "keep that text box editable so I can change the email
@@ -111,7 +112,7 @@ export async function publishPortalEmails(operators: string[]): Promise<"publish
   const key = portalKey();
   if (!key) return "not set up";
   try {
-    const response = await post(key, { emails: [...OPERATOR_EMAILS.map((email) => ({ ...email, to: operators })), ...FIXED_EMAILS] });
+    const response = await post(key, { emails: [...OPERATOR_EMAILS.map((email) => ({ ...named(email), to: operators })), ...FIXED_EMAILS.map(named)] });
     if (!response.ok) throw new Error(`answered ${response.status}`);
     console.info("[portal-emails] list published");
     return "published";
@@ -119,6 +120,11 @@ export async function publishPortalEmails(operators: string[]): Promise<"publish
     console.error("[portal-emails] list not published:", reason(error));
     return "failed";
   }
+}
+
+/** BRAND-14: the list above is written with the default name; the portal is sent the published one. */
+function named<T extends PortalEmail>(email: T): T {
+  return { ...email, subject: withBrandName(email.subject), about: withBrandName(email.about) };
 }
 
 /** Never the answer itself, which holds addresses. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { brandName } from "@cofounderai/core/lib/brand";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useActionState, useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { notFound } from "next/navigation";
 import { listBusinessMembers, listBusinessRoles, listPermissionCatalogue } from "@cofounderai/core/rbac/members";
 import { PageHeader } from "@cofounderai/core/ui/page-header";

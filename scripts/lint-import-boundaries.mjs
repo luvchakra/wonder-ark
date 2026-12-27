@@ -15,6 +15,10 @@
  * script) — this rule is specifically about module-to-module coupling, and an app is
  * never the target of that coupling.
  *
+ * It also refuses `next/link` outside the app's own link component, in every package: next/link
+ * loads each linked page in advance, about 20 server calls per page view
+ * (docs/ops/vercel-build-slots.md §7).
+ *
  * `runLint(root)` is exported so lint-import-boundaries.test.mjs can prove the rule
  * actually bites against a fixture tree (P-4's "deliberately-failing fixture test"),
  * not just that it passes on the real repo.
@@ -26,6 +30,8 @@ const DEFAULT_ROOT = new URL("..", import.meta.url).pathname;
 const SCAN_DIRS = ["apps", "packages"];
 const IGNORED = new Set(["node_modules", ".next", "dist", "build"]);
 const IMPORT_RE = /(?:from|require\()\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+const LINK = join("packages", "core", "src", "components", "navigation", "link.tsx");
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir)) {
@@ -95,6 +101,9 @@ export function runLint(root) {
       const source = readFileSync(file, "utf8");
       for (const m of source.matchAll(IMPORT_RE)) {
         const specifier = m[1] ?? m[2];
+        if (specifier === "next/link" && relative(root, file) !== LINK) {
+          violations.push(`${relative(root, file)}: imports "next/link" — use "@cofounderai/core/navigation/link", which loads a page in advance only when someone points at its link.`);
+        }
         if (specifier) checkSpecifier(root, owner, specifier, file, violations);
       }
     }

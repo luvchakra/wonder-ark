@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { redirect } from "next/navigation";
 import { FileCheck } from "lucide-react";
 import { createClient } from "@cofounderai/core/db/server";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "../navigation/link";
 import { Bell } from "lucide-react";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { Button } from "../ui/button";

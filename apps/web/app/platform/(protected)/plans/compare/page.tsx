@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { listPlatformPlans } from "@cofounderai/core/admin/platform-plans";
 import { listPlanModuleEntitlements } from "@cofounderai/core/admin/platform-plan-modules";
 import { listPlanPrices } from "@cofounderai/core/admin/platform-billing-ops";

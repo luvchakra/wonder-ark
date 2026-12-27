@@ -13,7 +13,7 @@ import { DEFAULT_BRAND, brand, setBrand, type Brand } from "../lib/brand";
  */
 export const BRAND_CACHE_TAG = "platform-brand";
 /** Matches the public pages' own revalidation, so this doesn't shorten it. */
-const CACHE_SECONDS = 300;
+const CACHE_SECONDS = 3600;
 const RECHECK_MS = 5_000;
 const READ_TIMEOUT_MS = 3_000;
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@cofounderai/core/ui/card";
 import { StatCard } from "@cofounderai/core/ui/stat-card";
 import { Badge } from "@cofounderai/core/ui/badge";

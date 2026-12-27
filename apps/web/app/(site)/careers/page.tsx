@@ -1,6 +1,6 @@
 import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { ArrowRight } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
 import { listCareerJobs } from "@cofounderai/core/careers/wonderjobs";

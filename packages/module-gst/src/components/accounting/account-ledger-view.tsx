@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { BookText } from "lucide-react";
 import { StatusBadge } from "@cofounderai/core/ui/status-badge";
 import { formatDate } from "@cofounderai/core/lib/format";

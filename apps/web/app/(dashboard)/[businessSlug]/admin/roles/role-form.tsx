@@ -2,7 +2,7 @@
 // RBAC-14 / RBAC-30 -- the permission editor: grouped by module, ceiling-aware.
 
 import { useMemo, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Lock, Search } from "lucide-react";
 import { Badge } from "@cofounderai/core/ui/badge";

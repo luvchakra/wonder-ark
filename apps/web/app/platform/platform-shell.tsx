@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";

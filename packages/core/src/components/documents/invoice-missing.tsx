@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "../navigation/link";
 import type { InvoiceMissing } from "../../documents/invoice-view";
 
 /** What the business should fill in before giving this invoice out. Never shown to a customer. */

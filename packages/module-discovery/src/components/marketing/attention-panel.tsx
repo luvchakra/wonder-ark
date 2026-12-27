@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { AlertTriangle, Info } from "lucide-react";
 import type { AttentionItem } from "../../lib/marketing/attention";
 

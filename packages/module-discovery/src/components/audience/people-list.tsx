@@ -1,5 +1,5 @@
 import { DEFAULT_TIME_ZONE } from "@cofounderai/core/lib/business-time";
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, type AudienceLeadWithReferrals } from "../../lib/audience/types";
 
 const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: DEFAULT_TIME_ZONE });

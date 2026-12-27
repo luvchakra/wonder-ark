@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@cofounderai/core/navigation/link";
 import { Badge } from "@cofounderai/core/ui/badge";
 import { EmptyState } from "@cofounderai/core/ui/empty-state";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
