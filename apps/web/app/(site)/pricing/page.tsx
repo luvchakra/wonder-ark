@@ -30,10 +30,10 @@ export const revalidate = 300;
 /** Things every plan includes because of how the platform is built (ADR-4/ADR-9), not
  * because of any plan setting -- so they are true whatever a superadmin configures. */
 const EVERY_PLAN = [
-  "One login for every module your business licenses",
-  "Your business's data isolated from every other business at the database level",
+  "One login for every part of the app you use",
+  "Your business's data kept apart from every other business",
   "Team members with roles and permissions",
-  "Cancel a module any time: 30 days read-only, then paused — your data is never deleted",
+  "Stop using a part any time: you can still read its data for 30 days, and it is kept in case you come back",
   "Email support",
 ];
 
@@ -150,8 +150,7 @@ export default async function PricingPage() {
           </h2>
           <p className="mt-2 max-w-3xl text-sm text-landing-muted">
             AI features — drafting, research, strategy and replies — are counted in runs. Each Discovery offering
-            includes up to {FREE_TIER_MONTHLY_RUN_LIMIT} AI runs a month. You can also connect your own OpenAI, Anthropic or Google API key,
-            in which case your provider bills you for its usage.
+            includes up to {FREE_TIER_MONTHLY_RUN_LIMIT} AI runs a month. You can also connect your own AI account, in which case that provider bills you for its usage.
           </p>
         </div>
         {PLANS_PUBLISHED ? (

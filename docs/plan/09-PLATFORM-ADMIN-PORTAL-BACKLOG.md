@@ -2192,8 +2192,8 @@ payment isn't open yet and every module is free to turn on for now. AI-written m
 for a person unless a business turns on "Send automatically", and the website says so. The AI
 credits section shows a sentence instead of Buy buttons while Razorpay has no keys.
 
-**When online payment is switched on,** update this wording in the same change: `faq.tsx`,
-`trust.tsx` and `pricing.tsx` in `apps/web/components/marketing/`, `/pricing`, the Billing & AI
+**When online payment is switched on,** update this wording in the same change: `faq.tsx`
+in `apps/web/components/marketing/`, `/pricing`, the Billing & AI
 answers in `packages/core/src/help/faq.ts`, and §7 of the Getting started guide.
 
 ## PLATFORM-P1-18.1 — The portal is tested as its admin uses it (ARK-06, 2026-12-24)
@@ -2238,7 +2238,7 @@ The switch is `PLANS_PUBLISHED` in `packages/core/src/billing/free-period.ts`. I
 the calendar: no price appears and no charge becomes possible by itself on 1 April 2027.
 
 **When the plans are published,** set it to true and, in the same change, update the cost answer in
-`apps/web/components/marketing/faq.tsx`, the tiers in `pricing.tsx`, "Plans, fees and payment" in
+`apps/web/components/marketing/faq.tsx`, "Plans, fees and payment" in
 `apps/web/lib/legal-content.ts`, the Billing & AI answers in `packages/core/src/help/faq.ts`, §6 and
 §7 of the Getting started guide, and the tests naming this story. If the date passes before the plans
 are ready, change `FREE_UNTIL` and the same wording.

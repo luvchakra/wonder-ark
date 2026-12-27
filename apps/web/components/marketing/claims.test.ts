@@ -4,13 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { BuyCredits } from "../settings/buy-credits";
 import { Faq } from "./faq";
 import { Footer } from "./footer";
-import { Pricing } from "./pricing";
-import { Trust } from "./trust";
+import { Hero } from "./hero";
+import { HowItWorks } from "./how-it-works";
+import { Modules } from "./modules";
+import { LAUNCH_FEATURES } from "@cofounderai/core/lib/launch-features";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 /** PLATFORM-P1-17.1: the home page claims only what the app does today. */
-const page = [Faq, Pricing, Trust]
+const page = [Hero, Modules, HowItWorks, Faq]
   .map((section) => renderToStaticMarkup(createElement(section)))
   .join(" ")
   .replace(/\s+/g, " ");
@@ -24,10 +26,18 @@ describe("home page claims", () => {
   it("says it is free until 31 March 2027 and shows no plan or price", () => {
     const footer = renderToStaticMarkup(createElement(Footer));
     expect(footer).toContain("Free to use until 31 March 2027");
-    // Subtle (owner, 2026-12-26): no pricing section in the middle of the home page.
-    expect(renderToStaticMarkup(createElement(Pricing))).toBe("");
     expect(page).toContain("publish payment plans after that");
     expect(page).not.toMatch(/₹|paid plan|License exactly what you run|See plan prices/);
+  });
+
+  it("doesn't promise features that are still hidden, or channels CRM can't receive", () => {
+    expect(LAUNCH_FEATURES.map((f) => f.key)).toEqual(expect.arrayContaining(["finance_einvoicing", "crm_reviews", "discovery_funding"]));
+    expect(page).not.toMatch(/e-?invoic|e-?way|GSTR|Google review|investor|unified inbox|shared inbox|every channel/i);
+  });
+
+  it("says WhatsApp needs setting up first, and that it doesn't file GST returns", () => {
+    expect(page).toContain("takes some setting up with Meta first");
+    expect(page).toContain("you or your accountant file the return");
   });
 
   it("says AI can send by itself when a business turns that on", () => {
