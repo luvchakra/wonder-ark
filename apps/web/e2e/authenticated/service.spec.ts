@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { expectNoAppCrash } from "../support/assertions";
 import { expectResponsiveTableOrCards } from "../support/responsive";
 import { getTestBusinessSlug } from "../support/business";
@@ -15,7 +15,11 @@ test.describe("Service (FSM)", () => {
     await page.goto(`/${slug}/service/jobs`);
     await expectNoAppCrash(page);
     // The list opens on its Board view; the table/card pair is the Table view.
-    await page.getByRole("button", { name: "Table" }).click();
+    // A click before the page's script has started does nothing, so click until it takes (ARK-56).
+    await expect(async () => {
+      await page.getByRole("button", { name: "Table" }).click();
+      await expect(page.locator("table.md\\:table")).toBeAttached({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await expectResponsiveTableOrCards(page);
   });
 

@@ -98,7 +98,7 @@ test("send-reminders emails the customer and the assigned person once", async ()
     await run(sendReminders);
     await run(sendReminders);
 
-    expect(sentTo(customerEmail)).toEqual([expect.objectContaining({ subject: `Upcoming appointment reminder from e2e-qa Reminders`, text: expect.stringContaining("upcoming appointment") })]);
+    expect(sentTo(customerEmail)).toEqual([expect.objectContaining({ subject: expect.stringContaining("Your appointment with e2e-qa Reminders: "), text: expect.stringContaining("upcoming appointment") })]);
     expect(sentTo(users.ownerB.email).filter((m) => m.text.includes(`Order parts ${businessId}`))).toHaveLength(1);
     const marked = await rows("fsm", "events", { business_id: businessId }, "id, customer_reminder_sent_at, internal_reminder_sent_at");
     expect(marked.filter((e) => e.customer_reminder_sent_at).map((e) => e.id)).toEqual([due.id]);
@@ -127,20 +127,20 @@ test("send-compliance-reminders emails each GST return a week and a day before i
     };
 
     expect(await on("2027-01-03")).toEqual([]);
-    expect(await on("2027-01-04")).toEqual(["GSTR1 filing due in 7 days (2027-01-11)"]);
+    expect(await on("2027-01-04")).toEqual(["GSTR1 filing due in 7 days (11 Jan 2027)"]);
     expect(await on("2027-01-04"), "a second run the same day").toEqual([]);
-    expect(await on("2027-01-10")).toEqual(["GSTR1 filing due in 1 day (2027-01-11)"]);
-    expect(await on("2027-01-13")).toEqual(["GSTR3B filing due in 7 days (2027-01-20)"]);
+    expect(await on("2027-01-10")).toEqual(["GSTR1 filing due in 1 day (11 Jan 2027)"]);
+    expect(await on("2027-01-13")).toEqual(["GSTR3B filing due in 7 days (20 Jan 2027)"]);
     // A return already filed needs no reminder.
     await insertRow("gst", "return_periods", { business_id: businessId, return_type: "gstr3b", period_start: "2026-12-01", period_end: "2026-12-31", status: "filed", snapshot: {} });
     expect(await on("2027-01-19")).toEqual([]);
     // A run that was missed: one email, with the days that are really left.
-    expect(await on("2027-02-06")).toEqual(["GSTR1 filing due in 5 days (2027-02-11)"]);
-    expect(await on("2027-02-19")).toEqual(["GSTR3B filing due in 1 day (2027-02-20)"]);
+    expect(await on("2027-02-06")).toEqual(["GSTR1 filing due in 5 days (11 Feb 2027)"]);
+    expect(await on("2027-02-19")).toEqual(["GSTR3B filing due in 1 day (20 Feb 2027)"]);
     expect(await on("2027-02-20"), "both reminders are covered").toEqual([]);
     // The yearly return: none for the year before the business was registered.
     expect(await on("2026-12-24")).toEqual([]);
-    expect(await on("2027-12-24")).toEqual(["GSTR9 filing due in 7 days (2027-12-31)"]);
+    expect(await on("2027-12-24")).toEqual(["GSTR9 filing due in 7 days (31 Dec 2027)"]);
   });
 });
 
