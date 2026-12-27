@@ -14,8 +14,8 @@
  *   node scripts/release.mjs dropped                   the pull request was closed without merging
  *   node scripts/release.mjs open                      main has a new version; writes CHANGE_ID, or SKIP=true,
  *                                                      and TESTS_HOLD=true when its tests must pass first
- *   node scripts/release.mjs merged                    just after a merge: tells the portal, and starts the release
- *                                                      itself when its tests come first and no signal arrives
+ *   node scripts/release.mjs merged                    a merge whose release hasn't started: tells the portal, and
+ *                                                      starts it, after a while when its tests come first
  *   node scripts/release.mjs built                     hosting has built a version (or couldn't): starts its release
  *                                                      if the merge didn't
  *   node scripts/release.mjs stage <stage> <outcome> [--suite "Name=report file"]… [--site URL] [--note text]
@@ -78,7 +78,7 @@ export function founderCheck(body) {
 const BREAKING = [
   [/\bdrop\s+(table|column|schema|type|view)\b/i, "removes stored data or its structure"],
   [/\btruncate\b/i, "empties a table"],
-  [/\bdelete\s+from\b/i, "deletes stored rows"],
+  [/\bdelete\s+from\b|\bthen\s+delete\b/i, "deletes stored rows"],
   [/\brename\s+(to|column)\b/i, "renames stored data"],
   [/\balter\s+column\s+\S+\s+(set\s+data\s+)?type\b/i, "changes the type of stored data"],
   [/\bset\s+not\s+null\b/i, "makes stored data required"],
@@ -86,7 +86,7 @@ const BREAKING = [
 /**
  * What a migration does to data already stored. A function's body doesn't run when it is applied, so it doesn't
  * count; a DO block's does. Rights ("revoke truncate") and the name of a function aren't data either. Filling a
- * column that the same file adds overwrites nothing.
+ * column or a table that the same file adds overwrites nothing.
  */
 export function dataChange(sql) {
   const quiet = /^(grant|revoke|comment|alter\s+default\s+privileges|(create(\s+or\s+replace)?|alter)\s+(function|procedure|trigger|policy|role|index|constraint)|drop\s+(function|trigger|policy|index))\b/i;
@@ -97,14 +97,22 @@ export function dataChange(sql) {
     .replace(/(\bdo\s+(?:language\s+\w+\s+)?)?(\$\w*\$)([\s\S]*?)\2/gi, (_, runs, _tag, body) => (runs ? (bodies.push(body), "") : "''"))
     .replace(/'(?:[^']|'')*'/g, "''");
   const statements = plain.split(";").map((s) => s.trim()).filter((s) => s && !quiet.test(s));
-  const added = new Set([...plain.matchAll(/\badd\s+column\s+(?:if\s+not\s+exists\s+)?"?(\w+)/gi)].map((m) => m[1].toLowerCase()));
-  const overwrites = statements.some((s) => {
-    const set = /^(?:begin\s+|with\b[\s\S]*?\)\s*)?update\s+(?:only\s+)?[\w."]+(?:\s+(?:as\s+)?(?!set\b)\w+)?\s+set\s+([\s\S]*)/i.exec(s)?.[1];
-    if (!set) return false;
+  const names = (re) => new Set([...plain.matchAll(re)].map((m) => m[1].toLowerCase()));
+  const added = names(/\badd\s+column\s+(?:if\s+not\s+exists\s+)?"?(\w+)/gi);
+  const created = names(/\bcreate\s+table\s+([\w."]+)/gi); // not "if not exists": that table may be there already, with rows
+  /** Does "set a = 1, b = 2 from …" touch a column that had values before this file? */
+  const old = (set) => {
     let depth = 0;
     const flat = [...set].map((c) => ((depth += c === "(" ? 1 : c === ")" ? -1 : 0), depth ? " " : c)).join("");
-    const columns = flat.split(/\b(?:from|where|returning)\b/i)[0].split(",").map((x) => /^\s*"?(\w+)"?\s*=/.exec(x)?.[1].toLowerCase());
+    const columns = flat.split(/\b(?:from|where|returning|when)\b/i)[0].split(",").map((x) => /^\s*"?(\w+)"?\s*=/.exec(x)?.[1].toLowerCase());
     return !columns.every((c) => c && added.has(c));
+  };
+  const overwrites = statements.some((s) => {
+    const update = /^(?:begin\s+|with\b[\s\S]*?\)\s*)?update\s+(?:only\s+)?([\w."]+)(?:\s+(?:as\s+)?(?!set\b)\w+)?\s+set\s+([\s\S]*)/i.exec(s);
+    // Adding rows and overwriting the ones that are there already.
+    const upsert = /\binsert\s+into\s+([\w."]+)[\s\S]*?\bon\s+conflict\b[\s\S]*?\bdo\s+update\s+set\s+([\s\S]*)/i.exec(s);
+    const merge = /\bmerge\s+into\s+(?:only\s+)?([\w."]+)[\s\S]*?\bthen\s+update\s+set\s+([\s\S]*)/i.exec(s);
+    return [update, upsert, merge].some((m) => m && !created.has(m[1].toLowerCase()) && old(m[2]));
   });
   return unique([...BREAKING.filter(([re]) => statements.some((s) => re.test(s))).map(([, what]) => what), ...(overwrites ? ["overwrites stored values"] : []), ...bodies.flatMap(dataChange)]);
 }
@@ -329,7 +337,6 @@ const commands = {
     console.log(`Merged as ${merged.sha}`);
     // Merged with the workflow's own token, GitHub starts no other workflow for it.
     await github("actions/workflows/release.yml/dispatches", { ref: "main", inputs: { sha: merged.sha, early: "true" } });
-    await github("actions/workflows/release-start.yml/dispatches", { ref: "main", inputs: { sha: merged.sha } });
   },
 
   async "may-migrate"(...files) {
@@ -360,6 +367,8 @@ const commands = {
       const why = unbuilt() ? "Hosting builds nothing for this merge." : holds !== false ? "Its tests come first and need the built version, so its release starts when that is ready." : "";
       if (why) {
         console.log(why);
+        // Beside this run, release-start.yml waits for a built signal that may not come.
+        await github("actions/workflows/release-start.yml/dispatches", { ref: "main", inputs: { sha } });
         return output("SKIP", true);
       }
     }
@@ -391,8 +400,8 @@ const commands = {
   },
 
   /**
-   * After a merge: did the release of this version start? The hosting service's signal normally starts it. When
-   * that hasn't come, this says where the version was built, so the workflow can start the release itself.
+   * Asked when a release didn't start at the merge. One whose tests come first is normally started by the hosting
+   * service's signal. When that hasn't come, this says where the version was built, so the workflow can start it.
    */
   async merged() {
     const sha = env.RELEASE_SHA;
@@ -407,8 +416,8 @@ const commands = {
     }
     for (let s = 0; s < Number(env.WAIT_SECONDS || 720); s += 30) {
       const { started, holds } = await portal({ action: "merged", sha, prs });
-      if (holds === false) return console.log("Its release starts by itself, while hosting builds it.");
       if (started) return console.log(`Its release started within ${s} seconds.`);
+      if (holds === false) return start(""); // it should have started at the merge
       await wait(30);
     }
     for (const d of await github(`deployments?sha=${sha}&environment=${encodeURIComponent(env.PRODUCTION_ENVIRONMENT || "Production")}`)) {
@@ -522,7 +531,17 @@ const commands = {
   },
 
   async next() {
-    let { approved, busy, recheck = [] } = await portal({ action: "next" });
+    let { approved, busy, recheck = [], beside = [] } = await portal({ action: "next" });
+    const start = (workflow, sha) => github(`actions/workflows/${workflow}/dispatches`, { ref: "main", inputs: { sha } }).catch((e) => console.log(e.message));
+    // Live, but nobody started its tests: the portal put it live itself, or the start was lost.
+    for (const sha of beside) await start("release-tests.yml", sha);
+    // The newest merge, in case neither the merge nor hosting started its release.
+    const head = await github("commits/main");
+    if (Date.now() - Date.parse(head.commit.committer.date) > 10 * 60_000) {
+      const prs = (await github(`commits/${head.sha}/pulls`)).map((p) => ({ n: p.number, title: p.title.slice(0, 300) }));
+      const { started, unbuilt: none } = prs.length ? await portal({ action: "merged", sha: head.sha, prs }) : { started: true };
+      if (!started && !none) await start("release-start.yml", head.sha);
+    }
     // A pull request the founder has said yes to: its red check runs again, and the portal then takes it off this list.
     for (const n of recheck) {
       const { head } = await github(`pulls/${n}`);
