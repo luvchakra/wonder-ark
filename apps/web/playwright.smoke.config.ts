@@ -22,6 +22,8 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: process.env.SMOKE_REPORT || "test-results/smoke.json" }]],
   use: {
     baseURL: process.env.SMOKE_URL,
+    // GitHub's machines come with Chrome, so the live check downloads no browser there.
+    channel: process.env.SMOKE_CHANNEL || undefined,
     // As in playwright.config.ts: a Chromium that is already on the machine.
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : undefined,
   },

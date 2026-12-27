@@ -67,6 +67,11 @@ The yes covers those exact files. Editing one afterwards asks again.
 Tables and columns that the same file creates don't count, except with `create table if not exists`,
 because that table may be there already.
 
+The check also looks into functions that the same migration creates and runs, and into SQL written as
+text for `execute`. **It can't see what a function already in the database does.** If a migration
+calls one that could change or remove stored rows, say so in the pull request, and neither merge it
+nor run it on the live database before the owner has said yes.
+
 ## Getting past the Vercel sign-in
 
 The test site and a version that isn't live yet sit behind the Vercel sign-in. The checks get in
