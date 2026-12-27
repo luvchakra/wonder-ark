@@ -5,7 +5,7 @@ name: Release approved
 
 on:
   schedule:
-    - cron: "*/10 * * * *" # a backstop only: GitHub can start scheduled runs hours late
+    - cron: "23 * * * *" # a backstop only, off the busy full hour: GitHub starts scheduled runs late
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,14 @@ jobs:
       approved: ${{ steps.next.outputs.APPROVED }}
     steps:
       - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 1 # GitHub's download sometimes hangs for minutes: give up and ask again
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - if: steps.code.outcome != 'success'
+        uses: actions/checkout@v4
         timeout-minutes: 3
         with:
           sparse-checkout: scripts
@@ -58,6 +66,14 @@ jobs:
       VERCEL_CONFIG: apps/web/vercel.json
     steps:
       - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 1 # GitHub's download sometimes hangs for minutes: give up and ask again
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - if: steps.code.outcome != 'success'
+        uses: actions/checkout@v4
         timeout-minutes: 3
         with:
           sparse-checkout: scripts
