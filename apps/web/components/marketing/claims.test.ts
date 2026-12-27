@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { AuthInfoPanel } from "../auth/auth-info-panel";
 import { BuyCredits } from "../settings/buy-credits";
 import { Faq } from "./faq";
 import { Footer } from "./footer";
@@ -11,8 +12,8 @@ import { LAUNCH_FEATURES } from "@cofounderai/core/lib/launch-features";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
-/** PLATFORM-P1-17.1: the home page claims only what the app does today. */
-const page = [Hero, Modules, HowItWorks, Faq]
+/** PLATFORM-P1-17.1: the home page and the sign-up panel claim only what the app does today. */
+const page = [Hero, Modules, HowItWorks, Faq, AuthInfoPanel]
   .map((section) => renderToStaticMarkup(createElement(section)))
   .join(" ")
   .replace(/\s+/g, " ");
@@ -32,7 +33,7 @@ describe("home page claims", () => {
 
   it("doesn't promise features that are still hidden, or channels CRM can't receive", () => {
     expect(LAUNCH_FEATURES.map((f) => f.key)).toEqual(expect.arrayContaining(["finance_einvoicing", "crm_reviews", "discovery_funding"]));
-    expect(page).not.toMatch(/e-?invoic|e-?way|GSTR|Google review|investor|unified inbox|shared inbox|every channel/i);
+    expect(page).not.toMatch(/e-?invoic|e-?way|GSTR|Google review|investor|unified inbox|shared inbox|one inbox|every channel|SOC 2/i);
   });
 
   it("says WhatsApp needs setting up first, and that it doesn't file GST returns", () => {
