@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      actions: write # runs an approved pull request's red check again
+      actions: write # runs an approved pull request's red check again, and starts what nothing else has started
       id-token: write
     outputs:
       approved: ${{ steps.next.outputs.APPROVED }}

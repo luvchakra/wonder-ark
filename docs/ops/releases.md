@@ -52,7 +52,7 @@ release removes the old one once nothing reads it. Both the old and the new vers
 with the database at every moment.
 
 **A migration that can lose stored data** (drop, truncate, delete, rename, change of type, `set not
-null`, or an `update` that overwrites existing values, also inside a `DO` block) needs the owner's yes
+null`, or an `update` or upsert that overwrites existing values, also inside a `DO` block) needs the owner's yes
 in the portal first:
 
 1. Open the pull request before running the SQL on the live database.
@@ -64,9 +64,8 @@ in the portal first:
 
 The yes covers those exact files. Editing one afterwards asks again.
 
-**The check can't see an upsert that overwrites rows** (`insert ... on conflict do update`, or `merge`).
-Look for those by hand in every migration, and say in the pull request what you found. If one
-overwrites values that matter, treat it as above: ask the owner before merging or running it.
+Tables and columns that the same file creates don't count, except with `create table if not exists`,
+because that table may be there already.
 
 ## Getting past the Vercel sign-in
 
