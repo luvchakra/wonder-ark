@@ -546,16 +546,27 @@ mailbox. Nothing is written or sent until you ask for it.
   step's name to see its messages. In every email, a company is named without "Pvt. Ltd."
   or "Inc.", and its line of work is written in plain words.
 - **Sending from**, at the top of the campaign with **Schedule** and **Audience**, is
-  where you connect the mailbox. Enter its email address and its password (or app password) and click **Connect**: that saves them and sends one test
-  message to your own account address, and the mailbox is verified only when your mail
-  server accepts that message. For a GoDaddy, Google, Microsoft 365 or Zoho mailbox the
-  mail servers are filled in from the address, including the incoming server used to read
-  replies; a Google mailbox needs an app password. For any other provider, or to change
-  what was filled in, open **Server settings**: the outgoing server (SMTP) and its port
-  (587 or 465), the incoming server for replies (IMAP), the username, the name emails come
-  from, and how many emails a day may go out (30 unless you change it, 200 at most). The
-  password is stored encrypted and is never shown again. Your mail provider's own terms
-  apply to what you send from the mailbox.
+  where you connect the mailbox. Choose your **Email provider** (Gmail or Google Workspace,
+  Microsoft 365, GoDaddy, Zoho Mail, Yahoo Mail, iCloud Mail, Hostinger or Titan), enter the
+  email address and password, and click **Connect**. The mail servers are filled in for you.
+  If you don't know who your provider is, choose **I'm not sure, find it for me**. For
+  anyone else, choose **Another provider** and enter the servers from that provider's help
+  pages.
+  - **Connect** checks that the mailbox can be opened, so replies can be spotted, and sends one test
+    email to your own account address. The mailbox is verified only when your mail server
+    accepts that email. If something is wrong, the form says what to change and keeps what
+    you typed.
+  - **Gmail, Yahoo and iCloud** don't accept your normal password. Each gives you a separate
+    app password: the form says how and links to the right page. Google needs 2-Step
+    Verification on first, and cancels app passwords when you change your Google password.
+  - **Microsoft**: Outlook.com, Hotmail and Live mailboxes can't be connected, because
+    Microsoft no longer accepts a password from other apps. A Microsoft 365 work mailbox may
+    connect, but Microsoft is switching this off by default from late January 2027, and
+    replies can't be read from it: log a reply on the prospect's page and its follow-ups stop.
+  - Once connected, **Name and daily limit** changes the name people see and how many emails
+    a day may go out (30 unless you change it, 200 at most). The password is stored
+    encrypted and is never shown again. Your mail provider's own terms apply to what you
+    send from the mailbox.
 - **Preview** is shown once every step has text and the mailbox is verified; until then its
   place says **Needs setup: connect a mailbox**. The preview shows what activating would
   do: how many prospects would be enrolled and why the rest are left out, the schedule in

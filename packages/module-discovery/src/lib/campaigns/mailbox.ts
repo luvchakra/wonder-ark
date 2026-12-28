@@ -9,10 +9,12 @@ import { createClient } from "../../db/server";
 import { getBusinessIdForWorkspace } from "../tenancy/queries";
 import { getBusiness } from "../tenancy/queries";
 import { IMAP_PORT, SMTP_PORTS, hostRefusalMessages, resolveSafeHost, type HostLookup } from "./host-guard";
+import { checkInboxSignIn, type ImapDeps } from "./imap";
 import { suggestMailSettings, type MxResolver } from "./mail-provider";
+import { MAIL_PROVIDERS, MAIL_PROVIDER_IDS, providerOfHost, type MailProviderChoice, type MailProviderId, type MailServers } from "./mail-providers";
 import { brandName } from "@cofounderai/core/lib/brand";
 import { renderEmailHtml } from "@cofounderai/core/email/render";
-import { sendViaSmtp, type MailboxConnection, type SmtpDeps } from "./smtp";
+import { sendViaSmtp, type MailboxConnection, type SendResult, type SmtpDeps } from "./smtp";
 
 /**
  * DISC-CAMP-P0-02.4: the mailbox a workspace sends its outreach from.
@@ -101,6 +103,9 @@ export async function getSenderMailbox(workspaceId: string): Promise<SenderMailb
 }
 
 const MailboxInput = z.object({
+  /** DISC-CAMP-P0-02.6: who runs the mailbox. Blank and "auto" work it out from the
+   * address; "other" takes the servers as typed. */
+  provider: z.union([z.literal(""), z.enum(["auto", "other", ...MAIL_PROVIDER_IDS] as [MailProviderChoice, ...MailProviderChoice[]])]).optional(),
   /** Blank uses the business's name. */
   fromName: z.string().trim().max(100).optional(),
   fromEmail: z.string().trim().toLowerCase().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter the address emails are sent from."),
@@ -117,16 +122,37 @@ const MailboxInput = z.object({
 });
 export type SenderMailboxInput = z.input<typeof MailboxInput>;
 
-export type SaveMailboxOutcome = { status: "saved"; signInHint?: string } | { status: "invalid"; message: string };
+export type SaveMailboxOutcome =
+  | {
+      status: "saved";
+      /** Why a sign-in to this provider usually fails, for when it does. */
+      signInHint?: string;
+      /** The provider's other servers, to try when the saved ones refuse the connection. */
+      alternatives?: MailServers[];
+    }
+  | { status: "invalid"; message: string };
+
+/** The password as the mail server expects it. The providers that issue app passwords show
+ * them in groups with spaces that are not part of the password. */
+function cleanPassword(provider: MailProviderId | null, password: string): { password: string } | { refused: string } {
+  if (provider !== "google" && provider !== "yahoo" && provider !== "icloud") return { password };
+  const compact = password.replace(/\s+/g, "");
+  // Google's app passwords are always 16 characters; anything else is the normal password.
+  if (provider === "google" && compact.length !== 16) {
+    return { refused: "That isn't a Google app password, which has 16 letters. Your normal Google password doesn't work here. Get one from Google's app passwords page and paste it in." };
+  }
+  return { password: compact };
+}
 
 /**
  * Saves the mailbox's settings. It is not usable until a test message is accepted.
  *
- * Only the address and the password are needed when the address's mail provider is one
- * this code knows: with the outgoing server left blank, the servers come from the fixed
- * table in `mail-provider.ts`, chosen by the domain's MX records. A server a person
- * typed is used as typed. Either way it passes the address guard here and again at
- * every connection.
+ * Only the address and the password are needed when the mail provider is one this code
+ * knows: the servers come from the fixed table in `mail-providers.ts`. The address's own
+ * MX records say who runs it, and win over the choice in the form: a domain bought at
+ * GoDaddy often has its mail at Google or Microsoft. The choice decides when the lookup
+ * finds nothing. With "other", the servers are used as typed. Either way they pass the
+ * address guard here and again at every connection.
  */
 export async function saveSenderMailbox(
   workspaceId: string,
@@ -144,23 +170,43 @@ export async function saveSenderMailbox(
   const existing = existingRow as ViewRow | null;
   if (!existing && !values.password) return { status: "invalid", message: "Enter the mailbox's password or app password." };
 
-  // A field left blank keeps what is saved, as long as the address is the same one. (The
-  // server settings are folded, and a closed fold posts nothing.) A new address starts
-  // again from what its own domain says.
+  const choice = values.provider || "auto";
+  // A field left blank keeps what is saved, as long as the address is the same one. A new
+  // address starts again from what its own domain says.
   const kept = existing && existing.from_email === values.fromEmail ? existing : null;
-  let smtpHost = values.smtpHost || kept?.smtp_host || "";
-  let smtpPort = typeof values.smtpPort === "number" ? values.smtpPort : values.smtpHost ? null : (kept?.smtp_port ?? null);
-  let imapInput = values.imapHost || kept?.imap_host || "";
-  let signInHint: string | undefined;
-  if (!smtpHost) {
-    const suggestion = await suggestMailSettings(values.fromEmail, deps.resolveMx);
-    if (!suggestion) {
-      return { status: "invalid", message: "We couldn't work out the mail servers from that address. Open Server settings and enter them." };
+  let smtpHost = values.smtpHost || "";
+  let smtpPort = typeof values.smtpPort === "number" ? values.smtpPort : null;
+  let imapInput = values.imapHost || "";
+  let provider: MailProviderId | null = null;
+  let alternatives: MailServers[] = [];
+  if (choice === "other") {
+    if (!smtpHost) return { status: "invalid", message: "Enter your outgoing mail server. Your email provider's help pages list it as SMTP." };
+  } else if (!smtpHost) {
+    const detected = await suggestMailSettings(values.fromEmail, deps.resolveMx);
+    if (detected?.unsupported) return { status: "invalid", message: detected.unsupported };
+    const savedAs = kept ? providerOfHost(kept.smtp_host) : null;
+    provider = detected?.provider ?? (choice === "auto" ? null : choice);
+    // Servers that worked stay as they are, including any the person typed.
+    if (kept && (!provider || (kept.status === "verified" && (choice === "auto" || savedAs === provider)))) {
+      smtpHost = kept.smtp_host;
+      smtpPort = kept.smtp_port;
+      imapInput = provider === "microsoft" ? "" : kept.imap_host || imapInput;
+    } else if (provider) {
+      const [first, ...rest] = detected?.servers ?? MAIL_PROVIDERS[provider].servers;
+      smtpHost = first!.smtpHost;
+      smtpPort = first!.smtpPort;
+      imapInput = first!.imapHost ?? "";
+      alternatives = rest;
+    } else {
+      return { status: "invalid", message: "We couldn't tell who runs that mailbox. Choose your email provider from the list, or Another provider." };
     }
-    smtpHost = suggestion.smtpHost;
-    smtpPort = suggestion.smtpPort;
-    if (!imapInput) imapInput = suggestion.imapHost;
-    signInHint = suggestion.signInHint;
+  }
+
+  let password = values.password ?? "";
+  if (password) {
+    const cleaned = cleanPassword(provider, password);
+    if ("refused" in cleaned) return { status: "invalid", message: cleaned.refused };
+    password = cleaned.password;
   }
 
   const smtp = await resolveSafeHost(smtpHost, smtpPort ?? 587, SMTP_PORTS, deps.lookup);
@@ -182,7 +228,7 @@ export async function saveSenderMailbox(
     imap_host: imapHost,
     imap_port: imapHost ? IMAP_PORT : null,
     daily_limit: typeof values.dailyLimit === "number" ? values.dailyLimit : (existing?.daily_limit ?? MAILBOX_DAILY_LIMIT_DEFAULT),
-    ...(values.password ? { secret_encrypted: encryptApiKey(values.password) } : {}),
+    ...(password ? { secret_encrypted: encryptApiKey(password) } : {}),
   };
   const { error } = existing
     ? await supabase.from("sender_mailboxes").update(row).eq("id", existing.id)
@@ -196,12 +242,16 @@ export async function saveSenderMailbox(
       entityType: "discovery_sender_mailbox",
       entityId: existing?.id ?? null,
       // Where it connects and as whom; never the password, in any form.
-      after: { workspaceId, smtpHost: smtp.host, smtpPort: smtpPort ?? 587, readsReplies: imapHost !== null, passwordChanged: Boolean(values.password) },
+      after: { workspaceId, smtpHost: smtp.host, smtpPort: smtpPort ?? 587, readsReplies: imapHost !== null, passwordChanged: Boolean(password) },
     });
   } catch (auditError) {
     console.error("Could not record a mailbox change:", auditError instanceof Error ? auditError.message : auditError);
   }
-  return signInHint ? { status: "saved", signInHint } : { status: "saved" };
+  return {
+    status: "saved",
+    ...(provider ? { signInHint: MAIL_PROVIDERS[provider].signInHint } : {}),
+    ...(alternatives.length > 0 ? { alternatives } : {}),
+  };
 }
 
 /** A verified mailbox as the send path needs it. Held in memory for one send only. */
@@ -257,20 +307,49 @@ export async function loadMailboxForSending(workspaceId: string, client: Supabas
   return toSending(row);
 }
 
-export type MailboxTestOutcome = { status: "verified"; sentTo: string } | { status: "failed"; message: string };
+export type MailboxTestOutcome =
+  | { status: "verified"; sentTo: string }
+  /** `mailbox` marks a failure to reach or sign in to the mailbox: nothing was sent. */
+  | { status: "failed"; message: string; mailbox?: true };
 
 /**
- * "Send a test to me": sends one message through the mailbox to the acting user's own
+ * DISC-CAMP-P0-02.6: the one "Connect" button. Saves the mailbox, checks that it can be
+ * read and sends the test. When a provider has more than one set of servers (Zoho has one
+ * for paid domains and one for the rest), the next set is tried, but only after a failure
+ * that proves nothing was sent, so there is never a second test message.
+ */
+export async function connectSenderMailbox(
+  workspaceId: string,
+  input: SenderMailboxInput,
+  deps: { resolveMx?: MxResolver } & SmtpDeps & { imap?: ImapDeps } = {},
+): Promise<MailboxTestOutcome> {
+  const saved = await saveSenderMailbox(workspaceId, input, deps);
+  if (saved.status === "invalid") return { status: "failed", message: saved.message };
+  let tested = await sendMailboxTest(workspaceId, deps);
+  for (const servers of saved.alternatives ?? []) {
+    if (tested.status === "verified" || !tested.mailbox) break;
+    const next = await saveSenderMailbox(workspaceId, { ...input, provider: "other", ...servers, imapHost: servers.imapHost ?? "" }, deps);
+    if (next.status === "invalid") break;
+    tested = await sendMailboxTest(workspaceId, deps);
+  }
+  if (tested.status === "failed" && tested.mailbox && saved.signInHint) return { ...tested, message: `${tested.message} ${saved.signInHint}` };
+  return tested;
+}
+
+/**
+ * "Send a test to me": checks that replies can be read, when the mailbox is set to read
+ * them, then sends one message through the mailbox to the acting user's own
  * account address, and marks the mailbox verified only if the mail server accepted it.
  * A test whose outcome is unknown does not verify the mailbox.
  */
-export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}): Promise<MailboxTestOutcome> {
+export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps & { imap?: ImapDeps } = {}): Promise<MailboxTestOutcome> {
   const businessId = await authorise(workspaceId);
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user?.email) return { status: "failed", message: "Your account has no email address to send the test to." };
+  const to = user?.email;
+  if (!to) return { status: "failed", message: "Your account has no email address to send the test to." };
 
   const admin = createAdminClient();
   const row = await readWithSecret(workspaceId, admin);
@@ -279,18 +358,21 @@ export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}):
   if (!mailbox) return { status: "failed", message: "The stored password couldn't be read. Enter it again and save." };
 
   const text = `This is a test from ${brandName()}. Your mailbox ${mailbox.fromEmail} is connected.\n\nCampaign emails for this offering will be sent from it.`;
-  const result = await sendViaSmtp(
+  const { username, password } = mailbox.connection;
+  const inbox = mailbox.imap ? await checkInboxSignIn({ host: mailbox.imap.host, port: mailbox.imap.port, username, password }, { lookup: deps.lookup, ...deps.imap }) : { ok: true as const };
+  const send = () => sendViaSmtp(
     mailbox.connection,
     {
       fromName: mailbox.fromName,
       fromEmail: mailbox.fromEmail,
-      to: user.email,
+      to,
       subject: `${brandName()} test: your mailbox is connected`,
       text,
       html: renderEmailHtml({ brandName: brandName(), body: text, websiteUrl: null, replyToEmail: mailbox.fromEmail, platform: true }),
     },
     deps,
   );
+  const result: SendResult = inbox.ok ? await send() : { status: "failed", reason: inbox.reason, mailbox: true };
 
   const verified = result.status === "sent";
   const { error } = await admin
@@ -314,5 +396,6 @@ export async function sendMailboxTest(workspaceId: string, deps: SmtpDeps = {}):
   } catch (auditError) {
     console.error("Could not record a mailbox test:", auditError instanceof Error ? auditError.message : auditError);
   }
-  return verified ? { status: "verified", sentTo: user.email } : { status: "failed", message: result.reason };
+  if (result.status === "sent") return { status: "verified", sentTo: to };
+  return { status: "failed", message: result.reason, ...(result.status === "failed" && result.mailbox ? { mailbox: true as const } : {}) };
 }

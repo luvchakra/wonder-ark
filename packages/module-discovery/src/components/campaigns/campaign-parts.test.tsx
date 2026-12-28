@@ -12,7 +12,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
-const { AudienceForm, CampaignList, CampaignResultsView, MailboxForm, ScheduleForm, StepList, TemplateList, activateLines, leftOutText } = await import("./campaign-parts");
+const { AudienceForm, CampaignList, CampaignResultsView, ScheduleForm, StepList, TemplateList, activateLines, leftOutText } = await import("./campaign-parts");
+const { MailboxForm } = await import("./mailbox-form");
 const { CampaignPreviewView } = await import("./preview-parts");
 const { dailyCheckIn } = await import("../../lib/campaigns/types");
 
@@ -79,35 +80,40 @@ describe("the campaign list", () => {
 });
 
 describe("Sending from", () => {
-  it("needs only the address and the password, with one action and the servers folded away", () => {
-    const html = renderToStaticMarkup(<MailboxForm mailbox={null} action={noop} defaultLimit={30} />);
-    // Two fields, the fold and Connect.
-    expect(controls(html)).toBe(4);
+  const form = (box: Parameters<typeof MailboxForm>[0]["mailbox"]) => renderToStaticMarkup(<MailboxForm mailbox={box} action={noop} defaultLimit={30} />);
+
+  it("DISC-CAMP-P0-02.6: asks for the provider, the address and the password, and nothing technical", () => {
+    const html = form(null);
+    // The provider, two fields, "Show password" and Connect.
+    expect(controls(html)).toBe(5);
     expect(html.match(/<input\b/g)).toHaveLength(2);
-    expect(html).toContain('name="fromEmail"');
     expect(html).not.toContain('name="smtpHost"');
-    expect(text(html)).toContain("Server settings");
-    expect(text(html)).toMatch(/Connect$/);
-    expect(text(html)).toContain("Connect saves these and sends one test email to your own address.");
+    expect(text(html)).not.toMatch(/SMTP|IMAP|port/i);
+    expect(text(html)).toContain("Connect sends one test email to you, and nothing to anyone else.");
+    for (const name of ["Gmail or Google Workspace", "Microsoft 365", "GoDaddy", "Zoho Mail", "Another provider"]) expect(text(html)).toContain(name);
   });
 
-  it("has one action, shows the mailbox's state, and never puts a password in the form", () => {
-    const html = renderToStaticMarkup(<MailboxForm mailbox={mailbox} action={noop} defaultLimit={30} />);
+  it("explains the app password with a link to Google's own page", () => {
+    const html = form({ ...mailbox, smtpHost: "smtp.gmail.com", smtpPort: 465 });
+    expect(text(html)).toContain("Google doesn't accept your normal password here.");
+    expect(html).toContain('href="https://myaccount.google.com/apppasswords"');
+    expect(html).not.toContain('name="smtpHost"');
+  });
+
+  it("shows the servers for a mailbox at another provider, one action, and never a password", () => {
+    const html = form(mailbox);
     expect(text(html)).toContain("Verified on 12 Nov 2026. Emails go out from asha@acme.example.");
-    expect(text(html)).toContain("Your mail provider's own terms apply");
+    expect(html).toMatch(/name="smtpHost"[^>]*value="smtp.acme.example"|value="smtp.acme.example"[^>]*name="smtpHost"/);
     expect(html.match(/type="submit"/g)).toHaveLength(1);
     const password = html.match(/<input[^>]*name="password"[^>]*>/)![0];
     expect(password).toContain('type="password"');
     expect(password).not.toContain("value=");
   });
 
-  it("says Needs setup when there is no mailbox, and why when the last test failed", () => {
-    expect(text(renderToStaticMarkup(<MailboxForm mailbox={null} action={noop} defaultLimit={30} />))).toContain("Needs setup: no mailbox is connected.");
-    const failed = renderToStaticMarkup(<MailboxForm mailbox={{ ...mailbox, status: "failed", lastError: "The mail server refused the sign-in." }} action={noop} defaultLimit={30} />);
-    expect(text(failed)).toContain("The last test failed: The mail server refused the sign-in.");
-    expect(text(renderToStaticMarkup(<MailboxForm mailbox={{ ...mailbox, status: "unverified" }} action={noop} defaultLimit={30} />))).toContain("Not verified yet.");
-    const unreadable = renderToStaticMarkup(<MailboxForm mailbox={{ ...mailbox, lastError: "Replies couldn't be read, so nothing was sent. The mailbox couldn't be read." }} action={noop} defaultLimit={30} />);
-    expect(text(unreadable)).toContain("Replies couldn't be read, so nothing was sent.");
+  it("says why when the mailbox isn't connected, or can't be read", () => {
+    expect(text(form({ ...mailbox, status: "failed", lastError: "The mail server refused the sign-in." }))).toContain("Not connected. The mail server refused the sign-in.");
+    expect(text(form({ ...mailbox, status: "unverified" }))).toContain("Not connected yet.");
+    expect(text(form({ ...mailbox, lastError: "Replies couldn't be read, so nothing was sent." }))).toContain("Replies couldn't be read, so nothing was sent.");
   });
 });
 

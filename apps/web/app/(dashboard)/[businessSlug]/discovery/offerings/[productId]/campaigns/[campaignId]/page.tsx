@@ -9,13 +9,13 @@ import {
   AudienceForm,
   CampaignResultsView,
   CampaignStatusBadge,
-  MailboxForm,
   ScheduleForm,
   StepList,
   TemplateList,
   activateLines,
   leftOutText,
 } from "@cofounderai/module-discovery/components/campaigns/campaign-parts";
+import { MailboxForm } from "@cofounderai/module-discovery/components/campaigns/mailbox-form";
 import { CampaignPreviewView } from "@cofounderai/module-discovery/components/campaigns/preview-parts";
 import { getCampaignDetail, getCampaignResults, previewAudience, previewBlocker } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
 import { MAILBOX_DAILY_LIMIT_DEFAULT, getSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";

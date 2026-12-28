@@ -19,14 +19,14 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 650 |
+| ✅ Done | 651 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 1 |
-| **Total** | **734** |
+| **Total** | **735** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ file is stale, so it cannot quietly drift out of date.
 | [WonderArk branding](./plan/16-BRANDING-BACKLOG.md) | 14 | 0 | 0 | 14 |
 | [Discovery — prospect data and consumer discovery](./plan/17-DISCOVERY-DATA-AND-CONSUMER.md) | 31 | 0 | 0 | 31 |
 | [Module menus](./plan/18-MODULE-MENUS.md) | 10 | 0 | 0 | 10 |
-| [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 24 | 0 | 0 | 24 |
+| [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 25 | 0 | 0 | 25 |
 
 ## What is left
 
@@ -1345,6 +1345,7 @@ Source: [`docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md`](./plan/19-DISCOVERY-OUT
 | `DISC-CAMP-P0-02.2` | Tick | ✅ Done | `packages/core/src/privacy/suppression.ts` +3 |
 | `DISC-CAMP-P0-02.3` | sendMessage compare-and-set, audit entry, provider idempotency key | ✅ Done | `packages/module-discovery/src/lib/messages/send.test.ts` +3 |
 | `DISC-CAMP-P0-02.4` | Sender mailbox | ✅ Done | `packages/core/src/email/host-guard.ts` +10 |
+| `DISC-CAMP-P0-02.6` | Connecting a mailbox | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/campaigns/actions.ts` +7 |
 | `DISC-CAMP-P0-03.1` | Write messages per step and line of work; merge-field renderer; edit and provenance labels | ✅ Done | `packages/core/src/ai/operation-registry.ts` +5 |
 | `DISC-CAMP-P0-03.2` | Optional personal opening line, validated and metered | ✅ Done | `packages/core/src/ai/operation-registry.ts` +12 |
 | `DISC-CAMP-P0-03.3` | Emails read as a letter | ✅ Done | `packages/core/src/email/render.ts` +7 |

@@ -61,7 +61,7 @@ in the portal first:
    doesn't stop either: `main` has no required checks.
 4. After a yes `release-approved.yml` runs the check again. It looks once an hour, and GitHub can
    start it hours late, so to go on sooner run it by hand (Actions → Release approved → Run workflow).
-   The portal does this itself only for an app whose hosting key it has.
+   The portal has WonderArk's hosting key since 28 December 2026 and may do this itself; not seen yet.
 
 The yes covers those exact files. Editing one afterwards asks again.
 
@@ -101,6 +101,7 @@ next tested release replaces it.
   The pipeline asks the same rule, `apps/web/vercel-ignore-build.sh`, and tells the portal.
 - **The portal is down.** Vercel → the project → Deployments → the version → Promote. This skips
   the gate and leaves no change request, so it is for emergencies only.
-- **Rolling back.** One-click rollback on the portal needs a hosting key, which isn't set up for
-  WonderArk. Use Vercel → Deployments → the earlier version → Instant Rollback. Only the code goes
+- **Rolling back.** The portal has a hosting key for WonderArk (ARK-72, since 28 December 2026), so its
+  Roll back button should work, but nobody has pressed it yet. The other way is Vercel → Deployments →
+  the earlier version → Instant Rollback. Only the code goes
   back, never the database.

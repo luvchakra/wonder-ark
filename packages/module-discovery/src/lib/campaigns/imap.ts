@@ -119,6 +119,31 @@ export function failedRecipientsIn(text: string, sentTo: ReadonlySet<string>): s
 }
 
 /**
+ * DISC-CAMP-P0-02.6: whether the mailbox can be read, asked while it is being connected.
+ * A mailbox that is meant to be read and can't be sends nothing later, so the person
+ * hears about it now. Opens the inbox read-only and looks at no message. Never throws.
+ */
+export async function checkInboxSignIn(mailbox: { host: string; port: number; username: string; password: string }, deps: ImapDeps = {}): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const host = await resolveSafeHost(mailbox.host, mailbox.port, [IMAP_PORT], deps.lookup);
+  if (!host.ok) return { ok: false, reason: "The incoming mail server, which replies are read from, couldn't be found." };
+  let session: ImapSession | null = null;
+  try {
+    session = await (deps.connect ?? imapflowConnector)({ address: host.address, host: host.host, port: mailbox.port, username: mailbox.username, password: mailbox.password });
+    await session.open();
+    return { ok: true };
+  } catch (error) {
+    const refused = typeof error === "object" && error !== null && (error as { authenticationFailed?: unknown }).authenticationFailed === true;
+    return { ok: false, reason: refused ? "The mail server refused the sign-in. Check the email address and the password." : "The incoming mail server, which replies are read from, couldn't be reached." };
+  } finally {
+    try {
+      await session?.close();
+    } catch {
+      // Closing is best-effort.
+    }
+  }
+}
+
+/**
  * Reads what is new in the inbox and returns only the replies and bounces that are this
  * workspace's. Never throws for a mailbox problem: it returns why, in fixed words.
  */
