@@ -191,6 +191,8 @@ async function main() {
       assertEqual(psql(`select status from discovery.outreach_campaigns where id = '${bobCampaign}'`), "active", "Alice's pause of Bob's campaign changes nothing");
       psqlAs(ALICE, `update discovery.sender_mailboxes set smtp_host = 'evil.example.com' where workspace_id = '${bobWorkspace}'`);
       assertEqual(psql(`select smtp_host from discovery.sender_mailboxes where workspace_id = '${bobWorkspace}'`), "smtp.example.com", "Alice's change to Bob's mailbox changes nothing");
+      psqlAs(ALICE, `delete from discovery.sender_mailboxes where workspace_id = '${bobWorkspace}'`);
+      assertEqual(psql(`select count(*) from discovery.sender_mailboxes where workspace_id = '${bobWorkspace}'`), "1", "Alice can't disconnect Bob's mailbox");
       psqlAs(ALICE, `delete from discovery.outreach_templates where workspace_id = '${bobWorkspace}'`);
       assertEqual(psql(`select count(*) from discovery.outreach_templates where workspace_id = '${bobWorkspace}'`), "2", "Alice's delete of Bob's templates removes nothing");
 
@@ -239,6 +241,16 @@ async function main() {
       psqlAs(ALICE, `update discovery.sender_mailboxes set smtp_host = 'smtp2.example.com' where workspace_id = '${aliceWorkspace}'`);
       assertEqual(psql(`select status from discovery.sender_mailboxes where workspace_id = '${aliceWorkspace}'`), "unverified", "changing the mail server makes the mailbox unverified");
       assertEqual(claim(e3, aliceStep1), "-|deferred|mailbox_not_verified|false", "unverified mailbox: nothing is claimed");
+
+      // DISC-CAMP-P0-02.7: even a campaign still marked running sends nothing once its mailbox is gone.
+      psql(`create table public.kept_mailbox as select * from discovery.sender_mailboxes where workspace_id = '${aliceWorkspace}'`);
+      psqlAs(ALICE, `delete from discovery.sender_mailboxes where workspace_id = '${aliceWorkspace}'`);
+      assertEqual(psql(`select count(*) from discovery.sender_mailboxes where workspace_id = '${aliceWorkspace}'`), "0", "a member can disconnect her own mailbox, and the password goes with it");
+      assertEqual(claim(e3, aliceStep1), "-|deferred|mailbox_not_verified|false", "no mailbox: nothing is claimed");
+      psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'paused', pause_reason = 'x' where id = '${aliceCampaign}'`);
+      assertThrows(() => psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'active' where id = '${aliceCampaign}'`), "a campaign can't be resumed without a mailbox");
+      psql(`insert into discovery.sender_mailboxes select * from public.kept_mailbox; drop table public.kept_mailbox; update discovery.sender_mailboxes set status = 'verified' where workspace_id = '${aliceWorkspace}'`);
+      psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'active' where id = '${aliceCampaign}'`);
       psql(`update discovery.sender_mailboxes set status = 'verified' where workspace_id = '${aliceWorkspace}'`);
       psqlAs(ALICE, `update discovery.outreach_enrollments set status = 'stopped', stop_reason = 'Replied' where id = '${e3}'`);
       assertEqual(claim(e3, aliceStep1), "-|deferred|enrollment_not_active|false", "a stopped enrollment: nothing is claimed");
@@ -262,14 +274,14 @@ async function main() {
       console.log("Verifying the audit trail...");
       const audit = (action) => psql(`select count(*) from core.audit_log where action = '${action}'`);
       assertEqual(audit("discovery_outreach_campaign.launched"), "2", "each launch is audited");
-      assertEqual(audit("discovery_outreach_campaign.paused"), "1", "the pause is audited");
-      assertEqual(audit("discovery_outreach_campaign.resumed"), "1", "the resume is audited");
+      assertEqual(audit("discovery_outreach_campaign.paused"), "2", "each pause is audited, the one around the disconnect too");
+      assertEqual(audit("discovery_outreach_campaign.resumed"), "2", "each resume is audited, the one around the disconnect too");
       assertEqual(audit("discovery_outreach_send.requested"), "2", "each claim is audited");
       assertEqual(audit("discovery_outreach_send.sent"), "1", "a sent outcome is audited");
       assertEqual(audit("discovery_outreach_send.failed"), "1", "a failed outcome is audited");
       assertEqual(audit("discovery_outreach_send.skipped"), "1", "a skipped send is audited");
       assertEqual(psql(`select count(*) from core.audit_log where action like 'discovery_outreach%' and ("after"::text like '%prospect.example%' or "after"::text like '%ciphertext%')`), "0", "no address and no secret in the audit log");
-      assertEqual(psql(`select actor_id from core.audit_log where action = 'discovery_outreach_campaign.paused'`), ALICE, "the pause names who did it");
+      assertEqual(psql(`select distinct actor_id from core.audit_log where action = 'discovery_outreach_campaign.paused'`), ALICE, "the pause names who did it");
 
       console.log("Verifying a licence in its read-only grace period reads but does not write, and nothing is claimed...");
       psql(`update core.licenses set status = 'grace', grace_ends_at = now() + interval '30 days' from core.businesses b where b.id = core.licenses.business_id and b.name = 'Alice Co' and module_key = 'discovery'`);

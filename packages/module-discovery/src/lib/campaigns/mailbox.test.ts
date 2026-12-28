@@ -31,7 +31,7 @@ vi.mock("../../db/server", () => ({ createClient: h.createClient }));
 vi.mock("../../db/admin", () => ({ createAdminClient: h.createAdminClient }));
 vi.mock("../tenancy/queries", () => ({ getBusinessIdForWorkspace: h.getBusinessIdForWorkspace, getBusiness: vi.fn(async () => ({ id: "b1", name: "Acme Software" })) }));
 
-const { connectSenderMailbox, getSenderMailbox, loadMailboxForSending, saveSenderMailbox, sendMailboxTest } = await import("./mailbox");
+const { DISCONNECTED_REASON, connectSenderMailbox, disconnectSenderMailbox, getSenderMailbox, loadMailboxForSending, saveSenderMailbox, sendMailboxTest } = await import("./mailbox");
 
 const WORKSPACE = "w1";
 const BUSINESS = "b1";
@@ -343,6 +343,62 @@ describe("DISC-CAMP-P0-02.6: Connect", () => {
     const outcome = await connectSenderMailbox(WORKSPACE, { ...address, provider: "zoho" }, { lookup: publicLookup, resolveMx: mx("mx.zoho.in"), createTransport: factory, imap: { connect: async () => session } });
     expect(outcome).toMatchObject({ status: "failed", message: expect.stringContaining("Outcome unknown") });
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DISC-CAMP-P0-02.7: Disconnect", () => {
+  const confirmed = { preview_confirmed_at: "2026-12-28T09:00:00Z", preview_confirmed_by: "u1", pause_reason: null };
+  const connected = () => {
+    db = createMemoryDb({
+      sender_mailboxes: [
+        { id: "m1", workspace_id: WORKSPACE, from_email: "asha@acme.example", status: "verified", secret_encrypted: "cipher" },
+        { id: "m2", workspace_id: "w2", from_email: "asha@acme.example", status: "verified", secret_encrypted: "cipher" },
+      ],
+      outreach_campaigns: [
+        { id: "running", workspace_id: WORKSPACE, status: "active", ...confirmed },
+        { id: "draft", workspace_id: WORKSPACE, status: "draft", ...confirmed },
+        { id: "finished", workspace_id: WORKSPACE, status: "completed", ...confirmed },
+        { id: "other", workspace_id: "w2", status: "active", ...confirmed },
+      ],
+    });
+    h.createClient.mockResolvedValue(db.client);
+    h.createAdminClient.mockReturnValue(db.client);
+  };
+  const campaign = (id: string) => db.rows("outreach_campaigns").find((row) => row.id === id)!;
+
+  it("pauses what is running, removes the mailbox and its password, and leaves nothing to send through", async () => {
+    connected();
+    expect(await disconnectSenderMailbox(WORKSPACE)).toEqual({ status: "disconnected", paused: 1 });
+    expect(campaign("running")).toMatchObject({ status: "paused", pause_reason: DISCONNECTED_REASON, preview_confirmed_at: null });
+    expect(campaign("draft")).toMatchObject({ status: "draft", preview_confirmed_at: null });
+    expect(campaign("finished")).toMatchObject({ status: "completed", ...confirmed });
+    expect(await getSenderMailbox(WORKSPACE)).toBeNull();
+    expect(await loadMailboxForSending(WORKSPACE)).toBeNull();
+    expect(h.writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({ action: "discovery.sender_mailbox.disconnected", after: { workspaceId: WORKSPACE, campaignsPaused: 1 } }));
+  });
+
+  it("leaves another offering's mailbox and campaigns alone, even with the same address", async () => {
+    connected();
+    await disconnectSenderMailbox(WORKSPACE);
+    expect(db.rows("sender_mailboxes").map((row) => row.id)).toEqual(["m2"]);
+    expect(campaign("other")).toMatchObject({ status: "active", ...confirmed });
+  });
+
+  it("is refused without the permission or the licence, and changes nothing", async () => {
+    connected();
+    h.requirePermission.mockRejectedValueOnce(new Error("You don't have permission to do this (discovery.manage)."));
+    await expect(disconnectSenderMailbox(WORKSPACE)).rejects.toThrow("discovery.manage");
+    h.requireModule.mockRejectedValueOnce(new Error("Discovery is not licensed."));
+    await expect(disconnectSenderMailbox(WORKSPACE)).rejects.toThrow("not licensed");
+    expect(db.rows("sender_mailboxes")).toHaveLength(2);
+    expect(campaign("running")).toMatchObject({ status: "active" });
+  });
+
+  it("says so when there is nothing to disconnect, as on a second press", async () => {
+    connected();
+    await disconnectSenderMailbox(WORKSPACE);
+    expect(await disconnectSenderMailbox(WORKSPACE)).toMatchObject({ status: "refused" });
+    expect(h.writeAuditLog).toHaveBeenCalledTimes(1);
   });
 });
 

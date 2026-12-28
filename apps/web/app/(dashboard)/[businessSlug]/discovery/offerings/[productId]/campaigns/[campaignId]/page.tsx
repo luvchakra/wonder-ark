@@ -15,6 +15,7 @@ import {
   activateLines,
   leftOutText,
 } from "@cofounderai/module-discovery/components/campaigns/campaign-parts";
+import { MailboxBanner } from "@cofounderai/module-discovery/components/campaigns/mailbox-banner";
 import { MailboxForm } from "@cofounderai/module-discovery/components/campaigns/mailbox-form";
 import { CampaignPreviewView } from "@cofounderai/module-discovery/components/campaigns/preview-parts";
 import { getCampaignDetail, getCampaignResults, previewAudience, previewBlocker } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
@@ -32,6 +33,7 @@ import {
   saveScheduleAction,
   saveTemplateAction,
   sendTestAction,
+  disconnectMailboxAction,
   testMailboxAction,
   rewriteMessageAction,
   writeMessagesAction,
@@ -159,6 +161,8 @@ export default async function CampaignPage({
   const confirmed = Boolean(campaign.preview_confirmed_at);
   const check = dailyCheckIn(campaign);
   const leftOut = preview ? leftOutText(preview.leftOut) : null;
+  // DISC-CAMP-P0-02.7: at the top while the mailbox works; otherwise only Disconnect, under its form.
+  const banner = <MailboxBanner businessId={businessId} workspaceId={workspace.id} mailbox={mailbox} action={disconnectMailboxAction.bind(null, businessId, productId, workspace.id)} />;
   const previewLink = (
     <Button asChild size="sm">
       <Link href={`${campaignPath}?preview=1`}>Preview</Link>
@@ -184,11 +188,13 @@ export default async function CampaignPage({
 
   return (
     <div className="flex flex-col gap-6">
+      {verified && campaign.status !== "completed" ? banner : null}
       {header(primary)}
 
       <div className="flex flex-wrap items-start gap-2">
         <Fold label="Sending from" className="data-[state=open]:w-full" defaultOpen={editable && written && !verified}>
           <MailboxForm mailbox={mailbox} action={testMailboxAction.bind(null, businessId, productId, workspace.id, campaign.id)} defaultLimit={MAILBOX_DAILY_LIMIT_DEFAULT} />
+          {verified && campaign.status !== "completed" ? null : <div className="pt-3">{banner}</div>}
         </Fold>
         {editable ? (
           <>
