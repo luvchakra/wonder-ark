@@ -71,6 +71,13 @@ on average, and far more on the first call after a release, so what matters is t
 - **Scanners** looking for `.env`, `.git` or WordPress files are refused by the project's Vercel
   firewall, before any code runs.
 
+## 8. Stored versions share 10 GB
+
+The free plan stores the server functions of every kept version, up to 10 GB for the whole account. Above
+that, Vercel may refuse new versions. `next.config.ts` keeps the picture library "sharp" out of
+them. If app code ever imports it, take that route out of `outputFileTracingExcludes`. After a
+build, the `.nft.json` files in `apps/web/.next/server` list what each function carries.
+
 ## Also: hold the single build slot for less time
 
 - Leave the build cache on. Don't repeat CI's lint or test work inside the hosted build.

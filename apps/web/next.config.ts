@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
   // require instead of bundling it; that S3 path is never called.
   serverExternalPackages: ["unzipper"],
 
+  // The link-preview picture (/api/brand/share-image) uses the picture library "sharp" when it is
+  // there, and draws the same picture without it. Leaving it out keeps about 45 MB out of every
+  // stored version (docs/ops/vercel-build-slots.md §8). The hosting resizes the other pictures.
+  outputFileTracingExcludes: { "/*": ["../../node_modules/sharp/**/*", "../../node_modules/@img/**/*"] },
+
   // PLATFORM-P1-08.1: when this build was made, shown on System Health. Inlined at build.
   env: { WONDERARK_BUILT_AT: new Date().toISOString() },
 
