@@ -22,7 +22,7 @@ export default async function PlatformSignInPage({ searchParams }: { searchParam
         <div>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Sign-in &amp; Waitlist</h1>
           <p className="text-sm text-zinc-400">
-            {open ? "Sign-up and sign-in are open to everyone." : "Visitors see Coming soon. Only platform admins can sign in."}
+            {open ? "Sign-up and sign-in are open to everyone." : "Visitors see Coming soon. Only platform admins and pilot users can sign in."}
           </p>
         </div>
         <ReasonActionDialog
@@ -34,7 +34,7 @@ export default async function PlatformSignInPage({ searchParams }: { searchParam
           title={open ? "Close sign-up and sign-in?" : "Open sign-up and sign-in?"}
           description={
             open
-              ? "New sign-ups and sign-ins stop at once. People already signed in stay signed in, and platform admins can still sign in."
+              ? "New sign-ups and sign-ins stop at once. People already signed in stay signed in, and platform admins and pilot users can still sign in."
               : "Anyone can create an account and sign in. People on the waitlist aren't told automatically."
           }
           confirmLabel={open ? "Show Coming soon" : "Open sign-in"}

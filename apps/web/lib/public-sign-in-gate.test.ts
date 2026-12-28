@@ -6,10 +6,10 @@ vi.mock("@cofounderai/core/auth/public-sign-in", () => ({ SIGN_IN_CLOSED_MESSAGE
 const { refuseWhileSignInClosed } = await import("./public-sign-in-gate");
 
 const signOut = vi.fn();
-const client = (email: string | null, superadmin: { data: unknown; error: unknown } = { data: false, error: null }) =>
+const client = (email: string | null, superadmin: { data: unknown; error: unknown } = { data: false, error: null }, pilot = false) =>
   ({
     auth: { signOut, getUser: async () => ({ data: { user: email ? { email } : null } }) },
-    schema: () => ({ rpc: async () => superadmin }),
+    schema: () => ({ rpc: async (fn: string) => (fn === "is_pilot" ? { data: pilot, error: null } : superadmin) }),
   }) as never;
 
 beforeEach(() => {
@@ -28,6 +28,12 @@ describe("refuseWhileSignInClosed", () => {
   it("keeps a platform admin's, from the deployment's list or the database", async () => {
     expect(await refuseWhileSignInClosed(client("Owner@example.com"))).toBeNull();
     expect(await refuseWhileSignInClosed(client("other@example.com", { data: true, error: null }))).toBeNull();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  // PLATFORM-P1-21.3
+  it("keeps a pilot user's", async () => {
+    expect(await refuseWhileSignInClosed(client("pilot@example.com", undefined, true))).toBeNull();
     expect(signOut).not.toHaveBeenCalled();
   });
 

@@ -23,8 +23,8 @@ const COLUMNS = (signInOpen: boolean): { title: string; links: [string, string][
       // PLATFORM-P1-13.1: open positions, from WonderJobs.
       ["Careers", "/careers"],
       ["Email us", `mailto:${contactEmail()}`],
-      // PLATFORM-P1-21.1: the header's Log In is greyed out then, so admins get in from here.
-      ...(signInOpen ? [] : [["Platform admin", "/login?admin=1"] as [string, string]]),
+      // PLATFORM-P1-21.1: the header's Log In is greyed out then, so admins and pilot users get in from here.
+      ...(signInOpen ? [] : [["Already have access?", "/login?access=1"] as [string, string]]),
     ],
   },
   {

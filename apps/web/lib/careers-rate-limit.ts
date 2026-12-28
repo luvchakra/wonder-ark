@@ -38,7 +38,7 @@ export function careersRateLimited(bucket: CareersRateBucket, limit: number): Pr
 
 /** PLATFORM-P1-21.2: the same counter for another public form. The form's name is part of the
  * hash, so its count is its own even though the row sits in the "apply" bucket. */
-export function publicFormRateLimited(form: "waitlist", limit: number): Promise<boolean> {
+export function publicFormRateLimited(form: "waitlist" | "pilot", limit: number): Promise<boolean> {
   return overLimit("apply", limit, form);
 }
 

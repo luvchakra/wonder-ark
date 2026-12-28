@@ -347,3 +347,13 @@ describe("GET /auth/callback — while sign-in shows Coming soon", () => {
     expect(reason(await GET(request("?code=c")))).toBe("Coming soon.");
   });
 });
+
+// PLATFORM-P1-21.3: the database refused the account Google was about to make.
+it("tells someone refused at Google what to do, instead of quoting the database", async () => {
+  mockAuth();
+  signIn.open.mockResolvedValue(false);
+  const refused = await GET(request("?error=server_error&error_code=unexpected_failure&error_description=Database+error+saving+new+user"));
+  expect(reason(refused)).toContain("Coming soon.");
+  expect(reason(refused)).toContain("same address");
+  expect(reason(await GET(request("?error=access_denied&error_description=Cancelled")))).toBe("Cancelled");
+});

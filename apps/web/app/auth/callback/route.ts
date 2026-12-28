@@ -57,7 +57,8 @@ async function signedInUserId(supabase: SupabaseClient): Promise<string | null> 
   return data.user?.id ?? null;
 }
 
-/** PLATFORM-P1-21.1: while sign-in is closed, only a platform admin gets a new session.
+/** PLATFORM-P1-21.1: while sign-in is closed, only a platform admin or a pilot user gets a new
+ * session.
  * Someone already signed in may still follow their own link, such as the one that sets a
  * password. */
 async function refuseNewSession(supabase: SupabaseClient, before: string | null): Promise<string | null> {
@@ -88,6 +89,10 @@ export async function GET(request: Request) {
       )}`,
     );
 
+  // PLATFORM-P1-21.1/21.3: the database refused the account Google or another provider was making.
+  if (providerError && searchParams.get("error_code") === "unexpected_failure" && !(await isPublicSignInOpenNow())) {
+    return fail(`${SIGN_IN_CLOSED_MESSAGE} If you have an invite link, open it again and enter the same address as the account you choose.`);
+  }
   if (providerError) return fail(providerError);
 
   if (tokenHash && type) {

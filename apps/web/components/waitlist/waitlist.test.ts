@@ -61,10 +61,10 @@ describe("the sign-in and sign-up forms", () => {
     expect(page).toContain("Join the waitlist");
     expect(greyed(page, label)).toBe(true);
     expect(greyed(page, "Continue with Google")).toBe(true);
-    expect(page).toContain("/login?admin=1");
+    expect(page).toContain("/login?access=1");
   });
 
-  it.each(["admin=1", "next=/platform"])("works for a platform admin (?%s)", (query) => {
+  it.each(["access=1", "next=/platform", "next=/business"])("works for someone with access (?%s)", (query) => {
     h.params = new URLSearchParams(query);
     const page = html("login", false);
     expect(page).not.toContain("Coming soon");
@@ -72,14 +72,14 @@ describe("the sign-in and sign-up forms", () => {
     expect(page).toContain("Forgot password?");
   });
 
-  it("doesn't open sign-up with the admin's link", () => {
-    h.params = new URLSearchParams("admin=1");
+  it("doesn't open sign-up with the link for people with access", () => {
+    h.params = new URLSearchParams("access=1");
     expect(greyed(html("signup", false), "Create Account")).toBe(true);
   });
 
   it("is as before once open", () => {
     const page = html("login", true);
-    expect(page).not.toMatch(/Coming soon|waitlist|admin=1/);
+    expect(page).not.toMatch(/Coming soon|waitlist|access=1/);
     expect(greyed(page, "Log In")).toBe(false);
   });
 });
@@ -87,10 +87,10 @@ describe("the sign-in and sign-up forms", () => {
 describe("the public pages", () => {
   const page = (signInOpen: boolean) => [Navbar, Hero, Footer].map((part) => renderToStaticMarkup(createElement(part, { signInOpen }))).join("");
 
-  it("link to neither page while closed, and give admins a way in", () => {
+  it("link to neither page while closed, and give people with access a way in", () => {
     expect(page(false)).not.toMatch(/href="\/(signup|login)"/);
     expect(page(false)).toContain("Join the waitlist");
-    expect(page(false)).toContain('href="/login?admin=1"');
+    expect(page(false)).toContain('href="/login?access=1"');
   });
 
   it("link to both once open", () => {

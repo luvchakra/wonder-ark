@@ -64,6 +64,8 @@ export const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
       { href: "/platform/feedback", label: "Feedback" },
       // PLATFORM-P1-21.1/21.2: "Coming soon" on or off, and who asked to be told.
       { href: "/platform/sign-in", label: "Sign-in & Waitlist" },
+      // PLATFORM-P1-21.3: invite links for people who may sign up before everyone else.
+      { href: "/platform/pilot-users", label: "Pilot Users" },
     ],
   },
   {

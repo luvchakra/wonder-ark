@@ -2250,8 +2250,8 @@ admin to enable them back. Only for platform admin keep option open to login and
 admin." The switch is on `/platform/sign-in` and is the `public_sign_in` row of
 `platform.feature_flags`. No row means "Coming soon".
 
-- **Who gets in while it is closed:** platform admins only, through "Platform admin" in the public
-  footer, "Platform admin sign-in" on the sign-in page, or by opening `/platform`.
+- **Who gets in while it is closed:** platform admins and pilot users (21.3) only, through "Already
+  have access?" in the public footer and on the sign-in page. Admins can also open `/platform`.
 - **The server decides,** not the page: `apps/web/lib/public-sign-in-gate.ts` for passwords,
   Google and emailed links, and two triggers on `auth.users` and `auth.sessions` for anyone who
   calls the sign-in service directly. The triggers act only once the row exists and is off, so
@@ -2270,3 +2270,19 @@ sign-in and sign-up pages. Addresses go to `platform.waitlist` and are listed on
 `/platform/sign-in`, where one can be removed. The form gives the same answer whether or not the
 address was already there, takes ten tries an hour from one visitor and 500 new addresses an hour
 in all. Nothing is emailed to the list.
+
+## PLATFORM-P1-21.3 — Invite links for pilot users (owner, 2026-12-28)
+
+"Give admin option to create invite links for pilot users, which should allow them to sign-up
+normally as pilot users." Links are made on `/platform/pilot-users`, each with a name and, if
+wanted, a last day and a limit on people. The page lists the links and who joined with each.
+
+- The link opens `/invite/pilot/<token>`: the usual sign-up, by password or Google. The address is
+  asked for either way, because Supabase makes a Google account before the person is back with us.
+  The server holds a place for that address for an hour (`platform.pilot_admissions`), and the
+  database triggers from 21.1 turn it into a pilot user or refuse the account.
+- Someone who already has an account becomes a pilot user by signing in after using a link.
+- Pilot users sign in and out as they like while "Coming soon" is on. Switching a link off, its
+  last day and its limit stop new people only.
+- Only a hash of a link is kept, so it is shown once.
+- A pilot user's invited colleagues need a pilot link too, until sign-in opens.

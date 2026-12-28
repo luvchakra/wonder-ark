@@ -49,7 +49,7 @@ describe("creating a business", () => {
 
   it("by hand without an address, opens the new organization's own address too", async () => {
     const url = await redirectOf(() => createBusinessAction("acc", null, form({ name: "Home" })));
-    expect(url).toBe("https://home-wonderapps-biz.ark.example/login");
+    expect(url).toBe("https://home-wonderapps-biz.ark.example/login?access=1");
   });
 
   it("keeps the path form where organization addresses are off", async () => {

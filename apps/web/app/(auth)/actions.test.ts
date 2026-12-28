@@ -37,7 +37,12 @@ const signIn = vi.hoisted(() => ({ open: vi.fn(), refuse: vi.fn() }));
 vi.mock("@cofounderai/core/auth/public-sign-in", () => ({ SIGN_IN_CLOSED_MESSAGE: "Coming soon.", isPublicSignInOpenNow: signIn.open }));
 vi.mock("@/lib/public-sign-in-gate", () => ({ refuseWhileSignInClosed: signIn.refuse }));
 
+const pilot = vi.hoisted(() => ({ admit: vi.fn(), isEmail: vi.fn(), limited: vi.fn() }));
+vi.mock("@cofounderai/core/auth/pilot-access", () => ({ admitPilot: pilot.admit, isPilotEmail: pilot.isEmail }));
+vi.mock("../../lib/careers-rate-limit", () => ({ publicFormRateLimited: pilot.limited }));
+
 const {
+  joinAsPilot,
   login,
   requestPasswordReset,
   resendConfirmation,
@@ -80,6 +85,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   headers.mockResolvedValue(new Headers({ origin: ORIGIN }));
   signIn.open.mockResolvedValue(true);
+  pilot.admit.mockResolvedValue("admitted");
+  pilot.isEmail.mockResolvedValue(false);
+  pilot.limited.mockResolvedValue(false);
   signIn.refuse.mockResolvedValue(null);
 });
 
@@ -634,7 +642,7 @@ describe("while sign-in shows Coming soon", () => {
   it("creates no account and sends no confirmation link", async () => {
     const auth = mockAuth();
     expect(await signup(null, form({ email: "a@b.com", password: "long enough" }))).toEqual({ error: "Coming soon." });
-    expect(await resendConfirmation(null, form({ email: "a@b.com" }))).toEqual({ sent: false, message: "Coming soon." });
+    await resendConfirmation(null, form({ email: "a@b.com" }));
     expect(auth.signUp).not.toHaveBeenCalled();
     expect(auth.resend).not.toHaveBeenCalled();
   });
@@ -659,8 +667,63 @@ describe("while sign-in shows Coming soon", () => {
     }
   });
 
-  it("answers a wrong password as always, so nobody learns whose address is an admin's", async () => {
+  it("answers a wrong password as always, so nobody learns whose address has access", async () => {
     mockAuth({ signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: { code: "invalid_credentials", message: "x" } }) });
     expect((await login(null, form({ email: "a@b.com", password: "pw" })))?.error).toContain("don't match");
+  });
+});
+
+// PLATFORM-P1-21.3: signing up from an invite link while everyone else sees Coming soon.
+describe("joinAsPilot", () => {
+  beforeEach(() => signIn.open.mockResolvedValue(false));
+  const details = { name: "Asha", email: "asha@example.com", password: "long enough" };
+
+  it("holds a place for the address, then signs up as usual", async () => {
+    const auth = mockAuth({ signUp: vi.fn().mockResolvedValue({ data: { user: { id: "u1", identities: [{}] }, session: null }, error: null }) });
+    recordSignupAcceptance.mockResolvedValue(undefined);
+    expect(await captureRedirect(() => joinAsPilot("tok", null, form(details)))).toBe("/signup/check-email");
+    expect(pilot.admit).toHaveBeenCalledWith("tok", "asha@example.com");
+    expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "asha@example.com" }));
+    expect(recordSignupAcceptance).toHaveBeenCalledWith("u1");
+  });
+
+  it("goes to Google with the same address, and no password", async () => {
+    const auth = mockAuth();
+    expect(await captureRedirect(() => joinAsPilot("tok", null, form({ email: "asha@example.com", password: "", provider: "google" })))).toContain("google.example");
+    const { options } = auth.signInWithOAuth.mock.calls[0]![0];
+    expect(options.queryParams).toEqual({ prompt: "select_account", login_hint: "asha@example.com" });
+    expect(options.redirectTo).toBe(`${ORIGIN}/auth/callback?next=/dashboard`);
+  });
+
+  it("stops before any account when the link is refused, can't be checked, or is tried too often", async () => {
+    const auth = mockAuth();
+    for (const [answer, words] of [["refused", "doesn't work any more"], ["unavailable", "couldn't be checked"]] as const) {
+      pilot.admit.mockResolvedValue(answer);
+      expect((await joinAsPilot("tok", null, form(details)))?.error).toContain(words);
+    }
+    pilot.admit.mockClear();
+    pilot.limited.mockResolvedValue(true);
+    expect((await joinAsPilot("tok", null, form(details)))?.error).toContain("Too many");
+    expect(pilot.admit).not.toHaveBeenCalled();
+    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(auth.signInWithOAuth).not.toHaveBeenCalled();
+  });
+
+  it("holds no place for a missing address, a short password or an unknown provider's account", async () => {
+    mockAuth();
+    expect((await joinAsPilot("tok", null, form({ provider: "google" })))?.error).toContain("email address");
+    expect((await joinAsPilot("tok", null, form({ ...details, password: "short" })))?.error).toContain("8 characters");
+    expect(pilot.admit).not.toHaveBeenCalled();
+    expect((await joinAsPilot("tok", null, form({ ...details, provider: "github" })))?.error).toContain("isn't available");
+  });
+
+  it("tells an unconfirmed pilot user to confirm, and sends only them a new link", async () => {
+    const auth = mockAuth({ signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: { code: "email_not_confirmed", message: "x" } }) });
+    const other = await resendConfirmation(null, form({ email: "a@b.com" }));
+    expect(auth.resend).not.toHaveBeenCalled();
+    pilot.isEmail.mockResolvedValue(true);
+    expect(await login(null, form(details))).toMatchObject({ unconfirmed: true });
+    expect(await resendConfirmation(null, form({ email: "asha@example.com" }))).toEqual(other);
+    expect(auth.resend).toHaveBeenCalledTimes(1);
   });
 });

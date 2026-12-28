@@ -10,6 +10,8 @@ import { orgAddressClosedReason, refuseNonMemberOnOrgAddress } from "@/lib/org-s
 import { onOrgAddress } from "@/lib/org-host";
 import { refuseWhileSignInClosed } from "@/lib/public-sign-in-gate";
 import { SIGN_IN_CLOSED_MESSAGE, isPublicSignInOpenNow } from "@cofounderai/core/auth/public-sign-in";
+import { publicFormRateLimited } from "../../lib/careers-rate-limit";
+import { admitPilot, isPilotEmail } from "@cofounderai/core/auth/pilot-access";
 import { mainAddressLanding } from "../../lib/sign-in-landing";
 import { signInReturnPath } from "@cofounderai/core/help/access";
 import {
@@ -46,10 +48,12 @@ export async function login(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   // PLATFORM-P1-21.1: while sign-in is closed the database refuses the session itself, which
-  // Supabase reports as a plain 500 with no code. An unconfirmed account can't get in either.
+  // Supabase reports as a plain 500 with no code. An unconfirmed account can't get in
+  // either, unless it is a pilot user's.
   if (
     (error?.status === 500 || error?.code === "email_not_confirmed") &&
-    !(await isPublicSignInOpenNow())
+    !(await isPublicSignInOpenNow()) &&
+    !(error.code === "email_not_confirmed" && (await isPilotEmail(email)))
   ) {
     return { error: SIGN_IN_CLOSED_MESSAGE, email };
   }
@@ -86,6 +90,32 @@ export async function signup(
   formData: FormData,
 ): Promise<AuthActionState> {
   if (!(await isPublicSignInOpenNow())) return { error: SIGN_IN_CLOSED_MESSAGE };
+  return createAccount(formData);
+}
+
+/**
+ * PLATFORM-P1-21.3: signing up from a pilot invite link, open or not. The database holds a place
+ * for the typed address if the link is still good, and refuses the account otherwise, so nothing
+ * here or in the page can let anyone else in. A provider button (`provider`) needs the address
+ * too: the account is made before Google sends the person back to us, so the place must already
+ * be held.
+ */
+export async function joinAsPilot(token: string, _prevState: AuthActionState, formData: FormData): Promise<AuthActionState> {
+  const { email, password } = getCredentials(formData);
+  const provider = formData.get("provider");
+  if (!email) return { error: provider ? "Enter the email address of the account you'll use first." : "Email and password are required." };
+  // Before a place is held, so a mistake here doesn't hold one.
+  if (!provider && password.length < 8) return { error: "Password must be at least 8 characters.", email };
+  if (await publicFormRateLimited("pilot", 20)) return { error: "Too many tries. Try again in an hour.", email };
+  const admitted = await admitPilot(token, email);
+  if (admitted === "unavailable") return { error: "Your invite couldn't be checked just now. Try again in a minute.", email };
+  if (admitted === "refused") return { error: "This invite link doesn't work any more. Ask for a new one.", email };
+  if (!provider) return createAccount(formData);
+  if (!isOAuthProvider(provider)) return { error: "That sign-in method isn't available.", email };
+  return startOAuth(provider, "/dashboard", email);
+}
+
+async function createAccount(formData: FormData): Promise<AuthActionState> {
   const name = String(formData.get("name") ?? "").trim();
   const { email, password } = getCredentials(formData);
   if (!email || !password) {
@@ -152,7 +182,9 @@ export async function signup(
 export async function resendConfirmation(_prevState: ResendState, formData: FormData): Promise<ResendState> {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { sent: false, message: "Email is required." };
-  if (!(await isPublicSignInOpenNow())) return { sent: false, message: SIGN_IN_CLOSED_MESSAGE };
+  const sent = { sent: true, message: "If this account still needs confirming, a new link is on its way. Use the newest email." };
+  // Same answer, so this never tells anyone who is a pilot user.
+  if (!(await isPublicSignInOpenNow()) && !(await isPilotEmail(email))) return sent;
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
@@ -162,7 +194,7 @@ export async function resendConfirmation(_prevState: ResendState, formData: Form
   });
   if (error?.code === "over_email_send_rate_limit") return { sent: false, message: "Too soon. Wait a minute, then try again." };
   if (error) return { sent: false, message: "The email couldn't be sent. Try again in a few minutes." };
-  return { sent: true, message: "If this account still needs confirming, a new link is on its way. Use the newest email." };
+  return sent;
 }
 
 export async function requestPasswordReset(
@@ -233,6 +265,13 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, formData?
   if (closed) redirect(`/login?error=${encodeURIComponent(closed)}`);
   const next = formData instanceof FormData ? formData.get("next") : null;
   const returnTo = typeof next === "string" ? next : null;
+  const destination = signInReturnPath(returnTo) ?? ((await onOrgAddress()) ? "/" : "/dashboard");
+  const failed = await startOAuth(provider, destination);
+  redirect(`/login?error=${encodeURIComponent(failed.error)}`);
+}
+
+/** Sends the browser to the provider, or says why it can't. `email` picks the account there. */
+async function startOAuth(provider: OAuthProvider, destination: string, email?: string): Promise<{ error: string; email?: string }> {
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -240,11 +279,11 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, formData?
     options: {
       // The request's own origin: on an organization's address, social sign-in returns there
       // (needs the wildcard in Supabase's redirect allow-list) and lands on its home.
-      redirectTo: `${origin}/auth/callback?next=${signInReturnPath(returnTo) ?? ((await onOrgAddress()) ? "/" : "/dashboard")}`,
+      redirectTo: `${origin}/auth/callback?next=${destination}`,
       // ARK-44: without this, Google and Microsoft reuse the last account without asking, so
       // after logging out there was no way to sign in as someone else. LinkedIn has no
       // account chooser to ask for.
-      ...(provider === "linkedin_oidc" ? {} : { queryParams: { prompt: "select_account" } }),
+      ...(provider === "linkedin_oidc" ? {} : { queryParams: { prompt: "select_account", ...(email ? { login_hint: email } : {}) } }),
       // Microsoft only returns the address when asked for the `email` scope; without it
       // Supabase can't create the user (Supabase's Azure guide).
       ...(provider === "azure" ? { scopes: "email" } : {}),
@@ -259,7 +298,7 @@ export async function signInWithOAuthProvider(provider: OAuthProvider, formData?
     const reason = error?.message
       ? readableOAuthError(error.message, provider)
       : `${OAUTH_PROVIDER_LABELS[provider]} sign-in is not available yet.`;
-    redirect(`/login?error=${encodeURIComponent(reason)}`);
+    return { error: reason, email };
   }
   redirect(data.url);
 }

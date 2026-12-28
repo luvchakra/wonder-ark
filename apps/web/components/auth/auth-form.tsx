@@ -41,9 +41,9 @@ type AuthFormProps = {
 
 /**
  * PLATFORM-P1-21.1: `open` is the superadmin's switch. Off, everything here is greyed out under
- * "Coming soon", except on sign-in when a platform admin asks for it (`?admin=1`, or sent here
- * by the console with `?next=/platform`). Showing the form gives nobody access: the server
- * keeps a session only for a platform admin (lib/public-sign-in-gate.ts).
+ * "Coming soon", except on sign-in for someone who says they have access (`?access=1`), or whom
+ * the app itself sent here with a page to return to. Showing the form gives nobody access: the
+ * server keeps a session only for a platform admin or a pilot user (lib/public-sign-in-gate.ts).
  */
 export function AuthForm({ open, ...props }: AuthFormProps & { open: boolean }) {
   if (open) return <Form {...props} />;
@@ -57,8 +57,8 @@ export function AuthForm({ open, ...props }: AuthFormProps & { open: boolean }) 
 
 function ClosedLogin(props: AuthFormProps) {
   const params = useSearchParams();
-  const asAdmin = params.get("admin") === "1" || params.get("next") === "/platform";
-  return <Form {...props} closed={!asAdmin} />;
+  const hasAccess = params.get("access") === "1" || signInReturnPath(params.get("next")) !== null;
+  return <Form {...props} closed={!hasAccess} />;
 }
 
 function Form({ mode, action, providers, closed = false }: AuthFormProps & { closed?: boolean }) {
@@ -155,8 +155,8 @@ function Form({ mode, action, providers, closed = false }: AuthFormProps & { clo
 
       <p className="text-center text-sm text-muted-foreground">
         {closed ? (
-          <Link href="/login?admin=1" className="underline underline-offset-4">
-            Platform admin sign-in
+          <Link href="/login?access=1" className="underline underline-offset-4">
+            Already have access? Log in
           </Link>
         ) : isLogin ? (
           <>
@@ -178,7 +178,7 @@ function Form({ mode, action, providers, closed = false }: AuthFormProps & { clo
   );
 }
 
-function ProviderMark({ provider }: { provider: OAuthProvider }) {
+export function ProviderMark({ provider }: { provider: OAuthProvider }) {
   if (provider === "azure") return <MicrosoftMark />;
   if (provider === "linkedin_oidc") return <LinkedInMark />;
   return <GoogleMark />;

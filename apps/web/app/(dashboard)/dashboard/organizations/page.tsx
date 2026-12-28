@@ -60,7 +60,7 @@ async function OrganizationCard({ organization }: { organization: ManagedOrganiz
               <div className="flex flex-wrap items-center gap-2">
                 <EnvironmentBadge environment={e.environment} />
                 {e.status === "active" ? (
-                  <a href={url ? `${url}/login` : `/${e.slug}`} className="font-mono text-xs underline-offset-2 hover:underline">
+                  <a href={url ? `${url}/login?access=1` : `/${e.slug}`} className="font-mono text-xs underline-offset-2 hover:underline">
                     {url ? url.replace(/^https?:\/\//, "") : `/${e.slug}`}
                   </a>
                 ) : (

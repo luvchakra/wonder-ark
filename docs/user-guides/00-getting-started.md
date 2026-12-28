@@ -12,6 +12,8 @@ Last updated: 2026-12-28
 
 If the sign-up page says **Coming soon**, new accounts and sign-ins aren't open
 yet. Leave your email under **Join the waitlist**.
+If you were sent a pilot invite link, open it to sign up. To use Google, enter the address of your
+Google account there first. To come back later, choose **Already have access?**
 
 Go to **Sign up**. You'll need:
 
@@ -467,8 +469,13 @@ off the module or any other AI feature — each switch needs a reason and is
 audited.
 
 **Sign-in & Waitlist** (`/platform/sign-in`) decides whether visitors can sign up and sign in or see
-"Coming soon", and lists who joined the waitlist. While it shows "Coming soon", platform admins sign
-in from **Platform admin** at the bottom of the home page. People already signed in stay signed in.
+"Coming soon", and lists who joined the waitlist. While it shows "Coming soon", platform admins
+and pilot users sign in from **Already have access?** at the bottom of the home page. People already signed in stay signed in.
+
+**Pilot Users** (`/platform/pilot-users`) makes invite links that let people sign up while visitors
+see "Coming soon". Give each link a name and, if you like, a last day and a limit on people. Copy it
+when it appears, because it isn't shown again. **Switch off** stops new people joining with it;
+people who already joined keep their access.
 
 **Feedback** lists what users sent with the **Feedback** button, newest first, with who sent it,
 their business and the page. **Turn off feedback** removes the button for everyone the next time

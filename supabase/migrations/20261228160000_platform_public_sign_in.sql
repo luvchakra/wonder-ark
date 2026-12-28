@@ -47,14 +47,15 @@ begin
   if platform.public_sign_in_closed() then
     raise exception 'Sign-up is not open yet.' using errcode = '42501';
   end if;
-  return new;
+  return null;
 end;
 $$;
 
 revoke execute on function platform.refuse_account_while_closed() from public, anon, authenticated;
 
+-- Refusing after the insert undoes the whole sign-up.
 create trigger refuse_account_while_closed
-  before insert on auth.users
+  after insert on auth.users
   for each row execute function platform.refuse_account_while_closed();
 
 create function platform.refuse_session_while_closed()
