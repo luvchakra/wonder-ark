@@ -7,6 +7,7 @@ import { getBusiness, getProduct, getWorkspace } from "../tenancy/queries";
 import { authoriseCampaigns, getCampaignDetail, previewAudience, previewBlocker, writtenSegments } from "./campaigns";
 import { addressOf, composeStep, composeTask, scheduleLines, type StepRecipient, type TaskDetail } from "./compose";
 import { getSenderMailbox, loadMailboxForSending } from "./mailbox";
+import { emailLook, lookForHtml, lookImages } from "./look";
 import { getOpeningLine, openingProspect, type OpeningDeps } from "./opening-line";
 import { sendViaSmtp, type SmtpDeps } from "./smtp";
 import { GENERAL_SEGMENT, isTaskChannel, type CampaignStep, type CampaignTemplate, type LeftOutReason, type TaskChannel, type TemplateOrigin } from "./types";
@@ -49,6 +50,8 @@ export type PreviewEmail =
       to: string;
       subject: string;
       text: string;
+      /** The same text with its bold and bullet points, as the HTML part carries it. */
+      body: string;
       /** DISC-CAMP-P0-03.2: with "Personal opening line" on, whether this email starts
        * with an AI-written sentence, or why it goes without one. */
       opening?: { written: true } | { written: false; reason: string };
@@ -81,6 +84,8 @@ export type CampaignPreview = {
   /** The highest position any line of work has a prospect at, capped. */
   lastIndex: number;
   lines: PreviewLine[];
+  /** DISC-CAMP-P0-03.5: the name, logo and colour the emails carry. */
+  look: { name: string; logoUrl: string | null; color: string | null; website: string | null };
   confirmed: boolean;
 };
 
@@ -230,6 +235,7 @@ async function load(campaignId: string, choice: { step?: number; index?: number 
         to: composed.to,
         subject: composed.subject,
         text: renderEmailText(composed.body, compliance.unsubscribeUrl),
+        body: composed.body,
         ...(opening ? { opening: opening.ok ? ({ written: true } as const) : ({ written: false, reason: opening.reason } as const) } : {}),
       },
       composed: { to: composed.to, subject: composed.subject, body: composed.body, unsubscribeUrl: compliance.unsubscribeUrl },
@@ -242,11 +248,14 @@ async function load(campaignId: string, choice: { step?: number; index?: number 
     templates.find((entry) => entry.step_id === step.id && entry.segment === GENERAL_SEGMENT) ??
     null;
 
+  const brand = { brandName: product.name ?? business.name, websiteUrl: product.website ?? business.website ?? null };
+  const look = await emailLook(product, business);
   return {
     detail,
     businessId,
     mailbox,
-    brand: { brandName: product.name ?? business.name, websiteUrl: product.website ?? business.website ?? null },
+    brand,
+    look,
     lines,
     preview: {
       audience: members.length,
@@ -258,6 +267,7 @@ async function load(campaignId: string, choice: { step?: number; index?: number 
       index,
       lastIndex,
       lines: lines.map(({ segment, prospects: count, email }) => ({ segment, prospects: count, email, template: textFor(segment) })),
+      look: { name: brand.brandName, logoUrl: look.logo?.url ?? null, color: look.color, website: brand.websiteUrl },
       confirmed: Boolean(campaign.preview_confirmed_at),
     } satisfies CampaignPreview,
   };
@@ -320,7 +330,8 @@ export async function sendCampaignTest(
       subject: `[Test] ${line.composed.subject}`,
       headers: own.headers,
       text: renderEmailText(line.composed.body, own.unsubscribeUrl),
-      html: renderEmailHtml({ ...loaded.brand, body: line.composed.body, replyToEmail: mailbox.fromEmail, unsubscribeUrl: own.unsubscribeUrl }),
+      html: renderEmailHtml({ ...loaded.brand, body: line.composed.body, replyToEmail: mailbox.fromEmail, unsubscribeUrl: own.unsubscribeUrl, look: lookForHtml(loaded.look) }),
+      ...lookImages(loaded.look),
     },
     deps,
   );

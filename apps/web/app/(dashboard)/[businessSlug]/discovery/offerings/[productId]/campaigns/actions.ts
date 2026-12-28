@@ -18,6 +18,7 @@ import {
 } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
 import { connectSenderMailbox, disconnectSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
 import type { MailProviderChoice } from "@cofounderai/module-discovery/lib/campaigns/mail-providers";
+import { saveEmailLook } from "@cofounderai/module-discovery/lib/campaigns/look";
 import { sendCampaignTest } from "@cofounderai/module-discovery/lib/campaigns/preview";
 import { markTaskDone } from "@cofounderai/module-discovery/lib/campaigns/tasks";
 import { runCampaignTick } from "@cofounderai/module-discovery/lib/campaigns/tick";
@@ -50,6 +51,27 @@ async function revalidateMessages(businessId: string, productId: string, campaig
   const path = await campaignsPath(businessId, productId);
   revalidatePath(`${path}/${campaignId}`);
   revalidatePath(path.replace(`/${productId}/campaigns`, `/start/${productId}`));
+}
+
+/** DISC-CAMP-P0-03.5: the logo and colour of this offering's campaign emails. */
+export async function saveEmailLookAction(
+  businessId: string,
+  productId: string,
+  workspaceId: string,
+  campaignId: string,
+  _prevState: AiActionState,
+  formData: FormData,
+): Promise<AiActionState> {
+  return runAiAction(async () => {
+    const file = formData.get("logo");
+    const outcome = await saveEmailLook(workspaceId, {
+      color: String(formData.get("color") ?? ""),
+      logo: file instanceof File && file.size > 0 ? Buffer.from(await file.arrayBuffer()) : null,
+      removeLogo: formData.get("removeLogo") === "1",
+    });
+    if (outcome.status === "refused") throw new Error(outcome.message);
+    await revalidateMessages(businessId, productId, campaignId);
+  });
 }
 
 /** DISC-CAMP-P0-03.4: "Write again" on one message. The others stay as they are. */

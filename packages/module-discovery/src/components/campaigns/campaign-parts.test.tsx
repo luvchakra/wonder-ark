@@ -318,12 +318,13 @@ describe("the preview", () => {
     index: 0,
     lastIndex: 1,
     confirmed: false,
+    look: { name: "FieldDesk", logoUrl: null as string | null, color: null as string | null, website: "https://fielddesk.example" },
     lines: [
       {
         segment: "general",
         prospects: 1,
         template: { id: "t1", campaign_id: "c1", step_id: "s1", workspace_id: "w1", segment: "general", subject: "An idea for {{company}}", body: "Hello {{company}}.", origin: "ai_generated" as const, ai_run_id: null },
-        email: { ok: true as const, kind: "email" as const, prospectId: "p3", company: "Gamma <b>Dental</b>", from: "Asha <asha@acme.example>", to: "info@gamma.example", subject: "An idea for Gamma", text: "Hello Gamma.\n\n--\nUnsubscribe: https://app.example/u" },
+        email: { ok: true as const, kind: "email" as const, prospectId: "p3", company: "Gamma <b>Dental</b>", from: "Asha <asha@acme.example>", to: "info@gamma.example", subject: "An idea for Gamma", text: "Hello Gamma.\n\n--\nUnsubscribe: https://app.example/u", body: "Hello **Gamma**.\n\n- One <i>x</i>\n- Two" },
       },
       { segment: "plumber", prospects: 2, template: null, email: { ok: false as const, prospectId: "p2", company: "Beta Plumbing", reason: "Not sent: this prospect has no value for the first part of the prospect's location" } },
     ],
@@ -338,7 +339,7 @@ describe("the preview", () => {
     expect(shown).toContain("Left out: 2 have no email address.");
     expect(shown).toContain("Emails go out on Mon, Tue.");
     expect(shown).toContain("The emails: step 1, introduction, prospect 1 in each line of work");
-    expect(shown).toContain("From Asha &lt;asha@acme.example&gt; To info@gamma.example (Gamma &lt;b&gt;Dental&lt;/b&gt;) Subject An idea for Gamma Hello Gamma. -- Unsubscribe: https://app.example/u");
+    expect(shown).toContain("From Asha &lt;asha@acme.example&gt; To info@gamma.example (Gamma &lt;b&gt;Dental&lt;/b&gt;) Subject An idea for Gamma FieldDesk Hello Gamma. One &lt;i&gt;x&lt;/i&gt; Two Reply to this email FieldDesk · fielddesk.example · Unsubscribe");
     expect(shown).toContain("Beta Plumbing would be skipped. Not sent: this prospect has no value for the first part of the prospect's location.");
     expect(shown).toMatch(/This looks right$/);
     expect(html).not.toContain("<b>Dental</b>");
@@ -349,6 +350,15 @@ describe("the preview", () => {
     expect(html).toContain('href="/acme/discovery/offerings/p1/campaigns/c1?preview=1&amp;step=2&amp;n=0"');
     expect(html).toContain('href="/acme/discovery/offerings/p1/campaigns/c1?preview=1&amp;step=1&amp;n=1"');
     expect(shown).not.toContain("Previous prospect");
+  });
+
+  it("DISC-CAMP-P0-03.5: shows the email's bold, bullet points, logo and colour", () => {
+    const html = render({ look: { name: "FieldDesk", logoUrl: "https://files.example/logo.png", color: "#ffd400", website: null } });
+    expect(html).toContain("<strong>Gamma</strong>");
+    expect(html.match(/<li>/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(html).toMatch(/<img src="https:\/\/files\.example\/logo\.png" alt="FieldDesk"/);
+    // Dark words on a light colour.
+    expect(html).toContain("background-color:#ffd400;color:#18181b");
   });
 
   it("has no address field anywhere: a test can only go to the mailbox", () => {

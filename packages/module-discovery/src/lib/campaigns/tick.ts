@@ -10,6 +10,7 @@ import { syncMailboxInbox } from "./inbox";
 import { loadMailboxForSending, type SendingMailbox } from "./mailbox";
 import { addressOf, composeStep, type StepRecipient } from "./compose";
 import { OUTCOME_UNKNOWN_REASON, sendViaSmtp, type SmtpDeps } from "./smtp";
+import { emailLook, lookForHtml, lookImages, type EmailLook } from "./look";
 import { getOpeningLine, openingProspect, type OpeningDeps } from "./opening-line";
 import { STOP_REASON } from "./stops";
 import { resolveTaskStates, type TaskItem } from "./tasks";
@@ -119,6 +120,7 @@ type WorkspaceContext = {
   core: SupabaseClient;
   businessId: string;
   brandName: string;
+  look: EmailLook;
   offeringName: string;
   businessName: string;
   websiteUrl: string | null;
@@ -356,7 +358,9 @@ async function processEnrollment(ctx: WorkspaceContext, detail: CampaignDetail, 
         websiteUrl: ctx.websiteUrl,
         replyToEmail: ctx.mailbox.fromEmail,
         unsubscribeUrl: compliance.unsubscribeUrl,
+        look: lookForHtml(ctx.look),
       }),
+      ...lookImages(ctx.look),
     },
     ctx.smtp,
   );
@@ -601,6 +605,7 @@ export async function runCampaignTick(options: TickOptions = {}): Promise<TickSu
         core,
         businessId,
         brandName: product.name ?? business.name,
+        look: await emailLook(product, business),
         offeringName: product.name,
         businessName: business.name,
         websiteUrl: product.website ?? business.website ?? null,

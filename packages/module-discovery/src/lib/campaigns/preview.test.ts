@@ -116,6 +116,7 @@ describe("the preview", () => {
       to: "k1@prospect.example",
       subject: "An idea for Company p1",
       text: "Hello Company p1, plumbers in Pune use FieldDesk.\n\n--\nUnsubscribe: https://app.example/api/unsubscribe?t=k1@prospect.example",
+      body: "Hello Company p1, plumbers in Pune use FieldDesk.",
     });
     // The dentist has no text of its own, so it gets the general one, with its own values.
     expect(preview.lines[0]!.email).toMatchObject({ ok: true, prospectId: "p3", subject: "An idea for Company p3" });

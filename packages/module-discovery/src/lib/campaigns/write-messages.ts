@@ -1,10 +1,11 @@
+import { tidyFormatting } from "@cofounderai/core/email/blocks";
 import { generateObject } from "ai";
 import { z } from "zod";
 import { createClient } from "../../db/server";
 import {
   WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION,
   writeCampaignMessagesPrompt,
-} from "../../prompts/outreach/write_campaign_messages_v3";
+} from "../../prompts/outreach/write_campaign_messages_v4";
 import { hashInput } from "../ai/hash";
 import { resolveAiModel, toAiProviderError } from "../ai/router";
 import { recordAiRun } from "../ai/usage";
@@ -205,8 +206,8 @@ export async function rewriteCampaignMessage(templateId: string): Promise<Rewrit
 
 /** A written message as it is stored. A step for a person has no subject line. */
 const textOf = (step: CampaignStep, message: WrittenMessage) => ({
-  subject: isTaskChannel(step.channel) ? null : message.subject.replace(/\s+/g, " ").trim(),
-  body: message.body.trim(),
+  subject: isTaskChannel(step.channel) ? null : message.subject.replaceAll("**", "").replace(/\s+/g, " ").trim(),
+  body: (isTaskChannel(step.channel) ? message.body.replaceAll("**", "") : tidyFormatting(message.body)).trim(),
 });
 
 export async function writeCampaignMessages(campaignId: string): Promise<WriteMessagesOutcome> {

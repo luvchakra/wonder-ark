@@ -1,3 +1,4 @@
+import { tidyFormatting } from "@cofounderai/core/email/blocks";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient as createCoreAdminClient } from "@cofounderai/core/db/admin";
 import { createClient as createCoreClient } from "@cofounderai/core/db/server";
@@ -327,7 +328,7 @@ export async function saveCampaignTemplate(templateId: string, input: { subject:
   if (stepError) throw stepError;
   const task = isTaskChannel(((step?.channel as StepChannel | undefined) ?? "email"));
   const subject = task ? null : input.subject.replace(/\s+/g, " ").trim().slice(0, 200);
-  const body = input.body.trim().slice(0, 5000);
+  const body = (task ? input.body : tidyFormatting(input.body)).trim().slice(0, 5000);
   if (task ? !body : !subject || !body) return { status: "refused", message: task ? "The draft needs some text." : "A message needs a subject and some text." };
   const problem = templateProblem(subject, body);
   if (problem) return { status: "refused", message: problem };

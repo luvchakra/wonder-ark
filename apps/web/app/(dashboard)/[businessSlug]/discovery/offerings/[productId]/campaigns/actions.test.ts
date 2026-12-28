@@ -27,6 +27,7 @@ vi.mock("@cofounderai/module-discovery/lib/campaigns/campaigns", () => ({
 }));
 vi.mock("@cofounderai/module-discovery/lib/campaigns/mailbox", () => ({ connectSenderMailbox: vi.fn(), disconnectSenderMailbox: vi.fn() }));
 vi.mock("@cofounderai/module-discovery/lib/campaigns/preview", () => ({ sendCampaignTest: vi.fn() }));
+vi.mock("@cofounderai/module-discovery/lib/campaigns/look", () => ({ saveEmailLook: vi.fn() }));
 vi.mock("@cofounderai/module-discovery/lib/campaigns/tasks", () => ({ markTaskDone: vi.fn() }));
 vi.mock("@cofounderai/module-discovery/lib/campaigns/write-messages", () => ({ writeCampaignMessages: vi.fn(), rewriteCampaignMessage: h.rewrite }));
 

@@ -9,6 +9,7 @@ import { ActivateButton } from "@cofounderai/module-discovery/components/campaig
 import { TemplateList, activateLines } from "@cofounderai/module-discovery/components/campaigns/campaign-parts";
 import { MailboxBanner } from "@cofounderai/module-discovery/components/campaigns/mailbox-banner";
 import { MailboxForm } from "@cofounderai/module-discovery/components/campaigns/mailbox-form";
+import { EmailLookForm } from "@cofounderai/module-discovery/components/campaigns/email-look-form";
 import { CampaignPreviewView } from "@cofounderai/module-discovery/components/campaigns/preview-parts";
 import { ConfirmProfile, LaunchSteps, approvedLine } from "@cofounderai/module-discovery/components/launch/launch-parts";
 import { LaunchRunner } from "@cofounderai/module-discovery/components/launch/launch-runner";
@@ -22,7 +23,7 @@ import { CAMPAIGN_STATUS_LABEL, dailyCheckIn } from "@cofounderai/module-discove
 import { audienceTypeOf } from "@cofounderai/module-discovery/lib/icp/audience";
 import { loadLaunch, type LaunchState } from "@cofounderai/module-discovery/lib/launch/launch";
 import { listProspectSuggestions } from "@cofounderai/module-discovery/lib/prospects/queries";
-import { disconnectMailboxAction, rewriteMessageAction, saveTemplateAction, sendTestAction } from "../../[productId]/campaigns/actions";
+import { disconnectMailboxAction, rewriteMessageAction, saveEmailLookAction, saveTemplateAction, sendTestAction } from "../../[productId]/campaigns/actions";
 import {
   addCompanyAction,
   advanceLaunchAction,
@@ -202,6 +203,15 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
   const saveText = (templateId: string) => saveTemplateAction.bind(null, businessId, productId, campaign.id, templateId);
   const rewriteText = (templateId: string) => rewriteMessageAction.bind(null, businessId, productId, campaign.id, templateId);
   const disconnect = disconnectMailboxAction.bind(null, businessId, productId, state.workspace.id);
+  const look = (
+    <Fold label="Logo and colour" className="data-[state=open]:w-full">
+      <EmailLookForm
+        logoUrl={state.product.email_logo_url ?? null}
+        color={state.product.email_color ?? null}
+        action={saveEmailLookAction.bind(null, businessId, productId, state.workspace.id, campaign.id)}
+      />
+    </Fold>
+  );
   const summary = (
     <p className="text-sm">
       {chosen}{" "}
@@ -226,6 +236,7 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
           <MailboxBanner businessId={businessId} workspaceId={state.workspace.id} mailbox={mailbox} action={disconnect} />
         </section>
         {summary}
+        {look}
         <Fold label="Read and edit the emails">
           <TemplateList steps={steps} templates={templates} editable saveAction={saveText} rewriteAction={rewriteText} />
         </Fold>
@@ -242,6 +253,7 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
     <div className="flex flex-col gap-5">
       <MailboxBanner businessId={businessId} workspaceId={state.workspace.id} mailbox={mailbox} action={disconnect} />
       {summary}
+      {look}
       {check.inHours ? null : (
         <p role="status" className="rounded-md border bg-card p-3 text-sm">
           Emails are sent at the daily check, {check.time} in {campaign.timezone}, which is outside the sending hours ({campaign.send_from_hour}:00 to {campaign.send_to_hour}:00). Change

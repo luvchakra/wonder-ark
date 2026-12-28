@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { toPng } from "@cofounderai/core/brand/to-png";
 import { Button } from "@cofounderai/core/ui/button";
 import { Label } from "@cofounderai/core/ui/label";
 import { uploadBrandImageAction } from "./actions";
@@ -8,28 +9,6 @@ import { uploadBrandImageAction } from "./actions";
 /** The largest a logo is ever shown, doubled for sharp screens. */
 const LOGO_BOX = { width: 1200, height: 320 };
 const ICON_SIZE = 512;
-
-/** Redraws the picked file as a PNG: an icon is centred on a transparent square, a logo is
- * only ever made smaller. Any type the browser can show works (SVG and WebP included). */
-async function toPng(file: File, square: boolean): Promise<Blob> {
-  const address = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = address;
-    await image.decode();
-    const { naturalWidth: w, naturalHeight: h } = image;
-    if (!w || !h) throw new Error("no size");
-    const scale = square ? ICON_SIZE / Math.max(w, h) : Math.min(1, LOGO_BOX.width / w, LOGO_BOX.height / h);
-    const [dw, dh] = [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))];
-    const canvas = document.createElement("canvas");
-    canvas.width = square ? ICON_SIZE : dw;
-    canvas.height = square ? ICON_SIZE : dh;
-    canvas.getContext("2d")!.drawImage(image, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
-    return await new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no picture"))), "image/png"));
-  } finally {
-    URL.revokeObjectURL(address);
-  }
-}
 
 /** BRAND-14: one uploaded picture. The hidden input carries its address into the draft. */
 export function ImageField({
@@ -62,7 +41,7 @@ export function ImageField({
     try {
       const data = new FormData();
       data.set("kind", kind);
-      data.set("file", await toPng(file, kind === "icon"), `${kind}.png`);
+      data.set("file", (await toPng(file, kind === "icon" ? { square: ICON_SIZE } : { box: LOGO_BOX })).blob, `${kind}.png`);
       const result = await uploadBrandImageAction(data);
       if (result.ok) setUrl(result.url);
       else setProblem(result.error);
