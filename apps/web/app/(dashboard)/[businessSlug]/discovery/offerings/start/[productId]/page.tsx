@@ -46,7 +46,7 @@ import { switchBuyersAction } from "../people-actions";
  *   start                   Start sending                 (the real emails above it)
  *   running                 Open prospects
  *
- * Everything finer (schedule, wording, audience, definitions) stays on the offering's pages,
+ * Each email can be edited or written again here. Everything finer (schedule, audience, definitions) stays on the offering's pages,
  * one link away.
  */
 type Query = { go?: string; choose?: string; note?: string; step?: string; n?: string };
