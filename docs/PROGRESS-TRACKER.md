@@ -19,14 +19,14 @@ file is stale, so it cannot quietly drift out of date.
 
 | | Stories |
 |---|---|
-| ✅ Done | 651 |
+| ✅ Done | 652 |
 | 🟡 In progress | 0 |
 | ⏸️ Deferred | 52 |
 | 🔁 Superseded | 30 |
 | ❔ Unverified | 1 |
 | ⛔ Blocked | 0 |
 | ⬜ Not started | 1 |
-| **Total** | **735** |
+| **Total** | **736** |
 
 | Backlog | Done | Set aside | Remaining | Total |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ file is stale, so it cannot quietly drift out of date.
 | [WonderArk branding](./plan/16-BRANDING-BACKLOG.md) | 14 | 0 | 0 | 14 |
 | [Discovery — prospect data and consumer discovery](./plan/17-DISCOVERY-DATA-AND-CONSUMER.md) | 31 | 0 | 0 | 31 |
 | [Module menus](./plan/18-MODULE-MENUS.md) | 10 | 0 | 0 | 10 |
-| [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 25 | 0 | 0 | 25 |
+| [Discovery — outreach campaigns](./plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md) | 26 | 0 | 0 | 26 |
 
 ## What is left
 
@@ -1258,7 +1258,7 @@ Source: [`docs/plan/16-BRANDING-BACKLOG.md`](./plan/16-BRANDING-BACKLOG.md)
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|
 | `BRAND-01` | Audit existing branding | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +6 |
-| `BRAND-02` | Brand tokens | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +5 |
+| `BRAND-02` | Brand tokens | ✅ Done | `apps/web/e2e/multi-user/auth-emails.spec.ts` +6 |
 | `BRAND-03` | Canonical assets | ✅ Done | `scripts/build-brand-assets.mjs` +1 |
 | `BRAND-04` | Logo component | ✅ Done | `packages/core/src/components/shell/wonderark-logo.test.tsx` +1 |
 | `BRAND-05` | Application shell | ✅ Done | `apps/web/app/(dashboard)/loading.tsx` +1 |
@@ -1348,8 +1348,9 @@ Source: [`docs/plan/19-DISCOVERY-OUTREACH-CAMPAIGNS.md`](./plan/19-DISCOVERY-OUT
 | `DISC-CAMP-P0-02.6` | Connecting a mailbox | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/campaigns/actions.ts` +7 |
 | `DISC-CAMP-P0-03.1` | Write messages per step and line of work; merge-field renderer; edit and provenance labels | ✅ Done | `packages/core/src/ai/operation-registry.ts` +5 |
 | `DISC-CAMP-P0-03.2` | Optional personal opening line, validated and metered | ✅ Done | `packages/core/src/ai/operation-registry.ts` +12 |
-| `DISC-CAMP-P0-03.3` | Emails read as a letter | ✅ Done | `packages/core/src/email/render.ts` +7 |
+| `DISC-CAMP-P0-03.3` | Emails read as a letter | ✅ Done | `packages/core/src/email/blocks.ts` +7 |
 | `DISC-CAMP-P0-03.4` | Plainer wording, and "Write again" on each message already written | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/campaigns/[campaignId]/page.tsx` +7 |
+| `DISC-CAMP-P0-03.5` | Bold, bullet points, and each offering's logo and colour in its emails | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/discovery/offerings/[productId]/campaigns/actions.ts` +17 |
 | `DISC-CAMP-P0-04.1` | Stops on reply, bounce, complaint, unsubscribe, outcome; suppression rows; reading the mailbox for replies and bounces | ✅ Done | `packages/module-discovery/src/exports/customer-acquisition/queries.ts` +12 |
 | `DISC-CAMP-P0-04.2` | Reply matched to the right workspace; redelivery safe; draft answer for interested replies | ✅ Done | `apps/web/app/api/webhooks/email-inbound/route.ts` +4 |
 | `DISC-CAMP-P0-04.3` | Automatic pause on bounce or complaint rate | ✅ Done | `packages/module-discovery/src/lib/campaigns/tick.ts` |

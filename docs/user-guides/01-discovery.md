@@ -535,6 +535,7 @@ mailbox. Nothing is written or sent until you ask for it.
 - **Write messages** drafts every step from your offering's profile, once for each line of
   work in the audience (the twelve most common) and once for everyone else. Each text is
   labelled **AI-generated**; **Edit** changes it, and it is then labelled as edited by you.
+  The buttons above the text make **bold** words and bullet points. Pasted text arrives plain.
   A message can use the merge fields `{{company}}`, `{{city}}`, `{{line_of_work}}`,
   `{{first_name}}`, `{{offering}}`, `{{sender_name}}` and `{{business_name}}`. A prospect
   with no value for a field a message uses is skipped for that step, with the reason shown;
@@ -545,6 +546,13 @@ mailbox. Nothing is written or sent until you ask for it.
   will be replaced. You will be asked to preview again. The steps open and close: press a
   step's name to see its messages. In every email, a company is named without "Pvt. Ltd."
   or "Inc.", and its line of work is written in plain words.
+- **Logo and colour**, at the top of the campaign and in Acquisition, brands every campaign
+  email of this offering. **Choose logo** takes any picture and picks its main colour, which
+  you can change; then press **Save logo and colour**. Without a logo here, your business's
+  logo is used if it is a PNG or JPEG, or else the offering's name. The logo travels inside
+  the email, so nobody is asked to show images. For a first email to someone new, keep the
+  logo small and use little bold: plainer emails tend to be opened more. You will be asked to
+  preview again.
 - **Sending from**, at the top of the campaign with **Schedule** and **Audience**, is
   where you connect the mailbox. Choose your **Email provider** (Gmail or Google Workspace,
   Microsoft 365, GoDaddy, Zoho Mail, Yahoo Mail, iCloud Mail, Hostinger or Titan), enter the

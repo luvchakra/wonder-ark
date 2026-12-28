@@ -225,6 +225,7 @@ messages a business starts.
 ### DISC-CAMP-P0-03.2 — Optional personal opening line, validated and metered
 ### DISC-CAMP-P0-03.3 — Emails read as a letter: greeting, paragraphs, closing line and signature
 ### DISC-CAMP-P0-03.4 — Plainer wording, and "Write again" on each message already written
+### DISC-CAMP-P0-03.5 — Bold, bullet points, and each offering's logo and colour in its emails
 ### DISC-CAMP-P0-04.1 — Stops on reply, bounce, complaint, unsubscribe, outcome; suppression rows; reading the mailbox for replies and bounces
 ### DISC-CAMP-P0-04.2 — Reply matched to the right workspace; redelivery safe; draft answer for interested replies
 ### DISC-CAMP-P0-04.3 — Automatic pause on bounce or complaint rate
@@ -251,10 +252,16 @@ Where the build differs from the text above. The live repo wins (`CLAUDE.md`).
   A paragraph over 320 characters is broken at its sentences. `{{line_of_work}}` is written as a person would
   (`lineOfWorkInWords`: "fire safety, security and BMS"), not as the record's catalogue path; a company's name
   goes without "Pvt. Ltd." (`companyInWords`); a From name that is the business's name signs once.
-- **DISC-CAMP-P0-03.4.** `write_campaign_messages_v3` asks for short, plain emails with no brochure words or promised
+- **DISC-CAMP-P0-03.4.** `write_campaign_messages_v4` asks for short, plain emails with no brochure words or promised
   results. **Write again** on one message of a draft or paused campaign replaces that message only, once the new
   text passes every check (owner, 2026-12-25: per message, not one button for all). Edit and Write again
   are also in the preview, beside "Send me a test", and in Acquisition before a mailbox is connected (owner, 2026-12-28).
+- **DISC-CAMP-P0-03.5 (owner, 2026-12-28).** A message is stored as text with `**bold**` and "- " bullets
+  (`core/email/blocks.ts`, one parser for the sent email, the preview and the editor); the plain-text part drops
+  the bold marks. An offering's logo and colour are `products.email_logo_url` and `email_color`
+  (`20261228100000`), set under "Logo and colour"; without a logo the business's is used, else the name as text.
+  The logo is a small PNG inside the message, read only from the business's own storage folder. Changing the look
+  asks for a new preview, as changing the text does.
 - **`20261112100000` is applied and frozen.** Later schema changes are new files: `20261112110000` adds
   `discovery.messages.send_claimed_at` and `send_attempt` for the one-send-per-message claim.
 - **"Failed" needs proof; everything else is "unknown".** The SMTP library labels a socket error or a socket timeout
@@ -491,7 +498,7 @@ From a website to people signing up (`DISC-LAUNCH-P0-02.1/02.2`, owner request 2
   older profiles. For companies, when the free directory lists nobody, the first search now goes on to
   the AI web search once (`runFirstSearch`), and the flow's pages finish with a plain page load.
   A draft had opened "We work with" a company that is a stranger: the prompt forbids it and
-  `writtenMessageProblem` refuses it (`write_campaign_messages_v3`).
+  `writtenMessageProblem` refuses it (`write_campaign_messages_v4`).
   One web search returned ten companies with no website, so no address could be looked up: the search
   now asks for each company's own site, never a guessed one (`discover_prospects_v1.ts`, version v3).
 - **Posts (02.2):** one AI call (`launch_posts_v2`) writes three, kept as marketing content with

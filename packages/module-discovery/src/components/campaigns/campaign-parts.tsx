@@ -10,6 +10,8 @@ import { Label } from "@cofounderai/core/ui/label";
 import { NativeSelect } from "@cofounderai/core/ui/native-select";
 import { Textarea } from "@cofounderai/core/ui/textarea";
 import { AiActionForm } from "../ai/ai-action-form";
+import { EmailBody } from "./email-body";
+import { RichTextField } from "./rich-text";
 import type { CampaignResults } from "../../lib/campaigns/campaigns";
 import { scheduleLines } from "../../lib/campaigns/compose";
 import type { SenderMailboxView } from "../../lib/campaigns/mailbox";
@@ -279,8 +281,14 @@ export function MessageActions({
               <Input id={`subject-${template.id}`} name="subject" defaultValue={template.subject ?? ""} maxLength={200} />
             </>
           )}
-          <Label htmlFor={`body-${template.id}`}>{task ? "Draft" : "Message"}</Label>
-          <Textarea id={`body-${template.id}`} name="body" defaultValue={template.body} rows={9} maxLength={5000} />
+          {task ? (
+            <>
+              <Label htmlFor={`body-${template.id}`}>Draft</Label>
+              <Textarea id={`body-${template.id}`} name="body" defaultValue={template.body} rows={9} maxLength={5000} />
+            </>
+          ) : (
+            <RichTextField id={`body-${template.id}`} name="body" label="Message" defaultValue={template.body} />
+          )}
           <p className="text-xs text-muted-foreground">
             Merge fields: {fields}. A prospect with no value for a field you use is skipped for that step, with the reason shown.{note ? ` ${note}` : ""}
           </p>
@@ -354,7 +362,7 @@ export function TemplateList({
                       {template.subject}
                     </p>
                   )}
-                  <p className="whitespace-pre-wrap text-sm">{template.body}</p>
+                  {isTaskChannel(step.channel) ? <p className="whitespace-pre-wrap text-sm">{template.body}</p> : <EmailBody body={template.body} />}
                   {editable ? (
                     <div className="flex flex-wrap items-start gap-2">
                       <MessageActions template={template} task={isTaskChannel(step.channel)} saveAction={saveAction} rewriteAction={rewriteAction} />

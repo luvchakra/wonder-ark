@@ -1,5 +1,6 @@
 import { brandHex } from "../brand/hex";
 import { brand, wordmarkParts } from "../lib/brand";
+import { emailBlocks, unixLines, type Inline } from "./blocks";
 
 export function escapeHtml(text: string): string {
   return text
@@ -10,46 +11,27 @@ export function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** **bold** -> <strong>, escaping everything else. Mirrors the same markdown-lite subset
- * the chat feature already uses (components/chat/chat-markdown.tsx) -- one small,
- * consistent convention across the app rather than a second parser. */
-function inlineToHtml(text: string): string {
-  return text
-    .split(/(\*\*.+?\*\*)/g)
-    .map((part) => {
-      const match = part.match(/^\*\*(.+)\*\*$/);
-      return match ? `<strong>${escapeHtml(match[1] ?? "")}</strong>` : escapeHtml(part);
-    })
+const inlineHtml = (parts: Inline[]) => parts.map(({ text, bold }) => (bold ? `<strong>${escapeHtml(text)}</strong>` : escapeHtml(text))).join("");
+
+const TEXT_STYLE = "font-size:15px;line-height:1.6;color:#27272a;";
+
+function bodyToHtmlParagraphs(body: string): string {
+  return emailBlocks(body)
+    .map(({ kind, lines }) =>
+      kind === "bullets"
+        ? `<ul style="margin:0 0 16px;padding:0 0 0 20px;${TEXT_STYLE}">${lines.map((line) => `<li style="margin:0 0 6px;">${inlineHtml(line)}</li>`).join("")}</ul>`
+        : `<p style="margin:0 0 16px;${TEXT_STYLE}">${lines.map(inlineHtml).join("<br>")}</p>`,
+    )
     .join("");
 }
 
-const TEXT_STYLE = "font-size:15px;line-height:1.6;color:#27272a;";
-const BULLET = /^[-*•]\s+/;
-
-/** One line ending everywhere: a text saved from a form has Windows line endings, which
- * hid its blank lines and ran the whole email into one paragraph (DISC-CAMP-P0-03.3). */
-const unixLines = (body: string) => body.replace(/\r\n?/g, "\n");
-
-/** Blank lines separate paragraphs, a line break inside one is kept (a signature's lines),
- * and lines starting with "- " become a list. */
-function bodyToHtmlParagraphs(body: string): string {
-  const html: string[] = [];
-  for (const block of unixLines(body).split(/\n[^\S\n]*\n\s*/)) {
-    const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
-    for (let at = 0; at < lines.length; ) {
-      const bullets = BULLET.test(lines[at]!);
-      let end = at;
-      while (end < lines.length && BULLET.test(lines[end]!) === bullets) end += 1;
-      const run = lines.slice(at, end);
-      html.push(
-        bullets
-          ? `<ul style="margin:0 0 16px;padding:0 0 0 20px;${TEXT_STYLE}">${run.map((line) => `<li style="margin:0 0 6px;">${inlineToHtml(line.replace(BULLET, ""))}</li>`).join("")}</ul>`
-          : `<p style="margin:0 0 16px;${TEXT_STYLE}">${run.map(inlineToHtml).join("<br>")}</p>`,
-      );
-      at = end;
-    }
-  }
-  return html.join("");
+/** Black or white, whichever reads better on the colour (WCAG relative luminance). */
+export function textOn(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#18181b" : "#ffffff";
 }
 
 export type EmailAction = { label: string; url: string };
@@ -58,7 +40,7 @@ const buttonHtml = ({ label, url }: EmailAction, color: string) => `
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;">
                   <tr>
                     <td style="border-radius:6px;background-color:${color};">
-                      <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtml(label)}</a>
+                      <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 20px;font-size:14px;font-weight:600;color:${/^#[0-9a-f]{6}$/i.test(color) ? textOn(color) : "#ffffff"};text-decoration:none;">${escapeHtml(label)}</a>
                     </td>
                   </tr>
                 </table>`;
@@ -82,8 +64,8 @@ export function wordmarkHtml(name: string): string {
 /**
  * A minimal, inline-styled HTML email -- inline styles because most email clients strip
  * <style> blocks, so this is the only reliable way to get consistent formatting. The
- * brand header is the sender's own product/business name (there's no logo-upload feature
- * to source an actual image from), the footer links to a real website when one is on
+ * brand header is the sender's own product/business name, or its uploaded logo carried
+ * inside the message (`look`, DISC-CAMP-P0-03.5), the footer links to a real website when one is on
  * file, never a fabricated social link, and without an `action` the CTA is a mailto: reply to the configured
  * from-address -- the only "call to action" that's genuinely real without inventing a
  * scheduling/booking integration this app doesn't have.
@@ -111,16 +93,22 @@ export function renderEmailHtml(input: {
    * is also written out below it, for clients that don't show buttons and for people who
    * check where a link goes. */
   action?: EmailAction | null;
+  /** DISC-CAMP-P0-03.5: the sender's own logo, as the `cid:` of a picture inside the
+   * message (never a web address), and colour ("#rrggbb"). */
+  look?: { logoCid?: string | null; color?: string | null };
 }): string {
-  const { brandName, body, websiteUrl, replyToEmail, platform = false, unsubscribeUrl = null, heading, action = null } = input;
+  const { brandName, body, websiteUrl, replyToEmail, platform = false, unsubscribeUrl = null, heading, action = null, look } = input;
+  const accent = look?.color && /^#[0-9a-f]{6}$/i.test(look.color) ? look.color : null;
   const header = platform
     ? wordmarkHtml(brandName)
-    : `<span style="font-size:18px;font-weight:700;color:#18181b;">${escapeHtml(brandName)}</span>`;
+    : look?.logoCid
+      ? `<img src="cid:${escapeHtml(look.logoCid)}" alt="${escapeHtml(brandName)}" height="40" style="display:block;height:40px;width:auto;max-width:240px;border:0;">`
+      : `<span style="font-size:18px;font-weight:700;color:#18181b;">${escapeHtml(brandName)}</span>`;
   // Platform mail with nothing to press has no button: "Reply to this email" is for a
   // business writing to someone it wants an answer from.
   const button = action ? { ...action } : platform ? null : { label: "Reply to this email", url: `mailto:${replyToEmail}` };
   const hex = brandHex();
-  const buttonColor = platform ? hex.blueAction : "#18181b";
+  const buttonColor = platform ? hex.blueAction : (accent ?? "#18181b");
   const headingColor = platform ? hex.navy : "#18181b";
   const footerColor = platform ? hex.slate : "#71717a";
   const footerLink = websiteUrl
@@ -142,7 +130,7 @@ export function renderEmailHtml(input: {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:8px;overflow:hidden;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:8px;overflow:hidden;${accent ? `border-top:4px solid ${accent};` : ""}">
             <tr>
               <td style="padding:24px 32px;border-bottom:1px solid #e4e4e7;">
                 ${header}

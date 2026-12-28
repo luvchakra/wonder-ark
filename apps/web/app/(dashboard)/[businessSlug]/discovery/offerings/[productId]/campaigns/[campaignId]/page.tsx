@@ -16,6 +16,7 @@ import {
   leftOutText,
 } from "@cofounderai/module-discovery/components/campaigns/campaign-parts";
 import { MailboxForm } from "@cofounderai/module-discovery/components/campaigns/mailbox-form";
+import { EmailLookForm } from "@cofounderai/module-discovery/components/campaigns/email-look-form";
 import { CampaignPreviewView } from "@cofounderai/module-discovery/components/campaigns/preview-parts";
 import { getCampaignDetail, getCampaignResults, previewAudience, previewBlocker } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
 import { MAILBOX_DAILY_LIMIT_DEFAULT, getSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
@@ -29,6 +30,7 @@ import {
   pauseCampaignAction,
   resumeCampaignAction,
   saveAudienceAction,
+  saveEmailLookAction,
   saveScheduleAction,
   saveTemplateAction,
   sendTestAction,
@@ -189,6 +191,13 @@ export default async function CampaignPage({
       <div className="flex flex-wrap items-start gap-2">
         <Fold label="Sending from" className="data-[state=open]:w-full" defaultOpen={editable && written && !verified}>
           <MailboxForm mailbox={mailbox} action={testMailboxAction.bind(null, businessId, productId, workspace.id, campaign.id)} defaultLimit={MAILBOX_DAILY_LIMIT_DEFAULT} />
+        </Fold>
+        <Fold label="Logo and colour" className="data-[state=open]:w-full">
+          <EmailLookForm
+            logoUrl={product.email_logo_url ?? null}
+            color={product.email_color ?? null}
+            action={saveEmailLookAction.bind(null, businessId, productId, workspace.id, campaign.id)}
+          />
         </Fold>
         {editable ? (
           <>

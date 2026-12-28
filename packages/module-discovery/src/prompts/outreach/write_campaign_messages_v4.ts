@@ -1,7 +1,7 @@
 import { UNTRUSTED_RULES, untrusted } from "../shared/untrusted";
 import type { StepChannel, StepPurpose, TaskChannel } from "../../lib/campaigns/types";
 
-export const WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION = "write_campaign_messages_v3";
+export const WRITE_CAMPAIGN_MESSAGES_PROMPT_VERSION = "write_campaign_messages_v4";
 
 /** The merge fields the model may use. `first_name` is left out on purpose: many
  * prospects are written to at a shared mailbox, and a message that needs a first name
@@ -76,6 +76,7 @@ Rules for every email:
 - Describe a problem as something that can happen, never as a fact about the recipient. Promise no result: not "eliminates", "ensures", "never miss" or "guarantees".
 - Start with the first sentence and stop after the closing question or line: the greeting and "Best regards" are added for you.
 - Two to four short paragraphs with a blank line between them, one idea each. The closing question is its own paragraph.
+- Formatting, only where it makes the email quicker to read: when two or three short points belong together, write them as a list, one per line, each starting with "- " and under 12 words, after a line that introduces them. Put **two asterisks** around at most two short phrases (2 to 5 words) the reader should not miss. An email may have neither, and the last note has neither. No other markup, and none in the subject.
 - Mention only what the offering profile below supports. Never invent customers, numbers, prices, awards or features.
 - The recipient is a stranger. Never say or suggest that you already work with them, or with other companies like them ("we work with {{company}} and other teams"). Say what the offering does instead.
 - Use {{company}} at most once per email, and {{city}} only where a person would really mention it.

@@ -37,7 +37,7 @@ export function asLetter(body: string, options: { firstName: boolean }): string 
   let start = lines.length;
   while (start > 0 && (SIGNATURE.test(lines[start - 1]!.trim()) || (!lines[start - 1]!.trim() && start < lines.length))) start -= 1;
   const signature = lines.slice(start).map((line) => line.trim()).filter(Boolean);
-  const readable = (part: string[]) => part.map((line) => (/^\s*[-*•]/.test(line) ? line : shorter(line))).join("\n");
+  const readable = (part: string[]) => part.map((line) => (/^\s*[-*•]/.test(line) || line.includes("**") ? line : shorter(line))).join("\n");
   let text = readable(lines.slice(0, start)).trimEnd();
   if (signature.length > 0 && text) {
     const above = text.split("\n").at(-1)!.trim();

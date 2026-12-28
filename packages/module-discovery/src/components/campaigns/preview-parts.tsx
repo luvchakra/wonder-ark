@@ -6,6 +6,7 @@ import { AiActionForm } from "../ai/ai-action-form";
 import type { CampaignPreview } from "../../lib/campaigns/preview";
 import { GENERAL_SEGMENT, STEP_CHANNEL_LABEL, STEP_PURPOSE_LABEL, TASK_DRAFT_LABEL, TEMPLATE_ORIGIN_LABEL, isTaskChannel, stepLabel } from "../../lib/campaigns/types";
 import { MessageActions, leftOutText } from "./campaign-parts";
+import { EmailPicture } from "./email-body";
 import { TestSendButton } from "./test-send-button";
 
 type MessageAction = (templateId: string) => (prev: AiActionState, formData: FormData) => Promise<AiActionState>;
@@ -26,7 +27,8 @@ type TestSendState = { status: "sent" | "failed"; message: string } | null;
  * prospect, "Send me a test", Edit and "Write again" per line of work (the owner asked to
  * edit where the test is sent from, 2026-12-28), and "This looks right". Each email is
  * a card; the cards stack at every width, so there is no table to reflow on a phone.
- * Everything shown is stored text, rendered as text.
+ * Everything shown is stored text; its bold and bullet points, and the offering's logo and
+ * colour, are shown as the reader gets them (DISC-CAMP-P0-03.5).
  *
  * DISC-CAMP-P0-06.1: a call, WhatsApp or LinkedIn step is shown as a task for a person,
  * never as something WonderArk sends: who would get the task, the number or page it is
@@ -151,7 +153,7 @@ export function CampaignPreviewView({
                       : `${line.email.opening.reason}. This email goes with your text alone.`}
                   </p>
                 ) : null}
-                <p className="whitespace-pre-wrap break-words border-t pt-2 text-sm">{line.email.text}</p>
+                <EmailPicture body={line.email.body} look={preview.look} />
               </>
             ) : (
               <p className="text-sm">

@@ -76,6 +76,9 @@ export type Product = {
    * row read before the columns existed; read through `audienceTypeOf`. */
   audience_type?: string;
   audience_confirmed_at?: string | null;
+  /** DISC-CAMP-P0-03.5: the logo and colour of its campaign emails. Optional as above. */
+  email_logo_url?: string | null;
+  email_color?: string | null;
   created_at: string;
   updated_at: string;
 };

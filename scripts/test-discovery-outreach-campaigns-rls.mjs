@@ -127,6 +127,9 @@ async function main() {
         ["a new text", `insert into discovery.outreach_templates (campaign_id, step_id, workspace_id, segment, subject, body, origin) values ('${aliceCampaign}', '${aliceStep1}', '${aliceWorkspace}', 'plumber', 'Hi', 'Hello plumber', 'user_provided')`],
         ["a removed text", `delete from discovery.outreach_templates where campaign_id = '${aliceCampaign}' and segment = 'plumber'`],
         ["the From name", `update discovery.sender_mailboxes set from_name = 'Someone Else' where workspace_id = '${aliceWorkspace}'`],
+        // DISC-CAMP-P0-03.5
+        ["the emails' colour", `update discovery.products set email_color = '#1d4ed8' where id = (select product_id from discovery.workspaces where id = '${aliceWorkspace}')`],
+        ["the emails' logo", `update discovery.products set email_logo_url = 'https://files.example/x.png' where id = (select product_id from discovery.workspaces where id = '${aliceWorkspace}')`],
       ]) {
         confirm(aliceCampaign);
         assertEqual(confirmed(aliceCampaign), ALICE, `confirmed again before changing ${label}`);
@@ -134,6 +137,7 @@ async function main() {
         assertEqual(confirmed(aliceCampaign), "no", `changing ${label} clears the confirmation`);
         assertThrows(() => psqlAs(ALICE, `update discovery.outreach_campaigns set status = 'active' where id = '${aliceCampaign}'`), `and activation is refused after changing ${label}`);
       }
+      assertThrows(() => psqlAs(ALICE, `update discovery.products set email_color = 'red' where id = (select product_id from discovery.workspaces where id = '${aliceWorkspace}')`), "an email colour is a hex colour");
       confirm(aliceCampaign);
       psqlAs(ALICE, `update discovery.outreach_campaigns set name = 'First campaign' where id = '${aliceCampaign}'`);
       psqlAs(ALICE, `update discovery.outreach_templates set origin = 'user_modified' where campaign_id = '${aliceCampaign}' and step_id = '${aliceStep1}'`);
