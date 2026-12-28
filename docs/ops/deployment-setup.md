@@ -234,13 +234,12 @@ The portal's other WonderArk numbers follow the same rule. `wonderapps_dashboard
 people and businesses that never count: admins, test addresses, listed ids, and the owner's own
 addresses in `wonderapps_dashboard.own_addresses` (typed into the live database only, never here). A
 business counts while one real person is in it. WonderApps' script `leave-out-own-accounts.sql` hides
-those rows from the portal's login in every table it reads. Run it again after every run of WonderApps'
-read-only role script, which resets it. Done when `wonderapps_dashboard.left_out_check` is empty.
+those rows from the portal's login in every table it reads. Run it again when that login can read a new
+table. Done when `wonderapps_dashboard.left_out_check` is empty.
 
-That script misses prospects with no contact saved, so run this after it, until WonderApps fixes it:
-`alter policy wonderapps_dashboard_read on discovery.prospects using (workspace_id in (select w.id from discovery.workspaces w));`
-And mark the one table it can't sort out, which holds an account's AI keys and is only counted for real businesses:
-`comment on policy wonderapps_dashboard_read on discovery.ai_provider_credentials is 'no accounts here';`
+One table is marked by hand, once, after the first run. It holds an account's AI keys, which are only
+counted for real businesses:
+`insert into wonderapps_dashboard.left_out_marks values ('discovery.ai_provider_credentials', 'no accounts');`
 
 ## Where crash and health alerts go (PLATFORM-P1-07.4)
 
