@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "@cofounderai/core/navigation/link";
 import { cn } from "@cofounderai/core/lib/utils";
 import { Input } from "@cofounderai/core/ui/input";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
@@ -29,9 +30,9 @@ export function WaitlistForm({ className }: { className?: string }) {
       ) : null}
       <p className="text-xs text-landing-muted">
         We&apos;ll only use it to tell you when sign-up opens.{" "}
-        <a href="/privacy" className="underline hover:text-landing-fg">
+        <Link href="/privacy" className="underline hover:text-landing-fg">
           Privacy
-        </a>
+        </Link>
       </p>
     </form>
   );
