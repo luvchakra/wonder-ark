@@ -6,6 +6,7 @@
  *   - the portal's role reads the totals and none of the tables behind them;
  *   - the totals leave out unconfirmed, deleted, admin, test, listed and demo-only accounts;
  *   - deleting the account deletes the record.
+ * And 20261228140000_wonderapps_dashboard_left_out.sql: who and which businesses never count for the portal.
  */
 import { join } from "node:path";
 import { withTestDatabase } from "./lib/rls-test-harness.mjs";
@@ -95,6 +96,37 @@ await withTestDatabase({
 
     psqlAs(DEMO, `select core.create_business_with_address(account_id, 'Real', 'real-co', 'production') from core.account_members where user_id = '${DEMO}'`);
     assertEqual(portal("select sum(members) from wonderapps_dashboard.new_members_by_source where source = 'direct'"), "1", "someone with a real business besides the demo counts");
+
+    console.log("Who is left out...");
+    const [MINE, TESTER] = [11, 12].map(id);
+    user(MINE, "Owner+tag@our-own.in");
+    user(TESTER, "tester@people.in");
+    const newBusiness = (uid, name) =>
+      psqlAs(uid, `select core.create_business_with_address(account_id, '${name}', '${name.toLowerCase()}-co', 'production') from core.account_members where user_id = '${uid}'`);
+    const kinds = (...ids) => psql(`select string_agg(kind, ',' order by kind) from wonderapps_dashboard.left_out where id in ('${ids.join("','")}')`);
+    const members = () => Number(psql("select coalesce(sum(members), 0) from wonderapps_dashboard.new_members_by_source"));
+    const [mine, theirs] = [newBusiness(MINE, "Mine"), newBusiness(TESTER, "Theirs")];
+    const before = members();
+    assertEqual(kinds(MINE, mine, TESTER, theirs), "", "nobody, until their address or id is listed");
+    psql("insert into wonderapps_dashboard.own_addresses values ('owner+%@our-own.in')");
+    assertEqual(kinds(MINE, mine), "business,person", "an address pattern, in any letter case, takes the person and their business out");
+    assertEqual(kinds(TESTER, theirs), "", "and nobody else");
+    psql(`insert into wonderapps_dashboard.excluded_accounts (account_id) values ('${TESTER}')`);
+    assertEqual(kinds(TESTER, theirs), "business,person", "so does a listed id");
+    assertEqual(members(), before - 2, "and new members follow the same list");
+    psql(`insert into core.business_members (business_id, user_id, role, status) values ('${mine}', '${BEN}', 'viewer', 'active')`);
+    assertEqual(kinds(MINE, mine), "person", "one real person in our business makes it count, without us");
+    psql(`update core.business_members set status = 'removed' where business_id = '${mine}' and user_id = '${BEN}'`);
+    assertEqual(kinds(mine), "business", "until they are removed");
+    assertEqual(kinds(ZOE, OWN, demo), "demo business,person,person", "admins, test addresses and demo businesses are out");
+    assertEqual(psql("select count(*) from wonderapps_dashboard.left_out where id is null"), "0", "never a row without an id");
+    assertThrows(() => psql("insert into wonderapps_dashboard.own_addresses values ('%')"), "a pattern that would match everyone is refused");
+    for (const role of ["anon", "authenticated", "service_role"]) {
+      assertThrows(() => psql(`set local role ${role}; select id from wonderapps_dashboard.left_out`), `${role} can't read the list`);
+    }
+    for (const role of ["anon", "authenticated", "service_role", "wonderapps_dashboard"]) {
+      assertThrows(() => psql(`set local role ${role}; select * from wonderapps_dashboard.own_addresses`), `${role} can't read our addresses`);
+    }
 
     console.log("Deleting the account...");
     psql(`set local role service_role; select core.delete_account('${ANA}')`);
