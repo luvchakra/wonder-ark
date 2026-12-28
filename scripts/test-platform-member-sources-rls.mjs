@@ -6,7 +6,7 @@
  *   - the portal's role reads the totals and none of the tables behind them;
  *   - the totals leave out unconfirmed, deleted, admin, test, listed and demo-only accounts;
  *   - deleting the account deletes the record.
- * And 20261228140000_wonderapps_dashboard_left_out.sql: who and which businesses never count for the portal.
+ * And 20261228140000_wonderapps_dashboard_left_out.sql, 20261228200500_wonderapps_dashboard_left_out_fast.sql: who and which businesses never count for the portal.
  */
 import { join } from "node:path";
 import { withTestDatabase } from "./lib/rls-test-harness.mjs";
@@ -127,6 +127,25 @@ await withTestDatabase({
     for (const role of ["anon", "authenticated", "service_role", "wonderapps_dashboard"]) {
       assertThrows(() => psql(`set local role ${role}; select * from wonderapps_dashboard.own_addresses`), `${role} can't read our addresses`);
     }
+
+    // The portal's script grants its login the id column. That must show ids and never the reason.
+    psql("grant select (id) on wonderapps_dashboard.left_out to wonderapps_dashboard");
+    assertEqual(portal(`select count(id) from wonderapps_dashboard.left_out where id = '${TESTER}'`), "1", "the portal's login can look an id up");
+    for (const sql of [
+      "select kind from wonderapps_dashboard.left_out",
+      "select id from wonderapps_dashboard.left_out_list",
+      `select wonderapps_dashboard.left_out_kind('${TESTER}')`,
+    ]) {
+      assertThrows(() => portal(sql), `but not why it is there: ${sql}`);
+    }
+    for (const role of ["anon", "authenticated", "service_role"]) {
+      assertThrows(() => psql(`set local role ${role}; select * from wonderapps_dashboard.left_out_ids()`), `${role} can't run the list's function`);
+    }
+    assertEqual(
+      psql("select prosecdef || ' ' || pronargs || ' ' || array_to_string(proconfig, ',') from pg_proc where oid = 'wonderapps_dashboard.left_out_ids()'::regprocedure"),
+      "true 0 search_path=pg_catalog",
+      "that function takes no input and has a fixed search path",
+    );
 
     console.log("Deleting the account...");
     psql(`set local role service_role; select core.delete_account('${ANA}')`);

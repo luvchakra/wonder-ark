@@ -237,6 +237,10 @@ business counts while one real person is in it. WonderApps' script `leave-out-ow
 those rows from the portal's login in every table it reads. Run it again when that login can read a new
 table. Done when `wonderapps_dashboard.left_out_check` is empty.
 
+The list itself is `wonderapps_dashboard.left_out_list`. `left_out` reads it through a function, because
+the portal's rules look it up for every table: as a plain view, Postgres planned it hundreds of times per
+query and the portal's queries ran out of time. Change the list only in `left_out_list`.
+
 One table is marked by hand, once, after the first run. It holds an account's AI keys, which are only
 counted for real businesses:
 `insert into wonderapps_dashboard.left_out_marks values ('discovery.ai_provider_credentials', 'no accounts');`
