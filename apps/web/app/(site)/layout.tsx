@@ -1,3 +1,4 @@
+import { isPublicSignInOpen } from "@cofounderai/core/auth/public-sign-in";
 import { loadBrand } from "@cofounderai/core/brand/load";
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/marketing/navbar";
@@ -11,12 +12,12 @@ import { Footer } from "@/components/marketing/footer";
  * way: they are read before signing up and linked from the sign-up form.
  */
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  await loadBrand();
+  const [signInOpen] = await Promise.all([isPublicSignInOpen(), loadBrand()]);
   return (
     <div className="landing-theme flex min-h-screen flex-col bg-landing-bg text-landing-fg">
-      <Navbar />
+      <Navbar signInOpen={signInOpen} />
       <div className="flex flex-1 flex-col">{children}</div>
-      <Footer />
+      <Footer signInOpen={signInOpen} />
     </div>
   );
 }

@@ -2242,3 +2242,47 @@ the calendar: no price appears and no charge becomes possible by itself on 1 Apr
 `apps/web/lib/legal-content.ts`, the Billing & AI answers in `packages/core/src/help/faq.ts`, §6 and
 §7 of the Getting started guide, and the tests naming this story. If the date passes before the plans
 are ready, change `FREE_UNTIL` and the same wording.
+
+## PLATFORM-P1-21.1 — "Coming soon" at sign-in (owner, 2026-12-28)
+
+"Show coming soon for signup and sign in for users, grey out the buttons, give option in platform
+admin to enable them back. Only for platform admin keep option open to login and use it as user or
+admin." The switch is on `/platform/sign-in` and is the `public_sign_in` row of
+`platform.feature_flags`. No row means "Coming soon".
+
+- **Who gets in while it is closed:** platform admins and pilot users (21.3) only, through "Already
+  have access?" in the public footer and on the sign-in page. Admins can also open `/platform`.
+- **The server decides,** not the page: `apps/web/lib/public-sign-in-gate.ts` for passwords,
+  Google and emailed links, and two triggers on `auth.users` and `auth.sessions` for anyone who
+  calls the sign-in service directly. The triggers act only once the row exists and is off, so
+  after the first release someone saves it: `insert into platform.feature_flags (feature_key,
+  enabled) values ('public_sign_in', false) on conflict (feature_key) do nothing;`
+- **Already signed in** people stay signed in and can still change their password or delete their
+  account. Once signed out they wait like everyone else, including on another business's address.
+- **Business invitations** can't be accepted while it is closed. They still expire after 7 days.
+- **Booking pages, estimates, customer portals and business sign-up pages** aren't sign-in and
+  keep working.
+
+## PLATFORM-P1-21.2 — Waitlist (owner, 2026-12-28)
+
+"Also add an easy option to join the waitlist." One email field beside "Coming soon" on the home,
+sign-in and sign-up pages. Addresses go to `platform.waitlist` and are listed on
+`/platform/sign-in`, where one can be removed. The form gives the same answer whether or not the
+address was already there, takes ten tries an hour from one visitor and 500 new addresses an hour
+in all. Nothing is emailed to the list.
+
+## PLATFORM-P1-21.3 — Invite links for pilot users (owner, 2026-12-28)
+
+"Give admin option to create invite links for pilot users, which should allow them to sign-up
+normally as pilot users." Links are made on `/platform/pilot-users`, each with a name and, if
+wanted, a last day and a limit on people. The page lists the links and who joined with each.
+
+- The link opens `/invite/pilot/<token>`: the usual sign-up, by password or Google. The address is
+  asked for either way, because Supabase makes a Google account before the person is back with us.
+  The server holds a place for that address for an hour (`platform.pilot_admissions`), and the
+  database triggers from 21.1 turn it into a pilot user or refuse the account.
+- Someone who already has an account becomes a pilot user by signing in after using a link.
+- Pilot users sign in and out as they like while "Coming soon" is on. Switching a link off, its
+  last day and its limit stop new people only.
+- Only a hash of a link is kept, so it is shown once.
+- A pilot user's invited colleagues need a pilot link too, until sign-in opens.

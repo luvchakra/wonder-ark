@@ -1,4 +1,5 @@
 import { formatDate } from "@cofounderai/core/lib/format";
+import { isPublicSignInOpen } from "@cofounderai/core/auth/public-sign-in";
 import { loadBrand } from "@cofounderai/core/brand/load";
 import Link from "@cofounderai/core/navigation/link";
 import { redirect } from "next/navigation";
@@ -44,19 +45,34 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   } = await supabase.auth.getUser();
 
   if (!user) {
+    // PLATFORM-P1-21.1: no way to accept until sign-in opens, so say so instead of two dead ends.
+    const signInOpen = await isPublicSignInOpen();
     return (
       <Shell>
         <h1 className="text-2xl font-semibold">You&apos;ve been invited</h1>
         <p className="text-muted-foreground">
-          Sign in to {brandName()} to see and accept your invitation — or create an account with the email address it was sent to.
+          {signInOpen
+            ? `Sign in to ${brandName()} to see and accept your invitation — or create an account with the email address it was sent to.`
+            : `Coming soon. ${brandName()} isn't open for sign-in yet, so you can't accept this invitation today.`}
         </p>
         <div className="flex w-full flex-col gap-2">
-          <Button asChild>
-            <Link href={`/invite/${token}/continue?to=login`}>Sign in to accept</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href={`/invite/${token}/continue?to=signup`}>Create an account</Link>
-          </Button>
+          {signInOpen ? (
+            <>
+              <Button asChild>
+                <Link href={`/invite/${token}/continue?to=login`}>Sign in to accept</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={`/invite/${token}/continue?to=signup`}>Create an account</Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button disabled>Sign in to accept</Button>
+              <Button disabled variant="outline">
+                Create an account
+              </Button>
+            </>
+          )}
         </div>
       </Shell>
     );

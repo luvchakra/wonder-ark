@@ -1,6 +1,6 @@
 import { brandName } from "@cofounderai/core/lib/brand";
 import { FREE_UNTIL } from "@cofounderai/core/billing/free-period";
-import { LandingButton } from "./landing-button";
+import { StartFreeButton } from "./start-free-button";
 
 // PLATFORM-P1-17.1: the payment and AI-sending answers describe what the app does today.
 // When online payment is switched on, update them here and on /pricing.
@@ -31,7 +31,7 @@ const faqs = (): [string, string][] => [
   ],
 ];
 
-export function Faq() {
+export function Faq({ signInOpen }: { signInOpen: boolean }) {
   return (
     <section id="faq" className="scroll-mt-16 px-6 py-12 sm:py-16">
       <div className="mx-auto max-w-3xl">
@@ -51,9 +51,7 @@ export function Faq() {
         </div>
         <div className="mt-12 text-center">
           <p className="text-lg text-landing-fg">Start with the part of {brandName()} you need most.</p>
-          <LandingButton href="/signup" size="lg" className="mt-5">
-            Start Free
-          </LandingButton>
+          <StartFreeButton open={signInOpen} size="lg" className="mt-5" />
         </div>
       </div>
     </section>

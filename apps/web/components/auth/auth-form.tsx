@@ -9,6 +9,7 @@ import { Label } from "@cofounderai/core/ui/label";
 import { SubmitButton } from "@cofounderai/core/ui/submit-button";
 import { heldMemberSource } from "../member-source/storage";
 import { signInReturnPath } from "@cofounderai/core/help/access";
+import { WaitlistForm } from "../waitlist/waitlist-form";
 import { ResendConfirmation } from "./resend-confirmation";
 import { signInWithOAuthProvider, type AuthActionState } from "@/app/(auth)/actions";
 import { OAUTH_PROVIDERS, OAUTH_PROVIDER_LABELS, type OAuthProvider } from "@cofounderai/core/auth/oauth-providers";
@@ -27,11 +28,7 @@ const returnToField = (
   </Suspense>
 );
 
-export function AuthForm({
-  mode,
-  action,
-  providers,
-}: {
+type AuthFormProps = {
   mode: "login" | "signup";
   action: (
     prevState: AuthActionState,
@@ -40,7 +37,31 @@ export function AuthForm({
   /** Which sign-in providers this deployment's Supabase project actually has turned on.
    * A button that cannot work is worse than no button -- see core/auth/oauth-providers.ts. */
   providers: Record<OAuthProvider, boolean>;
-}) {
+};
+
+/**
+ * PLATFORM-P1-21.1: `open` is the superadmin's switch. Off, everything here is greyed out under
+ * "Coming soon", except on sign-in for someone who says they have access (`?access=1`), or whom
+ * the app itself sent here with a page to return to. Showing the form gives nobody access: the
+ * server keeps a session only for a platform admin or a pilot user (lib/public-sign-in-gate.ts).
+ */
+export function AuthForm({ open, ...props }: AuthFormProps & { open: boolean }) {
+  if (open) return <Form {...props} />;
+  if (props.mode === "signup") return <Form {...props} closed />;
+  return (
+    <Suspense fallback={<Form {...props} closed />}>
+      <ClosedLogin {...props} />
+    </Suspense>
+  );
+}
+
+function ClosedLogin(props: AuthFormProps) {
+  const params = useSearchParams();
+  const hasAccess = params.get("access") === "1" || signInReturnPath(params.get("next")) !== null;
+  return <Form {...props} closed={!hasAccess} />;
+}
+
+function Form({ mode, action, providers, closed = false }: AuthFormProps & { closed?: boolean }) {
   const [state, formAction] = useActionState<AuthActionState, FormData>(
     action,
     null,
@@ -51,6 +72,12 @@ export function AuthForm({
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-6">
+      {closed ? (
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-4">
+          <p className="font-medium">Coming soon</p>
+          <WaitlistForm />
+        </div>
+      ) : null}
       <form
         action={formAction}
         // ARK-84: sent with the sign-up itself, because the emailed link may open on another device.
@@ -65,17 +92,17 @@ export function AuthForm({
         {!isLogin ? (
           <div className="flex flex-col gap-2">
             <Label htmlFor="name">Name</Label>
-            <Input id="name" name="name" type="text" autoComplete="name" />
+            <Input id="name" name="name" type="text" autoComplete="name" disabled={closed} />
           </div>
         ) : null}
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" defaultValue={state?.email} required />
+          <Input id="email" name="email" type="email" autoComplete="email" defaultValue={state?.email} disabled={closed} required />
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="password">Password</Label>
-            {isLogin ? (
+            {isLogin && !closed ? (
               <Link
                 href="/forgot-password"
                 className="text-xs text-muted-foreground underline underline-offset-4"
@@ -89,6 +116,7 @@ export function AuthForm({
             name="password"
             autoComplete={isLogin ? "current-password" : "new-password"}
             minLength={isLogin ? undefined : 8}
+            disabled={closed}
             required
           />
         </div>
@@ -97,7 +125,7 @@ export function AuthForm({
             {state.error}
           </p>
         ) : null}
-        <SubmitButton pendingText="Please wait…">
+        <SubmitButton pendingText="Please wait…" disabled={closed}>
           {isLogin ? "Log In" : "Create Account"}
         </SubmitButton>
       </form>
@@ -115,7 +143,7 @@ export function AuthForm({
             {enabledProviders.map((provider) => (
               <form key={provider} action={signInWithOAuthProvider.bind(null, provider)}>
                 {isLogin ? returnToField : null}
-                <SubmitButton variant="outline" className="w-full" pendingText="Redirecting…">
+                <SubmitButton variant="outline" className="w-full" pendingText="Redirecting…" disabled={closed}>
                   <ProviderMark provider={provider} />
                   Continue with {OAUTH_PROVIDER_LABELS[provider]}
                 </SubmitButton>
@@ -126,7 +154,11 @@ export function AuthForm({
       ) : null}
 
       <p className="text-center text-sm text-muted-foreground">
-        {isLogin ? (
+        {closed ? (
+          <Link href="/login?access=1" className="underline underline-offset-4">
+            Already have access? Log in
+          </Link>
+        ) : isLogin ? (
           <>
             Don&apos;t have an account?{" "}
             <Link href="/signup" className="underline underline-offset-4">
@@ -146,7 +178,7 @@ export function AuthForm({
   );
 }
 
-function ProviderMark({ provider }: { provider: OAuthProvider }) {
+export function ProviderMark({ provider }: { provider: OAuthProvider }) {
   if (provider === "azure") return <MicrosoftMark />;
   if (provider === "linkedin_oidc") return <LinkedInMark />;
   return <GoogleMark />;

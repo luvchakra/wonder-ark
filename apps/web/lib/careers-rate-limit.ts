@@ -26,28 +26,38 @@ export function clientAddress(h: Pick<Headers, "get">): string | null {
   return forwarded || null;
 }
 
-export function hashClientAddress(address: string, secret: string | undefined = process.env.API_KEY_ENCRYPTION_SECRET): string {
-  const input = `careers:${address}`;
+export function hashClientAddress(address: string, secret: string | undefined = process.env.API_KEY_ENCRYPTION_SECRET, form = "careers"): string {
+  const input = `${form}:${address}`;
   return secret ? createHmac("sha256", secret).update(input).digest("hex") : createHash("sha256").update(input).digest("hex");
 }
 
 /** True when this address has used up `limit` requests in `bucket` this hour. */
-export async function careersRateLimited(bucket: CareersRateBucket, limit: number): Promise<boolean> {
+export function careersRateLimited(bucket: CareersRateBucket, limit: number): Promise<boolean> {
+  return overLimit(bucket, limit, "careers");
+}
+
+/** PLATFORM-P1-21.2: the same counter for another public form. The form's name is part of the
+ * hash, so its count is its own even though the row sits in the "apply" bucket. */
+export function publicFormRateLimited(form: "waitlist" | "pilot", limit: number): Promise<boolean> {
+  return overLimit("apply", limit, form);
+}
+
+async function overLimit(bucket: CareersRateBucket, limit: number, form: string): Promise<boolean> {
   const address = clientAddress(await headers());
   if (!address) return false;
   try {
     const { data, error } = await createAdminClient({ schema: "platform" }).rpc("check_careers_rate_limit", {
       p_bucket: bucket,
-      p_client_hash: hashClientAddress(address),
+      p_client_hash: hashClientAddress(address, undefined, form),
       p_limit: limit,
     });
     if (error) {
-      console.error("careers: rate limit check failed", { bucket, code: error.code ?? "unknown" });
+      console.error(`${form}: rate limit check failed`, { bucket, code: error.code ?? "unknown" });
       return false;
     }
     return data === false;
   } catch {
-    console.error("careers: rate limit check failed", { bucket, code: "client" });
+    console.error(`${form}: rate limit check failed`, { bucket, code: "client" });
     return false;
   }
 }

@@ -1,8 +1,10 @@
 import Image from "next/image";
 import { brandName } from "@cofounderai/core/lib/brand";
+import { WaitlistForm } from "../waitlist/waitlist-form";
 import { LandingButton } from "./landing-button";
+import { StartFreeButton } from "./start-free-button";
 
-export function Hero() {
+export function Hero({ signInOpen }: { signInOpen: boolean }) {
   return (
     <section className="relative overflow-hidden px-6 py-12 sm:py-16">
       <div className="landing-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,black,transparent)]" />
@@ -17,13 +19,12 @@ export function Hero() {
             one app to another.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <LandingButton href="/signup" size="lg">
-              Start Free
-            </LandingButton>
+            <StartFreeButton open={signInOpen} size="lg" />
             <LandingButton href="#modules" variant="secondary" size="lg">
               See what it does
             </LandingButton>
           </div>
+          {signInOpen ? null : <WaitlistForm className="mt-6 max-w-md" />}
         </div>
         <Image
           src="/screens/business-overview.png"

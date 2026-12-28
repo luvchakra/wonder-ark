@@ -7,7 +7,7 @@ export default function CheckEmailPage() {
       <p className="mt-3 text-sm text-landing-muted">
         We&apos;ve sent you a confirmation link. Open it to finish creating your account. If you
         can&apos;t find it, check your spam folder, or{" "}
-        <Link href="/login" className="underline underline-offset-4">
+        <Link href="/login?access=1" className="underline underline-offset-4">
           log in
         </Link>{" "}
         to get a new one.
