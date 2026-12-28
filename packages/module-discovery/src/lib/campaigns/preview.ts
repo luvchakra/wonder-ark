@@ -9,7 +9,7 @@ import { addressOf, composeStep, composeTask, scheduleLines, type StepRecipient,
 import { getSenderMailbox, loadMailboxForSending } from "./mailbox";
 import { getOpeningLine, openingProspect, type OpeningDeps } from "./opening-line";
 import { sendViaSmtp, type SmtpDeps } from "./smtp";
-import { GENERAL_SEGMENT, isTaskChannel, type CampaignStep, type LeftOutReason, type TaskChannel, type TemplateOrigin } from "./types";
+import { GENERAL_SEGMENT, isTaskChannel, type CampaignStep, type CampaignTemplate, type LeftOutReason, type TaskChannel, type TemplateOrigin } from "./types";
 
 /**
  * DISC-CAMP-P0-05.3: the preview a person confirms before a campaign can be activated,
@@ -63,6 +63,8 @@ export type PreviewLine = {
   prospects: number;
   /** The email for the prospect at the chosen position, or null when the line has fewer. */
   email: PreviewEmail | null;
+  /** The stored text that email is made from, so it can be edited where it is read. */
+  template: CampaignTemplate | null;
 };
 
 export type CampaignPreview = {
@@ -152,7 +154,7 @@ async function load(campaignId: string, choice: { step?: number; index?: number 
   if (prospects.error) throw prospects.error;
   if (contacts.error) throw contacts.error;
 
-  const lines: (PreviewLine & { composed?: { to: string; subject: string; body: string; unsubscribeUrl: string } })[] = [];
+  const lines: (Omit<PreviewLine, "template"> & { composed?: { to: string; subject: string; body: string; unsubscribeUrl: string } })[] = [];
   for (const segment of segments) {
     const member = bySegment.get(segment)![index];
     const prospect = member ? ((prospects.data ?? []) as StepRecipient["prospect"][]).find((row) => row.id === member.prospectId) : undefined;
@@ -234,6 +236,12 @@ async function load(campaignId: string, choice: { step?: number; index?: number 
     });
   }
 
+  // The lookup composeStep makes: the line of work's own text, else the general one.
+  const textFor = (segment: string) =>
+    templates.find((entry) => entry.step_id === step.id && entry.segment === segment) ??
+    templates.find((entry) => entry.step_id === step.id && entry.segment === GENERAL_SEGMENT) ??
+    null;
+
   return {
     detail,
     businessId,
@@ -249,7 +257,7 @@ async function load(campaignId: string, choice: { step?: number; index?: number 
       step: step.position,
       index,
       lastIndex,
-      lines: lines.map(({ segment, prospects: count, email }) => ({ segment, prospects: count, email })),
+      lines: lines.map(({ segment, prospects: count, email }) => ({ segment, prospects: count, email, template: textFor(segment) })),
       confirmed: Boolean(campaign.preview_confirmed_at),
     } satisfies CampaignPreview,
   };

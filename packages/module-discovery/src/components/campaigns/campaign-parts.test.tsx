@@ -296,13 +296,14 @@ describe("the preview", () => {
       {
         segment: "general",
         prospects: 1,
+        template: { id: "t1", campaign_id: "c1", step_id: "s1", workspace_id: "w1", segment: "general", subject: "An idea for {{company}}", body: "Hello {{company}}.", origin: "ai_generated" as const, ai_run_id: null },
         email: { ok: true as const, kind: "email" as const, prospectId: "p3", company: "Gamma <b>Dental</b>", from: "Asha <asha@acme.example>", to: "info@gamma.example", subject: "An idea for Gamma", text: "Hello Gamma.\n\n--\nUnsubscribe: https://app.example/u" },
       },
-      { segment: "plumber", prospects: 2, email: { ok: false as const, prospectId: "p2", company: "Beta Plumbing", reason: "Not sent: this prospect has no value for the first part of the prospect's location" } },
+      { segment: "plumber", prospects: 2, template: null, email: { ok: false as const, prospectId: "p2", company: "Beta Plumbing", reason: "Not sent: this prospect has no value for the first part of the prospect's location" } },
     ],
   };
   const render = (overrides: Record<string, unknown> = {}) =>
-    renderToStaticMarkup(<CampaignPreviewView preview={{ ...preview, ...overrides }} campaignPath="/acme/discovery/offerings/p1/campaigns/c1" confirmAction={noop} testAction={() => async () => null} />);
+    renderToStaticMarkup(<CampaignPreviewView preview={{ ...preview, ...overrides }} campaignPath="/acme/discovery/offerings/p1/campaigns/c1" confirmAction={noop} testAction={() => async () => null} saveAction={() => noop} rewriteAction={() => noop} />);
 
   it("shows who, when and the real emails, a skipped prospect as skipped, and ends in This looks right", () => {
     const html = render();
@@ -315,8 +316,10 @@ describe("the preview", () => {
     expect(shown).toContain("Beta Plumbing would be skipped. Not sent: this prospect has no value for the first part of the prospect's location.");
     expect(shown).toMatch(/This looks right$/);
     expect(html).not.toContain("<b>Dental</b>");
-    // The step link, Next prospect, one test button (the skipped email has none) and the confirmation.
-    expect(controls(html)).toBe(4);
+    // The step link, Next prospect, one test button with Edit and Write again beside it (the
+    // skipped email has no text here) and the confirmation.
+    expect(controls(html)).toBe(6);
+    expect(shown).toContain("Send me a test Edit Write again");
     expect(html).toContain('href="/acme/discovery/offerings/p1/campaigns/c1?preview=1&amp;step=2&amp;n=0"');
     expect(html).toContain('href="/acme/discovery/offerings/p1/campaigns/c1?preview=1&amp;step=1&amp;n=1"');
     expect(shown).not.toContain("Previous prospect");
@@ -334,7 +337,7 @@ describe("the preview", () => {
   });
 
   it("says when a line of work has no further prospect, and when there is nobody at all", () => {
-    expect(text(render({ index: 1, lines: [{ segment: "general", prospects: 1, email: null }] }))).toContain("No prospect 2 in this line of work.");
+    expect(text(render({ index: 1, lines: [{ ...preview.lines[0]!, email: null }] }))).toContain("No prospect 2 in this line of work.");
     expect(text(render({ audience: 0, lines: [] }))).toContain("Nobody would be written to, so there is nothing to show.");
   });
 

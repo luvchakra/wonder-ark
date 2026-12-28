@@ -45,11 +45,18 @@ export async function createCampaignAction(businessId: string, productId: string
   redirect(`${path}/${id}`);
 }
 
+/** A message is shown, and can be changed, on its campaign's page and in Acquisition. */
+async function revalidateMessages(businessId: string, productId: string, campaignId: string) {
+  const path = await campaignsPath(businessId, productId);
+  revalidatePath(`${path}/${campaignId}`);
+  revalidatePath(path.replace(`/${productId}/campaigns`, `/start/${productId}`));
+}
+
 /** DISC-CAMP-P0-03.4: "Write again" on one message. The others stay as they are. */
 export async function rewriteMessageAction(businessId: string, productId: string, campaignId: string, templateId: string): Promise<AiActionState> {
   return runAiAction(async () => {
     const outcome = await rewriteCampaignMessage(templateId);
-    revalidatePath(`${await campaignsPath(businessId, productId)}/${campaignId}`);
+    await revalidateMessages(businessId, productId, campaignId);
     if (outcome.status === "refused") throw new Error(outcome.message);
   });
 }
@@ -77,7 +84,7 @@ export async function saveTemplateAction(
   return runAiAction(async () => {
     const outcome = await saveCampaignTemplate(templateId, { subject: String(formData.get("subject") ?? ""), body: String(formData.get("body") ?? "") });
     if (outcome.status === "refused") throw new Error(outcome.message);
-    revalidatePath(`${await campaignsPath(businessId, productId)}/${campaignId}`);
+    await revalidateMessages(businessId, productId, campaignId);
   });
 }
 

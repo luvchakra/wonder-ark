@@ -83,13 +83,14 @@ says **Not finished, carry on**, and opens where you stopped.
    until you add one on **Prospects**. To add one yourself, open **Add a company you know** and
    type its website: WonderArk adds it, looks for its address and researches it.
 4. **Emails.** WonderArk writes the first email and the follow-ups (AI-generated). Connect the
-   mailbox to send from, read the real emails, and press **Start sending**. A window says exactly what will happen, and nothing is sent before you
+   mailbox to send from, read the real emails, and press **Start sending**. **Edit** and **Write again** are
+   on every email here, before the mailbox is connected (under **Read and edit the emails**) and after. A window says exactly what will happen, and nothing is sent before you
    confirm it there.
 
 After that the campaign runs by itself: emails go out at the daily check within your mailbox's
 daily limit, and follow-ups to a company stop when it replies. The page shows how many
-companies, emails sent and replies there are. **Edit the emails** and **All options** open the
-full pages described below, where everything can be changed.
+companies, emails sent and replies there are. **All options** opens the full pages described
+below, where everything can be changed.
 
 If what you sell is for people rather than companies, press **It sells to consumers instead**
 under the Customer step (WonderArk often works this out from the site by itself), and carry on
@@ -575,7 +576,8 @@ mailbox. Nothing is written or sent until you ask for it.
   contact's first name) and "Best regards," above your name if the text has none.
   The step links and **Previous prospect** / **Next prospect** show the later emails and a
   few more prospects. A prospect whose email would be skipped is shown as skipped, with the
-  reason. **Send me a test** sends the email you are looking at to your mailbox's own
+  reason. **Edit** and **Write again** beside each email change its text, for every
+  company in that line of work. **Send me a test** sends the email you are looking at to your mailbox's own
   address, marked "[Test]"; it is never sent to the prospect, and you can send five an
   hour. At the bottom, **This looks right** confirms the preview.
 - **Personal opening line** (in the Audience fold, off unless you turn it on) starts the

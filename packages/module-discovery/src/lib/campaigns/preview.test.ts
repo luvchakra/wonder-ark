@@ -119,7 +119,9 @@ describe("the preview", () => {
     });
     // The dentist has no text of its own, so it gets the general one, with its own values.
     expect(preview.lines[0]!.email).toMatchObject({ ok: true, prospectId: "p3", subject: "An idea for Company p3" });
-    expect(JSON.stringify(preview)).not.toContain("{{");
+    // Each email comes with the stored text it is made from, so it can be edited there.
+    expect(preview.lines.map((line) => line.template?.segment)).toEqual(["general", "plumber"]);
+    expect(JSON.stringify(preview.lines.map((line) => line.email))).not.toContain("{{");
   });
 
   it("DISC-CAMP-P0-03.2: shows the AI-written opening in the first email, labelled, and says when one is missing", async () => {

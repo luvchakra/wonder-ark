@@ -105,6 +105,9 @@ export default async function CampaignPage({
   const bind = <T extends unknown[], R>(action: (businessId: string, productId: string, campaignId: string, ...rest: T) => R) =>
     action.bind(null, businessId, productId, campaign.id) as (...rest: T) => R;
 
+  const saveText = (templateId: string) => saveTemplateAction.bind(null, businessId, productId, campaign.id, templateId);
+  const rewriteText = (templateId: string) => rewriteMessageAction.bind(null, businessId, productId, campaign.id, templateId);
+
   const header = (action: React.ReactNode) => (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex flex-col gap-1">
@@ -134,6 +137,8 @@ export default async function CampaignPage({
             campaignPath={campaignPath}
             confirmAction={bind(confirmPreviewAction)}
             testAction={(segment, step, index) => sendTestAction.bind(null, campaign.id, segment, step, index)}
+            saveAction={saveText}
+            rewriteAction={rewriteText}
           />
         ) : (
           <p className="rounded-md border border-dashed px-3 py-2 text-sm">{result.message}</p>
@@ -263,8 +268,8 @@ export default async function CampaignPage({
             steps={steps}
             templates={templates}
             editable={editable}
-            saveAction={(templateId) => saveTemplateAction.bind(null, businessId, productId, campaign.id, templateId)}
-            rewriteAction={(templateId) => rewriteMessageAction.bind(null, businessId, productId, campaign.id, templateId)}
+            saveAction={saveText}
+            rewriteAction={rewriteText}
           />
         )}
         {written && (preview?.segments ?? []).some((entry) => !templates.some((template) => template.segment === entry.segment)) ? (

@@ -242,6 +242,65 @@ export function ScheduleForm({ campaign, steps, mailboxLimit, action }: { campai
 }
 
 /**
+ * What can be done to one drafted message: Edit, and "Write again" (DISC-CAMP-P0-03.4).
+ * The same two wherever a message is shown: the campaign, the preview and Acquisition.
+ */
+export function MessageActions({
+  template,
+  task,
+  saveAction,
+  rewriteAction,
+  note,
+}: {
+  template: CampaignTemplate;
+  /** A step a person does: a draft with no subject line. */
+  task: boolean;
+  saveAction: (templateId: string) => FormAction;
+  rewriteAction?: (templateId: string) => FormAction;
+  /** One more thing to know before editing, such as who else gets this text. */
+  note?: string;
+}) {
+  const fields = MERGE_FIELDS.map((field) => `{{${field}}}`).join(", ");
+  return (
+    <>
+      <Fold label="Edit" className="data-[state=open]:w-full">
+        <AiActionForm
+          // A text written again replaces what the open form holds, so an old one is never saved over it.
+          key={template.ai_run_id}
+          action={saveAction(template.id)}
+          buttonLabel="Save message"
+          pendingText="Saving..."
+          formClassName="flex flex-col gap-2 pt-2"
+          buttonProps={{ variant: "outline", className: "self-start" }}
+        >
+          {task ? null : (
+            <>
+              <Label htmlFor={`subject-${template.id}`}>Subject</Label>
+              <Input id={`subject-${template.id}`} name="subject" defaultValue={template.subject ?? ""} maxLength={200} />
+            </>
+          )}
+          <Label htmlFor={`body-${template.id}`}>{task ? "Draft" : "Message"}</Label>
+          <Textarea id={`body-${template.id}`} name="body" defaultValue={template.body} rows={9} maxLength={5000} />
+          <p className="text-xs text-muted-foreground">
+            Merge fields: {fields}. A prospect with no value for a field you use is skipped for that step, with the reason shown.{note ? ` ${note}` : ""}
+          </p>
+        </AiActionForm>
+      </Fold>
+      {rewriteAction && template.origin === "ai_generated" ? (
+        <AiActionForm action={rewriteAction(template.id)} buttonLabel="Write again" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
+      ) : rewriteAction && template.origin === "user_modified" ? (
+        <Fold label="Write again">
+          <div className="flex flex-col items-start gap-2">
+            <p className="text-sm text-muted-foreground">This replaces your edited message with a new AI-generated one.</p>
+            <AiActionForm action={rewriteAction(template.id)} buttonLabel="Replace my edit" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
+          </div>
+        </Fold>
+      ) : null}
+    </>
+  );
+}
+
+/**
  * The text of each step, grouped by step, each labelled with where it came from
  * (AI-generated, edited, or written by the person). The text is shown as text; editing
  * it is folded, one form per message. Each step opens and closes, the first one open, so a
@@ -261,7 +320,6 @@ export function TemplateList({
   saveAction: (templateId: string) => FormAction;
   rewriteAction?: (templateId: string) => FormAction;
 }) {
-  const fields = MERGE_FIELDS.map((field) => `{{${field}}}`).join(", ");
   return (
     <div className="flex flex-col gap-4">
       {steps.map((step, at) => {
@@ -299,39 +357,7 @@ export function TemplateList({
                   <p className="whitespace-pre-wrap text-sm">{template.body}</p>
                   {editable ? (
                     <div className="flex flex-wrap items-start gap-2">
-                      <Fold label="Edit" variant="ghost" className="data-[state=open]:w-full">
-                        <AiActionForm
-                          // A text written again replaces what the open form holds, so an old one is never saved over it.
-                          key={template.ai_run_id}
-                          action={saveAction(template.id)}
-                          buttonLabel="Save message"
-                          pendingText="Saving..."
-                          formClassName="flex flex-col gap-2 pt-2"
-                          buttonProps={{ variant: "outline", className: "self-start" }}
-                        >
-                          {isTaskChannel(step.channel) ? null : (
-                            <>
-                              <Label htmlFor={`subject-${template.id}`}>Subject</Label>
-                              <Input id={`subject-${template.id}`} name="subject" defaultValue={template.subject ?? ""} maxLength={200} />
-                            </>
-                          )}
-                          <Label htmlFor={`body-${template.id}`}>{isTaskChannel(step.channel) ? "Draft" : "Message"}</Label>
-                          <Textarea id={`body-${template.id}`} name="body" defaultValue={template.body} rows={9} maxLength={5000} />
-                          <p className="text-xs text-muted-foreground">
-                            Merge fields: {fields}. A prospect with no value for a field you use is skipped for that step, with the reason shown.
-                          </p>
-                        </AiActionForm>
-                      </Fold>
-                      {rewriteAction && template.origin === "ai_generated" ? (
-                        <AiActionForm action={rewriteAction(template.id)} buttonLabel="Write again" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
-                      ) : rewriteAction && template.origin === "user_modified" ? (
-                        <Fold label="Write again">
-                          <div className="flex flex-col items-start gap-2">
-                            <p className="text-sm text-muted-foreground">This replaces your edited message with a new AI-generated one.</p>
-                            <AiActionForm action={rewriteAction(template.id)} buttonLabel="Replace my edit" pendingText="Writing..." buttonProps={{ variant: "outline" }} />
-                          </div>
-                        </Fold>
-                      ) : null}
+                      <MessageActions template={template} task={isTaskChannel(step.channel)} saveAction={saveAction} rewriteAction={rewriteAction} />
                     </div>
                   ) : null}
                 </article>
