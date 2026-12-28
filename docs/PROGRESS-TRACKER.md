@@ -497,7 +497,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-20.1` | Free to use until 31 March 2027 | ✅ Done | `apps/web/app/(dashboard)/[businessSlug]/billing/plans/page.tsx` +12 |
 | `PLATFORM-P1-21.1` | "Coming soon" at sign-in | ✅ Done | `apps/web/app/(auth)/actions.test.ts` +24 |
 | `PLATFORM-P1-21.2` | Waitlist | ✅ Done | `apps/web/app/platform/(protected)/sign-in/actions.ts` +13 |
-| `PLATFORM-P1-21.3` | Invite links for pilot users | ✅ Done | `apps/web/app/(auth)/actions.test.ts` +6 |
+| `PLATFORM-P1-21.3` | Invite links for pilot users | ✅ Done | `apps/web/app/(auth)/actions.test.ts` +17 |
 
 ## Discovery — offering-centric upgrade
 
