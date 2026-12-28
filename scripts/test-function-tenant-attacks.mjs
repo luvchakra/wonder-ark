@@ -428,6 +428,25 @@ async function main() {
       for (const problem of problems) console.log(`  PROBLEM ${problem}`);
       assertEqual(problems.length, 0, `none of the ${functions.length} callable functions (${functions.filter((f) => f.definer).length} bypass row security) gives Alice anything of Bob's`);
 
+      // A function granted to PUBLIC can be run by every login of the database.
+      assertEqual(
+        psql(`
+          select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), 'none')
+          from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+          where p.pronamespace::regnamespace::text = any (array[${SCHEMAS.map((s) => `'${s}'`).join(", ")}])
+            and p.prosecdef and a.grantee = 0`),
+        "none",
+        "no function that runs with the owner's rights is open to every login (revoke it from public)",
+      );
+
+      psql(SCHEMAS.map((s) => `create function ${s}.qa_new() returns int language sql as 'select 1'`).join(";"));
+      const canRun = (role) => psql(`select coalesce(string_agg(n.nspname, ',' order by n.nspname), 'none') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where p.proname = 'qa_new' and has_function_privilege('${role}', p.oid, 'execute')`);
+      assertEqual(canRun("anon"), "none", "a new function is closed to visitors");
+      assertEqual(canRun("authenticated"), "none", "and to signed-in users, until a migration opens it");
+      assertEqual(canRun("service_role"), "core,crm,discovery,fsm,inventory", "the server can run it, except in gst and platform");
+      psql(SCHEMAS.map((s) => `drop function ${s}.qa_new()`).join(";"));
+
       const names = new Set(functions.map((fn) => fn.name));
       const stale = [...Object.keys(NOT_CUSTOMER_DATA), ...Object.keys(MIXED_ALLOWED)].filter((name) => !names.has(name));
       assertEqual(stale.join(", "), "", "every reviewed exception still names a callable function");
