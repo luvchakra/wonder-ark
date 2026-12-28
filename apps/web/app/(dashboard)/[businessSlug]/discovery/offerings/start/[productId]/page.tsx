@@ -20,7 +20,7 @@ import { CAMPAIGN_STATUS_LABEL, dailyCheckIn } from "@cofounderai/module-discove
 import { audienceTypeOf } from "@cofounderai/module-discovery/lib/icp/audience";
 import { loadLaunch, type LaunchState } from "@cofounderai/module-discovery/lib/launch/launch";
 import { listProspectSuggestions } from "@cofounderai/module-discovery/lib/prospects/queries";
-import { sendTestAction } from "../../[productId]/campaigns/actions";
+import { rewriteMessageAction, saveTemplateAction, sendTestAction } from "../../[productId]/campaigns/actions";
 import {
   addCompanyAction,
   advanceLaunchAction,
@@ -197,6 +197,8 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
   const mailbox = await getSenderMailbox(state.workspace.id);
   const campaignPath = `${offeringPath}/campaigns/${campaign.id}`;
   const chosen = approvedLine(state.approved);
+  const saveText = (templateId: string) => saveTemplateAction.bind(null, businessId, productId, campaign.id, templateId);
+  const rewriteText = (templateId: string) => rewriteMessageAction.bind(null, businessId, productId, campaign.id, templateId);
   const summary = (
     <p className="text-sm">
       {chosen}{" "}
@@ -220,8 +222,8 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
           />
         </section>
         {summary}
-        <Fold label="Read the emails">
-          <TemplateList steps={steps} templates={templates} editable={false} saveAction={() => async () => null} />
+        <Fold label="Read and edit the emails">
+          <TemplateList steps={steps} templates={templates} editable saveAction={saveText} rewriteAction={rewriteText} />
         </Fold>
       </div>
     );
@@ -249,18 +251,15 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
         preview={result.preview}
         campaignPath={path}
         testAction={(segment, step, index) => sendTestAction.bind(null, campaign.id, segment, step, index)}
+        saveAction={saveText}
+        rewriteAction={rewriteText}
         footer={
-          <div className="flex flex-wrap items-start gap-4">
-            <ActivateButton
-              label="Start sending"
-              title="Start sending these emails?"
-              action={startCampaignAction.bind(null, businessId, productId, campaign.id)}
-              lines={activateLines({ campaign, wouldEnrol: result.preview.audience, mailbox, steps })}
-            />
-            <Link href={campaignPath} className="py-1.5 text-sm font-medium text-primary hover:underline">
-              Edit the emails
-            </Link>
-          </div>
+          <ActivateButton
+            label="Start sending"
+            title="Start sending these emails?"
+            action={startCampaignAction.bind(null, businessId, productId, campaign.id)}
+            lines={activateLines({ campaign, wouldEnrol: result.preview.audience, mailbox, steps })}
+          />
         }
       />
     </div>

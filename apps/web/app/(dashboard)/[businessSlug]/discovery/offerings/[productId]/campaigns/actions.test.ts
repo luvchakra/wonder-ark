@@ -7,6 +7,8 @@ const h = vi.hoisted(() => ({
   activate: vi.fn(),
   resume: vi.fn(),
   pause: vi.fn(),
+  rewrite: vi.fn(),
+  save: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", () => ({ after: h.after }));
@@ -20,15 +22,16 @@ vi.mock("@cofounderai/module-discovery/lib/campaigns/campaigns", () => ({
   createCampaign: vi.fn(),
   finishCampaign: vi.fn(),
   replaceCampaignSteps: vi.fn(),
-  saveCampaignTemplate: vi.fn(),
+  saveCampaignTemplate: h.save,
   updateCampaignSettings: vi.fn(),
 }));
 vi.mock("@cofounderai/module-discovery/lib/campaigns/mailbox", () => ({ saveSenderMailbox: vi.fn(), sendMailboxTest: vi.fn() }));
 vi.mock("@cofounderai/module-discovery/lib/campaigns/preview", () => ({ sendCampaignTest: vi.fn() }));
 vi.mock("@cofounderai/module-discovery/lib/campaigns/tasks", () => ({ markTaskDone: vi.fn() }));
-vi.mock("@cofounderai/module-discovery/lib/campaigns/write-messages", () => ({ writeCampaignMessages: vi.fn() }));
+vi.mock("@cofounderai/module-discovery/lib/campaigns/write-messages", () => ({ writeCampaignMessages: vi.fn(), rewriteCampaignMessage: h.rewrite }));
 
-import { activateCampaignAction, pauseCampaignAction, resumeCampaignAction } from "./actions";
+import { revalidatePath } from "next/cache";
+import { activateCampaignAction, pauseCampaignAction, resumeCampaignAction, rewriteMessageAction, saveTemplateAction } from "./actions";
 
 /** Runs whatever was handed to after(), as Next does once the response is sent. */
 const runAfter = async () => {
@@ -76,5 +79,24 @@ describe("campaign status actions", () => {
     expect(await resumeCampaignAction("b", "p", "c-1")).toBeNull();
     await runAfter();
     expect(log).toHaveBeenCalledWith("The first campaign batch failed:", "smtp down");
+  });
+});
+
+describe("changing one message (DISC-CAMP-P0-03.4)", () => {
+  const both = [["/biz/discovery/offerings/p/campaigns/c-1"], ["/biz/discovery/offerings/start/p"]];
+
+  it("refreshes the campaign and Acquisition, where the message is shown too", async () => {
+    h.save.mockResolvedValue({ status: "saved" });
+    h.rewrite.mockResolvedValue({ status: "written" });
+    expect(await saveTemplateAction("b", "p", "c-1", "t-1", null, new FormData())).toBeNull();
+    expect(vi.mocked(revalidatePath).mock.calls).toEqual(both);
+    vi.mocked(revalidatePath).mockClear();
+    expect(await rewriteMessageAction("b", "p", "c-1", "t-1")).toBeNull();
+    expect(vi.mocked(revalidatePath).mock.calls).toEqual(both);
+  });
+
+  it("says why a message was not written again", async () => {
+    h.rewrite.mockResolvedValue({ status: "refused", message: "Pause the campaign first." });
+    expect(await rewriteMessageAction("b", "p", "c-1", "t-1")).toEqual({ error: "Pause the campaign first." });
   });
 });
