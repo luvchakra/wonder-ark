@@ -133,6 +133,11 @@ of `platform.email_templates` (`20260912410000`), which records the same distinc
   which sends one message to the acting user's own account email and marks the mailbox verified when the server
   accepts it. One line on the block says the business's own mail provider's terms apply to what it sends (Google
   Workspace's policy, for one, restricts unsolicited mass email), which is why the daily limit is low.
+- **Connecting (`DISC-CAMP-P0-02.6`, owner, 2026-12-28: "keep it very easy and seamless").** The form asks for the
+  provider, the address and the password. Servers come from a fixed table (`lib/campaigns/mail-providers.ts`), with the
+  source of each row noted there; only "Another provider" asks for them. **Connect** checks that the inbox can be
+  opened (a mailbox that can't be read sends nothing later) and then sends the test. Signing in with Google or
+  Microsoft instead of a password is not built; it needs their review and the owner's decision.
 - **Outbound** is one interface with one implementation, SMTP over TLS. It records the SMTP Message-ID in
   `discovery.messages.provider_message_id`.
 - **One-at-a-time prospect emails** (`sendMessage`): when the workspace has a verified mailbox they go through it;
@@ -215,6 +220,7 @@ messages a business starts.
 ### DISC-CAMP-P0-02.2 — Tick: pre-checks, claim, render, send, schedule next step; cap and send window
 ### DISC-CAMP-P0-02.3 — sendMessage compare-and-set, audit entry, provider idempotency key
 ### DISC-CAMP-P0-02.4 — Sender mailbox: connect, guard the host, send a test, SMTP sending
+### DISC-CAMP-P0-02.6 — Connecting a mailbox: pick the provider, type the address and password, one Connect button
 ### DISC-CAMP-P0-03.1 — Write messages per step and line of work; merge-field renderer; edit and provenance labels
 ### DISC-CAMP-P0-03.2 — Optional personal opening line, validated and metered
 ### DISC-CAMP-P0-03.3 — Emails read as a letter: greeting, paragraphs, closing line and signature

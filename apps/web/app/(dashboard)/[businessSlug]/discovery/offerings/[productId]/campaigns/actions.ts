@@ -16,7 +16,8 @@ import {
   saveCampaignTemplate,
   updateCampaignSettings,
 } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
-import { saveSenderMailbox, sendMailboxTest } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
+import { connectSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
+import type { MailProviderChoice } from "@cofounderai/module-discovery/lib/campaigns/mail-providers";
 import { sendCampaignTest } from "@cofounderai/module-discovery/lib/campaigns/preview";
 import { markTaskDone } from "@cofounderai/module-discovery/lib/campaigns/tasks";
 import { runCampaignTick } from "@cofounderai/module-discovery/lib/campaigns/tick";
@@ -169,11 +170,10 @@ export async function sendTestAction(campaignId: string, segment: string, step: 
 }
 
 /**
- * Connect: saves what the form holds, then sends one message through the mailbox to the
- * acting user's own account address. The mailbox is verified only when the mail server
- * accepted that message. With the servers left blank they are worked out from the
- * address (`saveSenderMailbox`). The fold's fields are absent from the form while it is
- * closed, which reads the same as blank.
+ * Connect (DISC-CAMP-P0-02.6): saves what the form holds, checks the mailbox and sends one
+ * message through it to the acting user's own account address. The mailbox is verified
+ * only when the mail server accepted that message. The servers come from the provider
+ * (`connectSenderMailbox`); a field the form doesn't show reads the same as blank.
  */
 export async function testMailboxAction(
   businessId: string,
@@ -185,7 +185,8 @@ export async function testMailboxAction(
 ): Promise<AiActionState> {
   return runAiAction(async () => {
     const field = (name: string) => String(formData.get(name) ?? "");
-    const saved = await saveSenderMailbox(workspaceId, {
+    const outcome = await connectSenderMailbox(workspaceId, {
+      provider: field("provider") as MailProviderChoice | "",
       fromName: field("fromName"),
       fromEmail: field("fromEmail"),
       smtpHost: field("smtpHost"),
@@ -195,13 +196,8 @@ export async function testMailboxAction(
       imapHost: field("imapHost"),
       dailyLimit: field("dailyLimit"),
     });
-    const path = `${await campaignsPath(businessId, productId)}/${campaignId}`;
-    if (saved.status === "invalid") throw new Error(saved.message);
-    const tested = await sendMailboxTest(workspaceId);
-    revalidatePath(path);
-    if (tested.status === "failed") {
-      throw new Error(`Saved, but the test wasn't sent. ${tested.message}${saved.signInHint && /sign-in/.test(tested.message) ? ` ${saved.signInHint}` : ""}`);
-    }
+    revalidatePath(`${await campaignsPath(businessId, productId)}/${campaignId}`);
+    if (outcome.status === "failed") throw new Error(`Not connected. ${outcome.message}`);
   });
 }
 

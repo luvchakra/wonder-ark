@@ -31,7 +31,7 @@ vi.mock("../../db/server", () => ({ createClient: h.createClient }));
 vi.mock("../../db/admin", () => ({ createAdminClient: h.createAdminClient }));
 vi.mock("../tenancy/queries", () => ({ getBusinessIdForWorkspace: h.getBusinessIdForWorkspace, getBusiness: vi.fn(async () => ({ id: "b1", name: "Acme Software" })) }));
 
-const { getSenderMailbox, loadMailboxForSending, saveSenderMailbox, sendMailboxTest } = await import("./mailbox");
+const { connectSenderMailbox, getSenderMailbox, loadMailboxForSending, saveSenderMailbox, sendMailboxTest } = await import("./mailbox");
 
 const WORKSPACE = "w1";
 const BUSINESS = "b1";
@@ -116,13 +116,14 @@ describe("saving a mailbox", () => {
   });
 
   describe("with only the address and the password", () => {
-    const only = { fromEmail: "asha@acme.example", password: PASSWORD };
+    // 16 letters in groups, as Google shows an app password.
+    const only = { fromEmail: "asha@acme.example", password: "abcd efgh ijkl mnop" };
     const mx = (...exchanges: string[]) => async () => exchanges.map((exchange, priority) => ({ exchange, priority }));
 
     it.each([
       ["GoDaddy", ["smtp.secureserver.net", "mailstore1.secureserver.net"], "smtpout.secureserver.net", 465, "imap.secureserver.net"],
       ["Google", ["aspmx.l.google.com"], "smtp.gmail.com", 465, "imap.gmail.com"],
-      ["Microsoft 365", ["acme-example.mail.protection.outlook.com"], "smtp.office365.com", 587, "outlook.office365.com"],
+      ["Microsoft 365", ["acme-example.mail.protection.outlook.com"], "smtp.office365.com", 587, null],
       ["Zoho", ["mx.zoho.com"], "smtp.zoho.com", 465, "imap.zoho.com"],
       ["Zoho India", ["mx.zoho.in"], "smtp.zoho.in", 465, "imap.zoho.in"],
     ])("fills the servers from the fixed table for %s", async (_label, exchanges, smtpHost, smtpPort, imapHost) => {
@@ -136,20 +137,49 @@ describe("saving a mailbox", () => {
         smtp_host: smtpHost,
         smtp_port: smtpPort,
         imap_host: imapHost,
-        imap_port: 993,
+        imap_port: imapHost ? 993 : null,
         daily_limit: 30,
       });
       // Nothing DNS returned is stored: only hosts from the table.
       expect(JSON.stringify(stored())).not.toContain(exchanges[0]);
     });
 
-    it("passes on the provider's sign-in hint for a Google mailbox only", async () => {
-      expect(await saveSenderMailbox(WORKSPACE, only, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") })).toEqual({
-        status: "saved",
-        signInHint: "Google mailboxes need an app password here, not your usual password.",
-      });
-      setup();
-      expect(await saveSenderMailbox(WORKSPACE, only, { lookup: publicLookup, resolveMx: mx("mailstore1.secureserver.net") })).toEqual({ status: "saved" });
+    it("passes on why a sign-in to that provider usually fails", async () => {
+      expect(await saveSenderMailbox(WORKSPACE, only, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") })).toMatchObject({ status: "saved", signInHint: expect.stringContaining("app password") });
+    });
+
+    it("DISC-CAMP-P0-02.6: uses the provider that was picked when the lookup finds nothing", async () => {
+      await saveSenderMailbox(WORKSPACE, { ...only, provider: "hostinger" }, { lookup: publicLookup, resolveMx: mx() });
+      expect(stored()).toMatchObject({ smtp_host: "smtp.hostinger.com", smtp_port: 465, imap_host: "imap.hostinger.com" });
+    });
+
+    it("follows the address, not the choice, when its mail is run by someone else", async () => {
+      await saveSenderMailbox(WORKSPACE, { ...only, provider: "godaddy" }, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") });
+      expect(stored()).toMatchObject({ smtp_host: "smtp.gmail.com" });
+    });
+
+    it("takes the spaces out of a Google app password, and refuses a normal password", async () => {
+      const google = { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") };
+      const refused = await saveSenderMailbox(WORKSPACE, { ...only, provider: "google", password: "My normal one 1" }, google);
+      expect(refused).toMatchObject({ status: "invalid", message: expect.stringContaining("isn't a Google app password") });
+      expect(db.rows("sender_mailboxes")).toHaveLength(0);
+      await saveSenderMailbox(WORKSPACE, { ...only, provider: "google" }, google);
+      Object.assign(stored(), { status: "verified" });
+      expect((await loadMailboxForSending(WORKSPACE))?.connection.password).toBe("abcdefghijklmnop");
+    });
+
+    it("refuses a personal Microsoft mailbox before anything is stored", async () => {
+      const outcome = await saveSenderMailbox(WORKSPACE, { ...only, provider: "microsoft" }, { lookup: publicLookup, resolveMx: mx("outlook-com.olc.protection.outlook.com") });
+      expect(outcome).toMatchObject({ status: "invalid", message: expect.stringContaining("Outlook.com") });
+      expect(db.rows("sender_mailboxes")).toHaveLength(0);
+    });
+
+    it("takes another provider's servers as typed, asks for them when missing, and can stop reading replies", async () => {
+      expect(await saveSenderMailbox(WORKSPACE, { ...only, provider: "other" }, { lookup: publicLookup })).toMatchObject({ status: "invalid", message: expect.stringContaining("SMTP") });
+      await saveSenderMailbox(WORKSPACE, { ...only, provider: "other", smtpHost: "mail.acme.example", smtpPort: 587, imapHost: "imap.acme.example" }, { lookup: publicLookup });
+      expect(stored()).toMatchObject({ imap_host: "imap.acme.example" });
+      await saveSenderMailbox(WORKSPACE, { fromEmail: only.fromEmail, provider: "other", smtpHost: "mail.acme.example", smtpPort: 587, imapHost: "" }, { lookup: publicLookup });
+      expect(stored()).toMatchObject({ smtp_host: "mail.acme.example", imap_host: null, imap_port: null });
     });
 
     it.each([
@@ -158,7 +188,7 @@ describe("saving a mailbox", () => {
       ["the lookup fails", async () => { throw new Error("ESERVFAIL"); }],
     ])("asks for the servers, and stores nothing, when %s", async (_label, resolveMx) => {
       const outcome = await saveSenderMailbox(WORKSPACE, only, { lookup: publicLookup, resolveMx });
-      expect(outcome).toEqual({ status: "invalid", message: "We couldn't work out the mail servers from that address. Open Server settings and enter them." });
+      expect(outcome).toEqual({ status: "invalid", message: "We couldn't tell who runs that mailbox. Choose your email provider from the list, or Another provider." });
       expect(db.rows("sender_mailboxes")).toHaveLength(0);
     });
 
@@ -176,19 +206,18 @@ describe("saving a mailbox", () => {
       expect(stored()).toMatchObject({ smtp_host: "mail.acme.example", smtp_port: 587, imap_host: null });
     });
 
-    it("keeps the saved servers when the same address reconnects with the settings folded away", async () => {
+    it("keeps servers that worked when the same address reconnects", async () => {
       await saveSenderMailbox(WORKSPACE, { ...only, fromName: "Asha", smtpHost: "mail.acme.example", smtpPort: 587, imapHost: "imap.acme.example", dailyLimit: 50 }, { lookup: publicLookup });
-      const resolveMx = vi.fn(mx("mailstore1.secureserver.net"));
+      Object.assign(stored(), { status: "verified" });
 
-      expect(await saveSenderMailbox(WORKSPACE, { fromEmail: "asha@acme.example", password: "new-password" }, { lookup: publicLookup, resolveMx })).toEqual({ status: "saved" });
+      expect(await saveSenderMailbox(WORKSPACE, { fromEmail: "asha@acme.example", password: "new-password" }, { lookup: publicLookup, resolveMx: mx("mailstore1.secureserver.net") })).toMatchObject({ status: "saved" });
 
-      expect(resolveMx).not.toHaveBeenCalled();
       expect(stored()).toMatchObject({ from_name: "Asha", smtp_host: "mail.acme.example", smtp_port: 587, imap_host: "imap.acme.example", daily_limit: 50 });
     });
 
     it("starts again from the new address's own domain when the address changes", async () => {
       await saveSenderMailbox(WORKSPACE, { ...only, smtpHost: "mail.acme.example", smtpPort: 587 }, { lookup: publicLookup });
-      await saveSenderMailbox(WORKSPACE, { fromEmail: "asha@other.example", password: PASSWORD }, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") });
+      await saveSenderMailbox(WORKSPACE, { fromEmail: "asha@other.example", password: "abcdefghijklmnop" }, { lookup: publicLookup, resolveMx: mx("aspmx.l.google.com") });
       expect(stored()).toMatchObject({ from_email: "asha@other.example", username: "asha@other.example", smtp_host: "smtp.gmail.com", imap_host: "imap.gmail.com" });
     });
   });
@@ -265,6 +294,55 @@ describe("Send a test to me", () => {
   it("says so when no mailbox was saved", async () => {
     setup();
     expect(await sendMailboxTest(WORKSPACE, { lookup: publicLookup })).toEqual({ status: "failed", message: "Save the mailbox's details first." });
+  });
+});
+
+describe("DISC-CAMP-P0-02.6: Connect", () => {
+  const address = { fromEmail: "asha@acme.example", password: PASSWORD };
+  const mx = (exchange: string) => async () => [{ exchange, priority: 1 }];
+  const session = { open: async () => ({ uidValidity: 1 }), list: vi.fn(), text: vi.fn(), close: async () => {} };
+  const accepts = () => transport(async () => ({ messageId: "<t@acme.example>", accepted: [USER_EMAIL] }));
+  const signInRefused = () => Object.assign(new Error(`no ${PASSWORD}`), { authenticationFailed: true });
+
+  it("saves, checks the inbox without looking at a message, and sends one test to the person", async () => {
+    const { send, factory } = accepts();
+    const connect = vi.fn(async () => session);
+    const outcome = await connectSenderMailbox(WORKSPACE, { ...address, provider: "godaddy" }, { lookup: publicLookup, resolveMx: mx("smtp.secureserver.net"), createTransport: factory, imap: { connect } });
+    expect(outcome).toEqual({ status: "verified", sentTo: USER_EMAIL });
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(session.list).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]![0]).toMatchObject({ to: USER_EMAIL });
+    expect(stored()).toMatchObject({ status: "verified" });
+  });
+
+  it("sends nothing and says what to do when the inbox refuses the sign-in", async () => {
+    const { send, factory } = accepts();
+    const connect = vi.fn(async () => { throw signInRefused(); });
+    const outcome = await connectSenderMailbox(WORKSPACE, { ...address, provider: "godaddy" }, { lookup: publicLookup, resolveMx: mx("smtp.secureserver.net"), createTransport: factory, imap: { connect } });
+    expect(outcome).toMatchObject({ status: "failed", message: expect.stringMatching(/refused the sign-in.*not the one for your GoDaddy account/) });
+    expect(send).not.toHaveBeenCalled();
+    expect(stored()).toMatchObject({ status: "failed" });
+    expect(exposed(outcome, stored().last_error)).not.toContain(PASSWORD);
+  });
+
+  it("tries Zoho's servers for paid domains when the first ones refuse", async () => {
+    const { send, factory } = accepts();
+    const connect = vi.fn(async ({ host }: { host: string }) => {
+      if (host !== "imappro.zoho.in") throw signInRefused();
+      return session;
+    });
+    const outcome = await connectSenderMailbox(WORKSPACE, { ...address, provider: "zoho" }, { lookup: publicLookup, resolveMx: mx("mx.zoho.in"), createTransport: factory, imap: { connect } });
+    expect(outcome.status).toBe("verified");
+    expect(stored()).toMatchObject({ smtp_host: "smtppro.zoho.in", imap_host: "imappro.zoho.in", status: "verified" });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("never sends a second test when the first one's outcome is unknown", async () => {
+    const { send, factory } = transport(async () => { throw Object.assign(new Error("Timeout"), { code: "ETIMEDOUT", timeoutType: "SOCKET_TIMEOUT" }); });
+    const outcome = await connectSenderMailbox(WORKSPACE, { ...address, provider: "zoho" }, { lookup: publicLookup, resolveMx: mx("mx.zoho.in"), createTransport: factory, imap: { connect: async () => session } });
+    expect(outcome).toMatchObject({ status: "failed", message: expect.stringContaining("Outcome unknown") });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });
 
