@@ -14,6 +14,7 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: str
 
 const { AudienceForm, CampaignList, CampaignResultsView, ScheduleForm, StepList, TemplateList, activateLines, leftOutText } = await import("./campaign-parts");
 const { MailboxForm } = await import("./mailbox-form");
+const { MailboxBannerView, disconnectLines } = await import("./mailbox-banner");
 const { CampaignPreviewView } = await import("./preview-parts");
 const { dailyCheckIn } = await import("../../lib/campaigns/types");
 
@@ -114,6 +115,31 @@ describe("Sending from", () => {
     expect(text(form({ ...mailbox, status: "failed", lastError: "The mail server refused the sign-in." }))).toContain("Not connected. The mail server refused the sign-in.");
     expect(text(form({ ...mailbox, status: "unverified" }))).toContain("Not connected yet.");
     expect(text(form({ ...mailbox, lastError: "Replies couldn't be read, so nothing was sent." }))).toContain("Replies couldn't be read, so nothing was sent.");
+  });
+});
+
+describe("DISC-CAMP-P0-02.7: the connected mailbox", () => {
+  const action = async () => null;
+  it("names the address, says emails go out from it, and offers Disconnect", () => {
+    const html = renderToStaticMarkup(<MailboxBannerView mailbox={mailbox} running={0} lines={[]} action={action} />);
+    expect(text(html)).toBe("Connected to asha@acme.example Your campaign emails will be sent from this address. Nothing goes out until you start a campaign. Disconnect");
+    expect(controls(html)).toBe(1);
+    expect(text(renderToStaticMarkup(<MailboxBannerView mailbox={mailbox} running={1} lines={[]} action={action} />))).toContain("Your campaign emails are sent from this address.");
+  });
+
+  it("never says connected for a mailbox that isn't working", () => {
+    expect(text(renderToStaticMarkup(<MailboxBannerView mailbox={{ ...mailbox, status: "failed" }} running={0} lines={[]} action={action} />))).toBe("Disconnect");
+  });
+
+  it("says what disconnecting does to a running campaign, the password and other emails", () => {
+    const running = disconnectLines({ mailbox: { ...mailbox, imapHost: "imap.acme.example" }, running: 1, platformSends: true, autoSend: true }).join(" ");
+    expect(running).toContain("The running campaign is paused straight away.");
+    expect(running).toContain("password for asha@acme.example is deleted");
+    expect(running).toContain("Replies that arrive there are no longer picked up");
+    expect(running).toContain('including the first emails that "Send automatically" sends');
+    const idle = disconnectLines({ mailbox, running: 0, platformSends: false, autoSend: false }).join(" ");
+    expect(idle).toContain("No campaign is sending now");
+    expect(idle).not.toMatch(/Replies that arrive|own address/);
   });
 });
 

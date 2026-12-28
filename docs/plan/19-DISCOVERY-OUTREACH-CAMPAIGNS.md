@@ -138,6 +138,10 @@ of `platform.email_templates` (`20260912410000`), which records the same distinc
   source of each row noted there; only "Another provider" asks for them. **Connect** checks that the inbox can be
   opened (a mailbox that can't be read sends nothing later) and then sends the test. Signing in with Google or
   Microsoft instead of a password is not built; it needs their review and the owner's decision.
+- **Connected and Disconnect (`DISC-CAMP-P0-02.7`, owner, 2026-12-28).** While the mailbox works, the top of the page says
+  which address it is and that emails go out from it. Disconnect pauses the offering's running campaigns, clears
+  confirmed previews and deletes the mailbox with its password. Without a verified mailbox the claim refuses every
+  send and a campaign can't be resumed.
 - **Outbound** is one interface with one implementation, SMTP over TLS. It records the SMTP Message-ID in
   `discovery.messages.provider_message_id`.
 - **One-at-a-time prospect emails** (`sendMessage`): when the workspace has a verified mailbox they go through it;
@@ -221,6 +225,7 @@ messages a business starts.
 ### DISC-CAMP-P0-02.3 — sendMessage compare-and-set, audit entry, provider idempotency key
 ### DISC-CAMP-P0-02.4 — Sender mailbox: connect, guard the host, send a test, SMTP sending
 ### DISC-CAMP-P0-02.6 — Connecting a mailbox: pick the provider, type the address and password, one Connect button
+### DISC-CAMP-P0-02.7 — The connected mailbox at the top of the page, with Disconnect
 ### DISC-CAMP-P0-03.1 — Write messages per step and line of work; merge-field renderer; edit and provenance labels
 ### DISC-CAMP-P0-03.2 — Optional personal opening line, validated and metered
 ### DISC-CAMP-P0-03.3 — Emails read as a letter: greeting, paragraphs, closing line and signature

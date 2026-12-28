@@ -254,6 +254,63 @@ export async function saveSenderMailbox(
   };
 }
 
+/** What disconnecting would change, for the words the person reads before they do it. */
+export async function runningCampaignCount(workspaceId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("outreach_campaigns").select("id").eq("workspace_id", workspaceId).eq("status", "active");
+  if (error) throw error;
+  return (data ?? []).length;
+}
+
+export const DISCONNECTED_REASON = "Paused because its mailbox was disconnected. Connect a mailbox, then resume it.";
+
+/**
+ * DISC-CAMP-P0-02.7: Disconnect. Pauses every running campaign of the workspace first, then
+ * deletes the mailbox's row, and with it the saved password. Nothing can be sent through it
+ * afterwards: the claim every send needs is refused without a verified mailbox, and a
+ * campaign can't be resumed without one. Confirmed previews are cleared, because they
+ * showed emails coming from this address. Campaigns, emails and replies are kept.
+ */
+export async function disconnectSenderMailbox(workspaceId: string): Promise<{ status: "disconnected"; paused: number } | { status: "refused"; message: string }> {
+  const businessId = await authorise(workspaceId);
+  const supabase = await createClient();
+  const { data: mailbox, error: readError } = await supabase.from("sender_mailboxes").select("id").eq("workspace_id", workspaceId).maybeSingle();
+  if (readError) throw readError;
+  if (!mailbox) return { status: "refused", message: "No mailbox is connected. Refresh the page." };
+
+  // Paused before the mailbox goes: if this fails, the mailbox is still there and nothing is half done.
+  const { data: paused, error: pauseError } = await supabase
+    .from("outreach_campaigns")
+    .update({ status: "paused", pause_reason: DISCONNECTED_REASON, preview_confirmed_at: null, preview_confirmed_by: null })
+    .eq("workspace_id", workspaceId)
+    .eq("status", "active")
+    .select("id");
+  if (pauseError) throw pauseError;
+  const { error: previewError } = await supabase
+    .from("outreach_campaigns")
+    .update({ preview_confirmed_at: null, preview_confirmed_by: null })
+    .eq("workspace_id", workspaceId)
+    .in("status", ["draft", "paused"]);
+  if (previewError) throw previewError;
+
+  const { data: removed, error } = await supabase.from("sender_mailboxes").delete().eq("id", mailbox.id).select("id");
+  if (error) throw error;
+  if ((removed ?? []).length === 0) return { status: "refused", message: "The mailbox couldn't be disconnected. Refresh the page and try again." };
+
+  try {
+    await writeAuditLog({
+      businessId,
+      action: "discovery.sender_mailbox.disconnected",
+      entityType: "discovery_sender_mailbox",
+      entityId: mailbox.id,
+      after: { workspaceId, campaignsPaused: (paused ?? []).length },
+    });
+  } catch (auditError) {
+    console.error("Could not record a mailbox change:", auditError instanceof Error ? auditError.message : auditError);
+  }
+  return { status: "disconnected", paused: (paused ?? []).length };
+}
+
 /** A verified mailbox as the send path needs it. Held in memory for one send only. */
 export type SendingMailbox = {
   id: string;

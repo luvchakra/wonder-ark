@@ -16,7 +16,7 @@ import {
   saveCampaignTemplate,
   updateCampaignSettings,
 } from "@cofounderai/module-discovery/lib/campaigns/campaigns";
-import { connectSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
+import { connectSenderMailbox, disconnectSenderMailbox } from "@cofounderai/module-discovery/lib/campaigns/mailbox";
 import type { MailProviderChoice } from "@cofounderai/module-discovery/lib/campaigns/mail-providers";
 import { saveEmailLook } from "@cofounderai/module-discovery/lib/campaigns/look";
 import { sendCampaignTest } from "@cofounderai/module-discovery/lib/campaigns/preview";
@@ -227,6 +227,16 @@ export async function testMailboxAction(
     });
     revalidatePath(`${await campaignsPath(businessId, productId)}/${campaignId}`);
     if (outcome.status === "failed") throw new Error(`Not connected. ${outcome.message}`);
+  });
+}
+
+/** DISC-CAMP-P0-02.7: Disconnect, from the campaign's page or the guided flow. */
+export async function disconnectMailboxAction(businessId: string, productId: string, workspaceId: string): Promise<AiActionState> {
+  return runAiAction(async () => {
+    const outcome = await disconnectSenderMailbox(workspaceId);
+    revalidatePath(await campaignsPath(businessId, productId), "layout");
+    revalidatePath(`${await businessPath(businessId)}/discovery/offerings/start/${productId}`);
+    if (outcome.status === "refused") throw new Error(outcome.message);
   });
 }
 

@@ -7,6 +7,7 @@ import { Input } from "@cofounderai/core/ui/input";
 import { AiActionForm } from "@cofounderai/module-discovery/components/ai/ai-action-form";
 import { ActivateButton } from "@cofounderai/module-discovery/components/campaigns/activate-button";
 import { TemplateList, activateLines } from "@cofounderai/module-discovery/components/campaigns/campaign-parts";
+import { MailboxBanner } from "@cofounderai/module-discovery/components/campaigns/mailbox-banner";
 import { MailboxForm } from "@cofounderai/module-discovery/components/campaigns/mailbox-form";
 import { EmailLookForm } from "@cofounderai/module-discovery/components/campaigns/email-look-form";
 import { CampaignPreviewView } from "@cofounderai/module-discovery/components/campaigns/preview-parts";
@@ -22,7 +23,7 @@ import { CAMPAIGN_STATUS_LABEL, dailyCheckIn } from "@cofounderai/module-discove
 import { audienceTypeOf } from "@cofounderai/module-discovery/lib/icp/audience";
 import { loadLaunch, type LaunchState } from "@cofounderai/module-discovery/lib/launch/launch";
 import { listProspectSuggestions } from "@cofounderai/module-discovery/lib/prospects/queries";
-import { rewriteMessageAction, saveEmailLookAction, saveTemplateAction, sendTestAction } from "../../[productId]/campaigns/actions";
+import { disconnectMailboxAction, rewriteMessageAction, saveEmailLookAction, saveTemplateAction, sendTestAction } from "../../[productId]/campaigns/actions";
 import {
   addCompanyAction,
   advanceLaunchAction,
@@ -134,7 +135,7 @@ export default async function StartPage({
 
       {stage === "choose" ? <Choose businessId={businessId} state={state} path={path} offeringPath={offeringPath} /> : null}
       {stage === "start" ? <Start businessId={businessId} state={state} path={path} offeringPath={offeringPath} query={query} /> : null}
-      {stage === "running" ? <Running state={state} path={path} offeringPath={offeringPath} /> : null}
+      {stage === "running" ? <Running businessId={businessId} state={state} path={path} offeringPath={offeringPath} /> : null}
     </main>
   );
 }
@@ -201,6 +202,7 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
   const chosen = approvedLine(state.approved);
   const saveText = (templateId: string) => saveTemplateAction.bind(null, businessId, productId, campaign.id, templateId);
   const rewriteText = (templateId: string) => rewriteMessageAction.bind(null, businessId, productId, campaign.id, templateId);
+  const disconnect = disconnectMailboxAction.bind(null, businessId, productId, state.workspace.id);
   const look = (
     <Fold label="Logo and colour" className="data-[state=open]:w-full">
       <EmailLookForm
@@ -231,6 +233,7 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
             action={connectMailboxAction.bind(null, businessId, productId, state.workspace.id, campaign.id)}
             defaultLimit={MAILBOX_DAILY_LIMIT_DEFAULT}
           />
+          <MailboxBanner businessId={businessId} workspaceId={state.workspace.id} mailbox={mailbox} action={disconnect} />
         </section>
         {summary}
         {look}
@@ -248,6 +251,7 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
   const check = dailyCheckIn(campaign);
   return (
     <div className="flex flex-col gap-5">
+      <MailboxBanner businessId={businessId} workspaceId={state.workspace.id} mailbox={mailbox} action={disconnect} />
       {summary}
       {look}
       {check.inHours ? null : (
@@ -279,41 +283,44 @@ async function Start({ businessId, state, path, offeringPath, query }: { busines
   );
 }
 
-async function Running({ state, path, offeringPath }: { state: LaunchState; path: string; offeringPath: string }) {
+async function Running({ businessId, state, path, offeringPath }: { businessId: string; state: LaunchState; path: string; offeringPath: string }) {
   const { campaign } = state.campaign!;
-  const results = await getCampaignResults(campaign.id);
+  const [results, mailbox] = await Promise.all([getCampaignResults(campaign.id), getSenderMailbox(state.workspace.id)]);
   const counts = [
     ["Companies", results.enrolled],
     ["Emails sent", results.sent],
     ["Replies", results.replied],
   ] as const;
   return (
-    <section aria-labelledby="running-heading" className="flex flex-col gap-4 rounded-xl border bg-card p-5">
-      <h2 id="running-heading" className="text-base font-medium">
-        {campaign.status === "active" ? "Your campaign is running" : `Campaign: ${CAMPAIGN_STATUS_LABEL[campaign.status].toLowerCase()}`}
-      </h2>
-      {campaign.status === "paused" && campaign.pause_reason ? <p className="text-sm text-muted-foreground">{campaign.pause_reason}</p> : null}
-      <dl className="grid grid-cols-3 gap-3">
-        {counts.map(([label, value]) => (
-          <div key={label} className="flex flex-col-reverse">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="flex flex-wrap items-center gap-4">
-        <Button asChild size="sm">
-          <Link href={`${offeringPath}/prospects`}>Open prospects and replies</Link>
-        </Button>
-        <Link href={`${offeringPath}/campaigns/${campaign.id}`} className="text-sm font-medium text-primary hover:underline">
-          {campaign.status === "active" ? "Pause or change it" : "Open the campaign"}
-        </Link>
-        {audienceTypeOf(state.product) === "both" ? (
-          <Link href={`${path}/people`} className="text-sm font-medium text-primary hover:underline">
-            Reach consumers too
+    <div className="flex flex-col gap-5">
+      <MailboxBanner businessId={businessId} workspaceId={state.workspace.id} mailbox={mailbox} action={disconnectMailboxAction.bind(null, businessId, state.product.id, state.workspace.id)} />
+      <section aria-labelledby="running-heading" className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+        <h2 id="running-heading" className="text-base font-medium">
+          {campaign.status === "active" ? "Your campaign is running" : `Campaign: ${CAMPAIGN_STATUS_LABEL[campaign.status].toLowerCase()}`}
+        </h2>
+        {campaign.status === "paused" && campaign.pause_reason ? <p className="text-sm text-muted-foreground">{campaign.pause_reason}</p> : null}
+        <dl className="grid grid-cols-3 gap-3">
+          {counts.map(([label, value]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button asChild size="sm">
+            <Link href={`${offeringPath}/prospects`}>Open prospects and replies</Link>
+          </Button>
+          <Link href={`${offeringPath}/campaigns/${campaign.id}`} className="text-sm font-medium text-primary hover:underline">
+            {campaign.status === "active" ? "Pause or change it" : "Open the campaign"}
           </Link>
-        ) : null}
-      </div>
-    </section>
+          {audienceTypeOf(state.product) === "both" ? (
+            <Link href={`${path}/people`} className="text-sm font-medium text-primary hover:underline">
+              Reach consumers too
+            </Link>
+          ) : null}
+        </div>
+      </section>
+    </div>
   );
 }

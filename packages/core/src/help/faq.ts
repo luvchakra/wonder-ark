@@ -312,7 +312,7 @@ export const FAQ: FaqEntry[] = [
     category: "Day to day",
     question: "Why does a campaign say Needs setup: connect a mailbox?",
     answer:
-      "Campaign emails go out from your own mailbox, not from WonderArk's. Open Sending from on the campaign, choose your email provider, enter the email address and password, and click Connect. The mail servers are filled in for you; only Another provider asks for them. Gmail, Yahoo and iCloud need an app password instead of your normal one, and the form links to the page that makes it. Outlook.com, Hotmail and Live mailboxes can't be connected, because Microsoft no longer accepts a password from other apps. Connect sends one test email to your own address, and the mailbox is verified when your mail server accepts it. If you change the password or the address, connect again.",
+      "Campaign emails go out from your own mailbox, not from WonderArk's. Open Sending from on the campaign, choose your email provider, enter the email address and password, and click Connect. The mail servers are filled in for you; only Another provider asks for them. Gmail, Yahoo and iCloud need an app password instead of your normal one, and the form links to the page that makes it. Outlook.com, Hotmail and Live mailboxes can't be connected, because Microsoft no longer accepts a password from other apps. Connect sends one test email to your own address, and the mailbox is verified when your mail server accepts it. If you change the password or the address, connect again. To stop using a mailbox, press Disconnect at the top of the campaign: running campaigns of that offering are paused and the saved password is deleted.",
     guideSlug: "discovery",
     sectionId: "working-an-offering",
   },
