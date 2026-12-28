@@ -5,7 +5,8 @@ import Link from "@cofounderai/core/navigation/link";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { Menu, X } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
-import { LandingButton } from "./landing-button";
+import { cn } from "@cofounderai/core/lib/utils";
+import { StartFreeButton } from "./start-free-button";
 
 /**
  * Section links point at the landing page's own anchors (`/#modules`, not `#modules`), so
@@ -26,7 +27,20 @@ const NAV_LINKS = [
 
 const isRoute = (href: string) => !href.includes("#");
 
-export function Navbar() {
+/** PLATFORM-P1-21.1: greyed out while sign-in shows "Coming soon". */
+function LogIn({ open, className, onClick }: { open: boolean; className: string; onClick?: () => void }) {
+  return open ? (
+    <Link href="/login" onClick={onClick} className={className}>
+      Log In
+    </Link>
+  ) : (
+    <button type="button" disabled className={cn(className, "pointer-events-none opacity-50")}>
+      Log In
+    </button>
+  );
+}
+
+export function Navbar({ signInOpen }: { signInOpen: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -59,13 +73,8 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Link
-            href="/login"
-            className="text-sm font-medium text-landing-muted transition-colors hover:text-landing-fg"
-          >
-            Log In
-          </Link>
-          <LandingButton href="/signup">Start Free</LandingButton>
+          <LogIn open={signInOpen} className="text-sm font-medium text-landing-muted transition-colors hover:text-landing-fg" />
+          <StartFreeButton open={signInOpen} />
         </div>
 
         <button
@@ -98,16 +107,12 @@ export function Navbar() {
             );
           })}
           <div className="mt-2 flex flex-col gap-2 border-t border-landing-surface-border pt-4">
-            <Link
-              href="/login"
+            <LogIn
+              open={signInOpen}
               onClick={() => setOpen(false)}
               className="rounded-md px-2 py-2.5 text-center text-sm font-medium text-landing-fg hover:bg-landing-bg"
-            >
-              Log In
-            </Link>
-            <LandingButton href="/signup" className="w-full">
-              Start Free
-            </LandingButton>
+            />
+            <StartFreeButton open={signInOpen} className="w-full" />
           </div>
         </nav>
       ) : null}

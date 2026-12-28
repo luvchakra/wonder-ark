@@ -16,6 +16,9 @@ vi.mock("@cofounderai/core/db/server", () => ({ createClient }));
 vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
 // PLATFORM-P1-10.2's address gate is covered in app/auth/callback/route.test.ts; here it admits.
 vi.mock("../lib/org-sign-in-gate", () => ({ refuseNonMemberOnOrgAddress: async () => null }));
+// So is PLATFORM-P1-21.1's "Coming soon"; here sign-in is open.
+vi.mock("../lib/public-sign-in-gate", () => ({ refuseWhileSignInClosed: async () => null }));
+vi.mock("@cofounderai/core/auth/public-sign-in", () => ({ SIGN_IN_CLOSED_MESSAGE: "Coming soon.", isPublicSignInOpenNow: async () => true }));
 
 const { GET } = await import("../app/auth/callback/route");
 
@@ -29,7 +32,7 @@ function mockAuth(
   // An existing user with a business, unless a test says otherwise.
   const businesses = results.businesses ?? { data: [{ id: "b1" }], error: null };
   const schema = vi.fn(() => ({ from: () => ({ select: () => ({ limit: async () => businesses }) }) }));
-  createClient.mockResolvedValue({ auth: { exchangeCodeForSession, verifyOtp }, schema });
+  createClient.mockResolvedValue({ auth: { exchangeCodeForSession, verifyOtp, getUser: async () => ({ data: { user: null } }) }, schema });
   return { exchangeCodeForSession, verifyOtp, schema };
 }
 

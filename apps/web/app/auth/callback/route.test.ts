@@ -20,6 +20,11 @@ vi.mock("../../../lib/org-sign-in-gate", () => ({ refuseNonMemberOnOrgAddress })
 const { mainAddressLanding } = vi.hoisted(() => ({ mainAddressLanding: vi.fn() }));
 vi.mock("../../../lib/sign-in-landing", () => ({ mainAddressLanding }));
 
+const signIn = vi.hoisted(() => ({ open: vi.fn(), refuse: vi.fn() }));
+vi.mock("@cofounderai/core/auth/public-sign-in", () => ({ SIGN_IN_CLOSED_MESSAGE: "Coming soon.", isPublicSignInOpenNow: signIn.open }));
+vi.mock("../../../lib/public-sign-in-gate", () => ({ refuseWhileSignInClosed: signIn.refuse }));
+const getUser = vi.fn();
+
 const { GET } = await import("./route");
 
 const ORIGIN = "https://app.example.com";
@@ -32,7 +37,7 @@ function mockAuth(
   // An existing user with a business, unless a test says otherwise.
   const businesses = results.businesses ?? { data: [{ id: "b1" }], error: null };
   const schema = vi.fn(() => ({ from: () => ({ select: () => ({ limit: async () => businesses }) }) }));
-  createClient.mockResolvedValue({ auth: { exchangeCodeForSession, verifyOtp }, schema });
+  createClient.mockResolvedValue({ auth: { exchangeCodeForSession, verifyOtp, getUser }, schema });
   return { exchangeCodeForSession, verifyOtp, schema };
 }
 
@@ -52,6 +57,9 @@ function path(response: Response): string {
 beforeEach(() => {
   vi.clearAllMocks();
   cookieStore.get.mockReturnValue(undefined);
+  getUser.mockReset().mockResolvedValue({ data: { user: null } });
+  signIn.open.mockResolvedValue(true);
+  signIn.refuse.mockResolvedValue(null);
   mainAddressLanding.mockResolvedValue("/dashboard");
 });
 
@@ -302,3 +310,40 @@ describe("on an organization's address", () => {
   });
 });
 
+
+// PLATFORM-P1-21.1: Google and every emailed link end here, so this is their gate.
+describe("GET /auth/callback — while sign-in shows Coming soon", () => {
+  beforeEach(() => {
+    signIn.open.mockResolvedValue(false);
+    signIn.refuse.mockResolvedValue("Coming soon.");
+  });
+  const user = (id: string | null) => ({ data: { user: id ? { id } : null } });
+
+  it("turns away a new sign-in, by provider or by link", async () => {
+    for (const query of ["?code=c", "?token_hash=t&type=signup"]) {
+      mockAuth();
+      getUser.mockResolvedValueOnce(user(null)).mockResolvedValueOnce(user("u1"));
+      const response = await GET(request(query));
+      expect(path(response)).toBe("/login");
+      expect(reason(response)).toBe("Coming soon.");
+    }
+  });
+
+  it("turns away a switch to another account", async () => {
+    mockAuth();
+    getUser.mockResolvedValueOnce(user("u1")).mockResolvedValueOnce(user("u2"));
+    expect(reason(await GET(request("?code=c")))).toBe("Coming soon.");
+  });
+
+  it("lets someone already signed in follow their own set-password link", async () => {
+    mockAuth();
+    getUser.mockResolvedValue(user("u1"));
+    expect(path(await GET(request("?code=c&next=/reset-password")))).toBe("/reset-password");
+    expect(signIn.refuse).not.toHaveBeenCalled();
+  });
+
+  it("explains the database's own refusal", async () => {
+    mockAuth({ exchange: { error: { status: 500, message: "Database error" } } });
+    expect(reason(await GET(request("?code=c")))).toBe("Coming soon.");
+  });
+});

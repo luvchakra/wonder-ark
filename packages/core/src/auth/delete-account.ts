@@ -35,7 +35,7 @@ export async function deleteAccount(user: { id: string; email: string }): Promis
   return { ok: false, error: "Your account couldn't be deleted. Nothing was changed. Try again in a few minutes." };
 }
 
-/** After the account is gone: the confirmation email, then the profile photos. Neither can bring
+/** After the account is gone: the confirmation email, any waitlist entry, then the profile photos. None can bring
  * the account back, so a failure is logged and nothing more. */
 export async function cleanUpDeletedAccount(input: { id: string; email: string; plan: DeletionPlan }): Promise<void> {
   try {
@@ -43,6 +43,13 @@ export async function cleanUpDeletedAccount(input: { id: string; email: string; 
     console.info(`[delete-account] email outcome=${result}`);
   } catch {
     console.error("[delete-account] email failed");
+  }
+  // PLATFORM-P1-21.2: the same address may be on the waitlist.
+  try {
+    const { error } = await createAdminClient({ schema: "platform" }).from("waitlist").delete().eq("email", input.email.toLowerCase());
+    if (error) throw error;
+  } catch {
+    console.error("[delete-account] waitlist entry not removed");
   }
   try {
     const avatars = createAdminClient().storage.from("avatars");

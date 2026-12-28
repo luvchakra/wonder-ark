@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AuthInfoPanel } from "../auth/auth-info-panel";
@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 /** PLATFORM-P1-17.1: the home page and the sign-up panel claim only what the app does today. */
 const page = [Hero, Modules, HowItWorks, Faq, AuthInfoPanel]
-  .map((section) => renderToStaticMarkup(createElement(section)))
+  .map((section) => renderToStaticMarkup(createElement(section as ComponentType<{ signInOpen: boolean }>, { signInOpen: true })))
   .join(" ")
   .replace(/\s+/g, " ");
 
@@ -25,7 +25,7 @@ describe("home page claims", () => {
 
   // PLATFORM-P1-20.1
   it("says it is free until 31 March 2027 and shows no plan or price", () => {
-    const footer = renderToStaticMarkup(createElement(Footer));
+    const footer = renderToStaticMarkup(createElement(Footer, { signInOpen: true }));
     expect(footer).toContain("Free to use until 31 March 2027");
     expect(page).toContain("publish payment plans after that");
     expect(page).not.toMatch(/₹|paid plan|License exactly what you run|See plan prices/);

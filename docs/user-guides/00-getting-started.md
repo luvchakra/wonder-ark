@@ -6,9 +6,12 @@ differ, licensing the modules you need, plans and billing, and adding your
 team. The last section (§14) is for whoever runs the platform itself rather than for
 everyday users.
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## 1. Creating an account
+
+If the sign-up page says **Coming soon**, new accounts and sign-ins aren't open
+yet. Leave your email under **Join the waitlist**.
 
 Go to **Sign up**. You'll need:
 
@@ -462,6 +465,10 @@ A superadmin can also switch off a single AI feature for everyone (for
 example, AI outreach drafts) from **AI Feature Policies**, without turning
 off the module or any other AI feature — each switch needs a reason and is
 audited.
+
+**Sign-in & Waitlist** (`/platform/sign-in`) decides whether visitors can sign up and sign in or see
+"Coming soon", and lists who joined the waitlist. While it shows "Coming soon", platform admins sign
+in from **Platform admin** at the bottom of the home page. People already signed in stay signed in.
 
 **Feedback** lists what users sent with the **Feedback** button, newest first, with who sent it,
 their business and the page. **Turn off feedback** removes the button for everyone the next time

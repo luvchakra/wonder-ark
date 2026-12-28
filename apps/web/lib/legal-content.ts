@@ -179,6 +179,7 @@ export const privacySections = (): LegalSection[] => [
 - **Payment details:** when you buy something, our payment provider collects your card or bank details. We receive only the payment status, amount and reference numbers — never your full card number.
 - **AI provider keys:** if you connect your own AI provider API key, we store it encrypted.
 - **Where you came from:** When you create an account, we save what kind of place you came from (such as a search engine, a social network or one of our own links), the name of that link and the first page you opened. We use this only to see which of our posts and pages help people find us. Until you join, it stays in your browser tab. We don't use a cookie for it, we don't save your IP address with it, and it is deleted with your account.
+- **Waitlist:** if you ask to join our waitlist, your email address and the date. We use it only to tell you when sign-up opens, and we delete it when you ask us to at ${emailLink()}, or when we no longer need it for that.
 - **Technical information:** your IP address, browser and device type, and logs of requests and errors, which our hosting providers record so the Service can run securely.`,
   },
   {

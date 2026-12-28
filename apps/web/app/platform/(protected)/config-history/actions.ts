@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { PUBLIC_SIGN_IN_CACHE_TAG } from "@cofounderai/core/auth/public-sign-in";
 import {
   listConfigResourceInstances,
   listConfigVersions,
@@ -34,6 +35,13 @@ export async function restoreVersionAction(
   reason: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const result = await restoreConfigVersion(resourceType, resourceId, eventId, reason);
-  if (result.ok) revalidatePath("/platform/config-history");
+  if (result.ok) {
+    revalidatePath("/platform/config-history");
+    // PLATFORM-P1-21.1: the restored flag may be the sign-in switch, which the public pages show.
+    if (resourceType === "feature_flag") {
+      updateTag(PUBLIC_SIGN_IN_CACHE_TAG);
+      revalidatePath("/", "layout");
+    }
+  }
   return result;
 }

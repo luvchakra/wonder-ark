@@ -8,6 +8,8 @@ import { recordSignupAcceptance } from "@cofounderai/core/privacy/legal-acceptan
 import { recordMemberSource } from "@cofounderai/core/privacy/member-source-record";
 import { orgAddressClosedReason, refuseNonMemberOnOrgAddress } from "@/lib/org-sign-in-gate";
 import { onOrgAddress } from "@/lib/org-host";
+import { refuseWhileSignInClosed } from "@/lib/public-sign-in-gate";
+import { SIGN_IN_CLOSED_MESSAGE, isPublicSignInOpenNow } from "@cofounderai/core/auth/public-sign-in";
 import { mainAddressLanding } from "../../lib/sign-in-landing";
 import { signInReturnPath } from "@cofounderai/core/help/access";
 import {
@@ -43,6 +45,14 @@ export async function login(
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  // PLATFORM-P1-21.1: while sign-in is closed the database refuses the session itself, which
+  // Supabase reports as a plain 500 with no code. An unconfirmed account can't get in either.
+  if (
+    (error?.status === 500 || error?.code === "email_not_confirmed") &&
+    !(await isPublicSignInOpenNow())
+  ) {
+    return { error: SIGN_IN_CLOSED_MESSAGE, email };
+  }
   // ARK-43: Supabase says this only when the password is right, so it tells a stranger nothing.
   if (error?.code === "email_not_confirmed") {
     return {
@@ -60,7 +70,7 @@ export async function login(
   if (error) {
     return { error: error.message, email };
   }
-  const refused = await refuseNonMemberOnOrgAddress(supabase);
+  const refused = (await refuseWhileSignInClosed(supabase)) ?? (await refuseNonMemberOnOrgAddress(supabase));
   if (refused) return { error: refused };
 
   // Signed in from a help page's redirect, or on a just-created organization's address:
@@ -75,6 +85,7 @@ export async function signup(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  if (!(await isPublicSignInOpenNow())) return { error: SIGN_IN_CLOSED_MESSAGE };
   const name = String(formData.get("name") ?? "").trim();
   const { email, password } = getCredentials(formData);
   if (!email || !password) {
@@ -141,6 +152,7 @@ export async function signup(
 export async function resendConfirmation(_prevState: ResendState, formData: FormData): Promise<ResendState> {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { sent: false, message: "Email is required." };
+  if (!(await isPublicSignInOpenNow())) return { sent: false, message: SIGN_IN_CLOSED_MESSAGE };
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({

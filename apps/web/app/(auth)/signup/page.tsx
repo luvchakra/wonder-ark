@@ -2,14 +2,16 @@ import { brandName } from "@cofounderai/core/lib/brand";
 import { loadBrand } from "@cofounderai/core/brand/load";
 import { getPublicLoginBranding } from "@cofounderai/core/admin/platform-branding";
 import { FREE_USE_LINE, PLANS_PUBLISHED } from "@cofounderai/core/billing/free-period";
+import { isPublicSignInOpen } from "@cofounderai/core/auth/public-sign-in";
 import { getEnabledOAuthProviders } from "@cofounderai/core/auth/oauth-providers";
 import { AuthForm } from "@/components/auth/auth-form";
 import { signup } from "@/app/(auth)/actions";
 
 export default async function SignupPage() {
-  const [branding, providers] = await Promise.all([
+  const [branding, providers, signInOpen] = await Promise.all([
     getPublicLoginBranding(),
     getEnabledOAuthProviders(),
+    isPublicSignInOpen(),
     loadBrand(),
   ]);
   return (
@@ -19,7 +21,7 @@ export default async function SignupPage() {
         Create your {brandName()} account and start building your customer pipeline.
       </p>
       <div className="mt-8">
-        <AuthForm mode="signup" action={signup} providers={providers} />
+        <AuthForm mode="signup" action={signup} providers={providers} open={signInOpen} />
       </div>
       <p className="mt-6 text-center text-xs text-landing-muted">
         By creating an account, you agree to the{" "}

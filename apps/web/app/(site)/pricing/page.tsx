@@ -1,3 +1,4 @@
+import { isPublicSignInOpen } from "@cofounderai/core/auth/public-sign-in";
 import { loadBrand } from "@cofounderai/core/brand/load";
 import type { Metadata } from "next";
 import Link from "@cofounderai/core/navigation/link";
@@ -8,6 +9,7 @@ import { listPublicPlans, type PublicPlan } from "@cofounderai/core/admin/platfo
 import { CREDIT_PLANS } from "@cofounderai/core/billing/plans";
 import { FREE_TIER_MONTHLY_RUN_LIMIT } from "@cofounderai/module-discovery/lib/usage/limits";
 import { LandingButton } from "@/components/marketing/landing-button";
+import { StartFreeButton } from "@/components/marketing/start-free-button";
 import { contactEmail } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -64,7 +66,7 @@ const talkToUs = (plan: string) =>
  * checkout yet, and a button that implies one would be a promise the product can't keep.
  */
 export default async function PricingPage() {
-  await loadBrand();
+  const [signInOpen] = await Promise.all([isPublicSignInOpen(), loadBrand()]);
   const plans = PLANS_PUBLISHED ? await listPublicPlans() : [];
 
   return (
@@ -102,13 +104,13 @@ export default async function PricingPage() {
                   )}
                 </p>
                 {plan.description ? <p className="mt-3 flex-1 text-sm text-landing-muted">{plan.description}</p> : <div className="flex-1" />}
-                <LandingButton
-                  href={free ? "/signup" : talkToUs(plan.name)}
-                  variant={featured ? "primary" : "secondary"}
-                  className="mt-8 w-full"
-                >
-                  {free ? "Start free" : "Talk to us"}
-                </LandingButton>
+                {free ? (
+                  <StartFreeButton open={signInOpen} className="mt-8 w-full" />
+                ) : (
+                  <LandingButton href={talkToUs(plan.name)} variant={featured ? "primary" : "secondary"} className="mt-8 w-full">
+                    Talk to us
+                  </LandingButton>
+                )}
               </div>
             );
           })}
@@ -117,10 +119,10 @@ export default async function PricingPage() {
         <section className="mx-auto w-full max-w-xl rounded-2xl border border-landing-surface-border bg-landing-surface p-8 text-center">
           <h2 className="font-medium text-landing-fg">Plans are being updated</h2>
           <p className="mt-2 text-sm text-landing-muted">
-            You can start free today. For paid plans, email us and we&apos;ll get you set up.
+            {signInOpen ? "You can start free today. " : null}For paid plans, email us and we&apos;ll get you set up.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <LandingButton href="/signup">Start free</LandingButton>
+            <StartFreeButton open={signInOpen} />
             <LandingButton href={talkToUs("paid")} variant="secondary">
               Email us
             </LandingButton>

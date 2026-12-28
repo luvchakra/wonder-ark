@@ -33,6 +33,10 @@ vi.mock("@/lib/org-host", () => ({ onOrgAddress: gate.onOrgAddress }));
 // The same module as the main-address landing (lib/sign-in-landing.ts) reaches it.
 vi.mock("../../lib/org-host", () => ({ onOrgAddress: gate.onOrgAddress }));
 
+const signIn = vi.hoisted(() => ({ open: vi.fn(), refuse: vi.fn() }));
+vi.mock("@cofounderai/core/auth/public-sign-in", () => ({ SIGN_IN_CLOSED_MESSAGE: "Coming soon.", isPublicSignInOpenNow: signIn.open }));
+vi.mock("@/lib/public-sign-in-gate", () => ({ refuseWhileSignInClosed: signIn.refuse }));
+
 const {
   login,
   requestPasswordReset,
@@ -75,6 +79,8 @@ async function captureRedirect(run: () => Promise<unknown>): Promise<string> {
 beforeEach(() => {
   vi.clearAllMocks();
   headers.mockResolvedValue(new Headers({ origin: ORIGIN }));
+  signIn.open.mockResolvedValue(true);
+  signIn.refuse.mockResolvedValue(null);
 });
 
 describe("login", () => {
@@ -618,5 +624,43 @@ describe("ARK-43: signing in before the email is confirmed", () => {
     const auth = mockAuth();
     expect(await resendConfirmation(null, form({ email: " " }))).toMatchObject({ sent: false });
     expect(auth.resend).not.toHaveBeenCalled();
+  });
+});
+
+// PLATFORM-P1-21.1: the server refuses, whatever the page shows.
+describe("while sign-in shows Coming soon", () => {
+  beforeEach(() => signIn.open.mockResolvedValue(false));
+
+  it("creates no account and sends no confirmation link", async () => {
+    const auth = mockAuth();
+    expect(await signup(null, form({ email: "a@b.com", password: "long enough" }))).toEqual({ error: "Coming soon." });
+    expect(await resendConfirmation(null, form({ email: "a@b.com" }))).toEqual({ sent: false, message: "Coming soon." });
+    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(auth.resend).not.toHaveBeenCalled();
+  });
+
+  it("turns away someone with the right password who isn't an admin", async () => {
+    mockAuth();
+    signIn.refuse.mockResolvedValue("Coming soon.");
+    expect(await login(null, form({ email: "a@b.com", password: "pw" }))).toEqual({ error: "Coming soon." });
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("lets a platform admin in", async () => {
+    mockAuth();
+    await captureRedirect(() => login(null, form({ email: "admin@b.com", password: "pw", next: "/platform" })));
+    expect(redirect).toHaveBeenLastCalledWith("/platform");
+  });
+
+  it("explains the database's own refusal, and an unconfirmed account's", async () => {
+    for (const error of [{ status: 500 }, { status: 400, code: "email_not_confirmed" }]) {
+      mockAuth({ signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: { ...error, message: "Database error" } }) });
+      expect(await login(null, form({ email: "a@b.com", password: "pw" }))).toEqual({ error: "Coming soon.", email: "a@b.com" });
+    }
+  });
+
+  it("answers a wrong password as always, so nobody learns whose address is an admin's", async () => {
+    mockAuth({ signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: { code: "invalid_credentials", message: "x" } }) });
+    expect((await login(null, form({ email: "a@b.com", password: "pw" })))?.error).toContain("don't match");
   });
 });

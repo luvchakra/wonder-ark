@@ -40,6 +40,13 @@ create table if not exists auth.users (
   email_confirmed_at timestamptz,
   deleted_at timestamptz
 );
+-- Where Supabase keeps each sign-in; only what platform.refuse_session_while_closed reads.
+create table if not exists auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz default now(),
+  refreshed_at timestamp
+);
 create or replace function auth.uid() returns uuid
 language sql stable
 as $func$

@@ -20,9 +20,10 @@ export default async function HelpLayout({ children }: { children: ReactNode }) 
   await loadBrand();
   return (
     <div className="landing-theme flex min-h-screen flex-col bg-landing-bg text-landing-fg">
-      <Navbar />
+      {/* Readers here are signed in, so Log In takes them back to the app whatever the switch says. */}
+      <Navbar signInOpen />
       <div className="flex-1">{children}</div>
-      <Footer />
+      <Footer signInOpen />
     </div>
   );
 }
