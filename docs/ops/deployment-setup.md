@@ -230,6 +230,18 @@ the `wonderapps_dashboard` schema out of Supabase's exposed API schemas.
 To leave one of our own test accounts out of the totals, add its id, never its email address:
 `insert into wonderapps_dashboard.excluded_accounts (account_id, note) values ('<user id>', 'our own test account');`
 
+The portal's other WonderArk numbers follow the same rule. `wonderapps_dashboard.left_out` lists the
+people and businesses that never count: admins, test addresses, listed ids, and the owner's own
+addresses in `wonderapps_dashboard.own_addresses` (typed into the live database only, never here). A
+business counts while one real person is in it. WonderApps' script `leave-out-own-accounts.sql` hides
+those rows from the portal's login in every table it reads. Run it again after every run of WonderApps'
+read-only role script, which resets it. Done when `wonderapps_dashboard.left_out_check` is empty.
+
+That script misses prospects with no contact saved, so run this after it, until WonderApps fixes it:
+`alter policy wonderapps_dashboard_read on discovery.prospects using (workspace_id in (select w.id from discovery.workspaces w));`
+And mark the one table it can't sort out, which holds an account's AI keys and is only counted for real businesses:
+`comment on policy wonderapps_dashboard_read on discovery.ai_provider_credentials is 'no accounts here';`
+
 ## Where crash and health alerts go (PLATFORM-P1-07.4)
 
 The owner sets the addresses on the WonderApps portal's Email page. Just before sending an alert,
