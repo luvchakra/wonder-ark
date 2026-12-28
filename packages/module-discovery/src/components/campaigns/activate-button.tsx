@@ -27,11 +27,18 @@ export function ActivateButton({
   lines,
   label = "Activate",
   title = "Activate this campaign?",
+  pendingText = "Starting...",
+  cancelLabel = "Not yet",
+  variant,
 }: {
   action: () => Promise<AiActionState>;
   lines: string[];
   label?: string;
   title?: string;
+  pendingText?: string;
+  cancelLabel?: string;
+  /** DISC-CAMP-P0-02.7: Disconnect asks the same way, as a secondary button. */
+  variant?: "outline";
 }) {
   const [state, formAction] = useActionState<AiActionState, FormData>(async () => action(), null);
   const [open, setOpen] = useState(false);
@@ -40,7 +47,7 @@ export function ActivateButton({
     <div className="flex flex-col items-start gap-2">
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogTrigger asChild>
-          <Button size="sm">{label}</Button>
+          <Button size="sm" variant={variant}>{label}</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -54,14 +61,14 @@ export function ActivateButton({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Not yet</AlertDialogCancel>
+            <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
             <form
               action={(formData) => {
                 setOpen(false);
                 formAction(formData);
               }}
             >
-              <SubmitButton pendingText="Starting...">{label}</SubmitButton>
+              <SubmitButton pendingText={pendingText} className="w-full sm:w-auto">{label}</SubmitButton>
             </form>
           </AlertDialogFooter>
         </AlertDialogContent>

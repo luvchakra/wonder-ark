@@ -563,6 +563,13 @@ mailbox. Nothing is written or sent until you ask for it.
     Microsoft no longer accepts a password from other apps. A Microsoft 365 work mailbox may
     connect, but Microsoft is switching this off by default from late January 2027, and
     replies can't be read from it: log a reply on the prospect's page and its follow-ups stop.
+  - Once connected, the top of the campaign says **Connected to** your address: that is
+    where its emails are sent from. **Disconnect**, beside it, asks first and says what will
+    happen: running campaigns of this offering are paused and send nothing more, the saved
+    password is deleted, and replies to that mailbox are no longer picked up. An email
+    already being handed to the mail server at that moment may still go. Your emails,
+    companies and replies are kept. To go on, connect a mailbox, preview the campaign again
+    and resume it. Other offerings keep their own mailboxes.
   - Once connected, **Name and daily limit** changes the name people see and how many emails
     a day may go out (30 unless you change it, 200 at most). The password is stored
     encrypted and is never shown again. Your mail provider's own terms apply to what you
