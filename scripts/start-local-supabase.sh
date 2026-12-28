@@ -38,6 +38,8 @@ files=()
 for f in $(ls supabase/migrations/*.sql | sort); do files+=(-f "$f"); done
 echo "Applying ${#files[@]} migration file arguments in filename order..."
 psql "$db_url" -q -v ON_ERROR_STOP=1 "${files[@]}" >/dev/null
+# PLATFORM-P1-21.1: sign-in shows "Coming soon" until opened, and the suite signs in.
+psql "$db_url" -q -c "insert into platform.feature_flags (feature_key, enabled) values ('public_sign_in', true);"
 psql "$db_url" -q -c "notify pgrst, 'reload config'; notify pgrst, 'reload schema';"
 
 # Local-only values: the stack's own demo keys and placeholder secrets, never real ones.

@@ -9,7 +9,7 @@ import { cn } from "@cofounderai/core/lib/utils";
  * and copy per the doc's sections 25/26) but visually presented as one toggle. */
 export function AuthTabs() {
   const pathname = usePathname();
-  const isSignup = pathname === "/signup";
+  const isSignup = pathname === "/signup" || pathname.startsWith("/invite/pilot/");
 
   return (
     <div className="inline-flex rounded-full border border-landing-surface-border bg-landing-surface p-1 text-sm">

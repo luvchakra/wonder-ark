@@ -1,3 +1,4 @@
+import { isPublicSignInOpen } from "@cofounderai/core/auth/public-sign-in";
 import { loadBrand } from "@cofounderai/core/brand/load";
 import { Navbar } from "@/components/marketing/navbar";
 import { Hero } from "@/components/marketing/hero";
@@ -11,17 +12,17 @@ import { Footer } from "@/components/marketing/footer";
 // this ever renders -- deliberately not decided here, so the page reads nothing at
 // request time and is prerendered once at build and served from the CDN.
 export default async function Home() {
-  await loadBrand();
+  const [signInOpen] = await Promise.all([isPublicSignInOpen(), loadBrand()]);
   return (
     <div className="landing-theme flex flex-1 flex-col bg-landing-bg text-landing-fg">
-      <Navbar />
+      <Navbar signInOpen={signInOpen} />
       <main>
-        <Hero />
+        <Hero signInOpen={signInOpen} />
         <Modules />
         <HowItWorks />
-        <Faq />
+        <Faq signInOpen={signInOpen} />
       </main>
-      <Footer />
+      <Footer signInOpen={signInOpen} />
     </div>
   );
 }

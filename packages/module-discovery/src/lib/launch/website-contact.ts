@@ -89,7 +89,8 @@ export function contactPagesOf(page: FetchedPage): string[] {
 export function siteNameOf(html: string): string | null {
   const meta = (html.match(/<meta\b[^<>]*>/gi) ?? []).find((tag) => /property=["']og:site_name["']/i.test(tag));
   const declared = meta ? /content=(["'])(.*?)\1/i.exec(meta)?.[2] : undefined;
-  const title = /<title[^<>]*>([\s\S]{0,1000}?)<\/title>/i.exec(html)?.[1]?.split(/\s[|–—-]\s|[|:]/)[0];
+  // Stopping at the next <title> keeps a page full of unclosed ones cheap to read.
+  const title = /<title[^<>]*>((?:(?!<title)[\s\S]){0,1000}?)<\/title>/i.exec(html)?.[1]?.split(/\s[|–—-]\s|[|:]/)[0];
   for (const candidate of [declared, title]) {
     const name = wellFormedLine(withoutTags(decode(candidate ?? "")));
     if (name.length >= 2 && name.length <= 80 && !/^(home|welcome|index)$/i.test(name)) return name;

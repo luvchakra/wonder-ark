@@ -24,7 +24,7 @@ async function newBusinessDestination(businessId: string, page: "" | "/business"
   const { base, protocol, port } = await getRequestHost();
   const url = orgUrl(path.slice(1), base, protocol, port);
   if (!url) return `${path}${page}`;
-  return page ? `${url}/login?next=${encodeURIComponent(page)}` : `${url}/login`;
+  return page ? `${url}/login?next=${encodeURIComponent(page)}` : `${url}/login?access=1`;
 }
 
 /** PLATFORM-P1-10.14: a new organization at the address prefix and environment chosen in the
@@ -55,7 +55,7 @@ export async function createBusinessAction(
   revalidatePath("/dashboard");
   const { base, protocol, port } = await getRequestHost();
   const url = orgUrl(result.slug, base, protocol, port);
-  redirect(url ? `${url}/login` : `/${result.slug}`);
+  redirect(url ? `${url}/login?access=1` : `/${result.slug}`);
 }
 
 /**

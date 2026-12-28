@@ -9,7 +9,7 @@ const { headers, rpc } = vi.hoisted(() => ({ headers: vi.fn(), rpc: vi.fn() }));
 vi.mock("next/headers", () => ({ headers }));
 vi.mock("@cofounderai/core/db/admin", () => ({ createAdminClient: () => ({ rpc }) }));
 
-const { careersRateLimited, clientAddress, hashClientAddress } = await import("./careers-rate-limit");
+const { careersRateLimited, publicFormRateLimited, clientAddress, hashClientAddress } = await import("./careers-rate-limit");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -35,6 +35,17 @@ describe("careersRateLimited", () => {
   it("lets the request through when the counter can't be reached", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "57014" } });
     expect(await careersRateLimited("apply", 10)).toBe(false);
+  });
+});
+
+// PLATFORM-P1-21.2
+describe("publicFormRateLimited", () => {
+  it("keeps its own count for the same visitor", async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    expect(await publicFormRateLimited("waitlist", 10)).toBe(true);
+    const { p_client_hash } = rpc.mock.calls[0]![1];
+    expect(p_client_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(p_client_hash).not.toBe(hashClientAddress("203.0.113.7"));
   });
 });
 

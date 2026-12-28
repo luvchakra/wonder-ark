@@ -56,6 +56,7 @@ const NOT_CUSTOMER_DATA = {
   "platform.billing_provider_snapshot": "formats the row the caller passes in",
   "platform.environment_label": "maps the text passed in",
   "platform.feature_rollout_bucket": "a hash of the two values passed in",
+  "platform.is_pilot": "yes/no on whether the caller came in on a pilot invite",
   "platform.is_superadmin": "yes/no on whether a user runs the platform",
   "platform.my_legal_status": "published legal documents and the caller's own acceptance",
 };

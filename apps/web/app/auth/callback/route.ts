@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import type { EmailOtpType } from "@supabase/supabase-js";
+import type { EmailOtpType, SupabaseClient } from "@supabase/supabase-js";
+import { SIGN_IN_CLOSED_MESSAGE, isPublicSignInOpenNow } from "@cofounderai/core/auth/public-sign-in";
 import { createClient } from "@cofounderai/core/db/server";
 import { safeRedirectPath } from "../../../lib/safe-redirect";
 import { mainAddressLanding } from "../../../lib/sign-in-landing";
 import { refuseNonMemberOnOrgAddress } from "../../../lib/org-sign-in-gate";
+import { refuseWhileSignInClosed } from "../../../lib/public-sign-in-gate";
 
 /**
  * Landing point for every Supabase Auth email link — signup confirmation, magic link and
@@ -49,6 +51,27 @@ async function landing(supabase: unknown, next: string): Promise<string> {
   return next === "/dashboard" ? mainAddressLanding(supabase) : next;
 }
 
+/** Who this browser is signed in as, or null. */
+async function signedInUserId(supabase: SupabaseClient): Promise<string | null> {
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id ?? null;
+}
+
+/** PLATFORM-P1-21.1: while sign-in is closed, only a platform admin or a pilot user gets a new
+ * session.
+ * Someone already signed in may still follow their own link, such as the one that sets a
+ * password. */
+async function refuseNewSession(supabase: SupabaseClient, before: string | null): Promise<string | null> {
+  const alreadyIn = before !== null && before === (await signedInUserId(supabase));
+  return (alreadyIn ? null : await refuseWhileSignInClosed(supabase)) ?? refuseNonMemberOnOrgAddress(supabase);
+}
+
+/** The database's own refusal of a session while sign-in is closed reaches us as Supabase's
+ * bare 500, which would tell the person nothing. */
+async function sessionError(error: { status?: number; message: string }): Promise<string> {
+  return error.status === 500 && !(await isPublicSignInOpenNow()) ? SIGN_IN_CLOSED_MESSAGE : error.message;
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -66,24 +89,30 @@ export async function GET(request: Request) {
       )}`,
     );
 
+  // PLATFORM-P1-21.1/21.3: the database refused the account Google or another provider was making.
+  if (providerError && searchParams.get("error_code") === "unexpected_failure" && !(await isPublicSignInOpenNow())) {
+    return fail(`${SIGN_IN_CLOSED_MESSAGE} If you have an invite link, open it again and enter the same address as the account you choose.`);
+  }
   if (providerError) return fail(providerError);
 
   if (tokenHash && type) {
     const supabase = await createClient();
+    const before = await signedInUserId(supabase);
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (error) return fail(error.message);
-    const refused = await refuseNonMemberOnOrgAddress(supabase);
+    if (error) return fail(await sessionError(error));
+    const refused = await refuseNewSession(supabase, before);
     if (refused) return fail(refused);
     return NextResponse.redirect(`${origin}${await landing(supabase, next)}`);
   }
 
   if (code) {
     const supabase = await createClient();
+    const before = await signedInUserId(supabase);
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return fail(error.message);
+    if (error) return fail(await sessionError(error));
     // PLATFORM-P1-10.2: on an organization's address (social sign-in returns there), only its
     // members keep the new session.
-    const refused = await refuseNonMemberOnOrgAddress(supabase);
+    const refused = await refuseNewSession(supabase, before);
     if (refused) return fail(refused);
     return NextResponse.redirect(`${origin}${await landing(supabase, next)}`);
   }

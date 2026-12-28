@@ -12,6 +12,7 @@ import { DeleteFlagDialog } from "./delete-flag-dialog";
 import { FeatureFlagDialog } from "./feature-flag-dialog";
 import { RolloutDialog } from "./rollout-dialog";
 import { LaunchFeatures } from "./launch-features";
+import { PUBLIC_SIGN_IN_KEY } from "@cofounderai/core/auth/public-sign-in";
 import { LAUNCH_FEATURE_KEYS } from "@cofounderai/core/lib/launch-features";
 import { ExportMenu } from "@cofounderai/core/export-ui/export-menu";
 import { PLATFORM_EXPORT_BUTTON_CLASS } from "@/lib/exports/platform/ui";
@@ -36,8 +37,10 @@ import { PLATFORM_EXPORT_BUTTON_CLASS } from "@/lib/exports/platform/ui";
  */
 export default async function PlatformFeatureFlagsPage() {
   const [allFlags, scopeOptions] = await Promise.all([listFeatureFlags(), listFeatureFlagScopeOptions()]);
-  // PLATFORM-P1-16.1: launch features have their own list above; the table holds the rest.
-  const flags = allFlags.filter((flag) => !(LAUNCH_FEATURE_KEYS as readonly string[]).includes(flag.featureKey));
+  // PLATFORM-P1-16.1/21.1: launch features have their own list above, and sign-in its own page
+  // (/platform/sign-in); the table holds the rest.
+  const listedElsewhere: readonly string[] = [PUBLIC_SIGN_IN_KEY, ...LAUNCH_FEATURE_KEYS];
+  const flags = allFlags.filter((flag) => !listedElsewhere.includes(flag.featureKey));
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">

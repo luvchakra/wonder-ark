@@ -30,6 +30,8 @@ describe("buildPersonalDataExport (PRIV-2)", () => {
       policy_acceptances: [{ method: "signup", accepted_at: "2026-10-10" }],
       user_feedback: [{ message: "Love it" }],
       member_sources: [{ source: "youtube", campaign: "wa-p1" }],
+      waitlist: [{ email: "ravi@example.in" }],
+      pilot_users: [{ created_at: "2026-12-28" }],
     });
 
     const data = await buildPersonalDataExport(USER);
@@ -45,6 +47,8 @@ describe("buildPersonalDataExport (PRIV-2)", () => {
       policy_acceptances: [{ method: "signup" }],
       feedback_sent: [{ message: "Love it" }],
       where_you_came_from: { source: "youtube", campaign: "wa-p1" },
+      waitlist: { email: "ravi@example.in" },
+      joined_as_pilot_user: { created_at: "2026-12-28" },
     });
     expect((data.about as { storage_location: string }).storage_location).toContain("Mumbai");
 
@@ -59,6 +63,8 @@ describe("buildPersonalDataExport (PRIV-2)", () => {
       policy_acceptances: { user_id: USER },
       user_feedback: { user_id: USER },
       member_sources: { user_id: USER },
+      waitlist: { email: "ravi@example.in" },
+      pilot_users: { user_id: USER },
     });
     const audit = supabase.queries("audit_log")[0]!;
     expect(audit.ops.find((op) => op.method === "limit")!.args).toEqual([EXPORT_AUDIT_LIMIT]);

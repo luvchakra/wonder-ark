@@ -3,6 +3,7 @@ import { AuthForm } from "@/components/auth/auth-form";
 import { AuthError } from "@/components/auth/auth-error";
 import { login } from "@/app/(auth)/actions";
 import { getPublicLoginBranding } from "@cofounderai/core/admin/platform-branding";
+import { isPublicSignInOpen } from "@cofounderai/core/auth/public-sign-in";
 import { getEnabledOAuthProviders } from "@cofounderai/core/auth/oauth-providers";
 
 /**
@@ -14,9 +15,10 @@ import { getEnabledOAuthProviders } from "@cofounderai/core/auth/oauth-providers
  * /terms and /privacy pages.
  */
 export default async function LoginPage() {
-  const [branding, providers] = await Promise.all([
+  const [branding, providers, signInOpen] = await Promise.all([
     getPublicLoginBranding(),
     getEnabledOAuthProviders(),
+    isPublicSignInOpen(),
   ]);
   const termsUrl = branding.loginTermsUrl || "/terms";
   const privacyUrl = branding.loginPrivacyUrl || "/privacy";
@@ -31,7 +33,7 @@ export default async function LoginPage() {
         <AuthError />
       </Suspense>
       <div className="mt-8">
-        <AuthForm mode="login" action={login} providers={providers} />
+        <AuthForm mode="login" action={login} providers={providers} open={signInOpen} />
       </div>
       <p className="mt-6 text-center text-xs text-landing-muted">
         <a href={termsUrl} className="underline hover:text-landing-fg">
