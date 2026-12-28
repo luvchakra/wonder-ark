@@ -247,7 +247,8 @@ Where the build differs from the text above. The live repo wins (`CLAUDE.md`).
   goes without "Pvt. Ltd." (`companyInWords`); a From name that is the business's name signs once.
 - **DISC-CAMP-P0-03.4.** `write_campaign_messages_v3` asks for short, plain emails with no brochure words or promised
   results. **Write again** on one message of a draft or paused campaign replaces that message only, once the new
-  text passes every check (owner, 2026-12-25: per message, not one button for all).
+  text passes every check (owner, 2026-12-25: per message, not one button for all). Edit and Write again
+  are also in the preview, beside "Send me a test", and in Acquisition before a mailbox is connected (owner, 2026-12-28).
 - **`20261112100000` is applied and frozen.** Later schema changes are new files: `20261112110000` adds
   `discovery.messages.send_claimed_at` and `send_attempt` for the one-send-per-message claim.
 - **"Failed" needs proof; everything else is "unknown".** The SMTP library labels a socket error or a socket timeout

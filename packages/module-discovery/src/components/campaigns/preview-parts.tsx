@@ -5,9 +5,10 @@ import type { AiActionState } from "@cofounderai/core/actions/ai-action-state";
 import { AiActionForm } from "../ai/ai-action-form";
 import type { CampaignPreview } from "../../lib/campaigns/preview";
 import { GENERAL_SEGMENT, STEP_CHANNEL_LABEL, STEP_PURPOSE_LABEL, TASK_DRAFT_LABEL, TEMPLATE_ORIGIN_LABEL, isTaskChannel, stepLabel } from "../../lib/campaigns/types";
-import { leftOutText } from "./campaign-parts";
+import { MessageActions, leftOutText } from "./campaign-parts";
 import { TestSendButton } from "./test-send-button";
 
+type MessageAction = (templateId: string) => (prev: AiActionState, formData: FormData) => Promise<AiActionState>;
 type TestSendState = { status: "sent" | "failed"; message: string } | null;
 
 /**
@@ -22,25 +23,31 @@ type TestSendState = { status: "sent" | "failed"; message: string } | null;
  * confirms: "This looks right".
  *
  * Controls: the link back, one link per step when there are several, Previous and Next
- * prospect, one "Send me a test" per line of work, and "This looks right". Each email is
+ * prospect, "Send me a test", Edit and "Write again" per line of work (the owner asked to
+ * edit where the test is sent from, 2026-12-28), and "This looks right". Each email is
  * a card; the cards stack at every width, so there is no table to reflow on a phone.
  * Everything shown is stored text, rendered as text.
  *
  * DISC-CAMP-P0-06.1: a call, WhatsApp or LinkedIn step is shown as a task for a person,
  * never as something WonderArk sends: who would get the task, the number or page it is
- * done with as text, and the draft. It has no "Send me a test": there is nothing to send.
+ * done with as text, and the draft, which can be edited. It has no "Send me a test": there is nothing to send.
  */
 export function CampaignPreviewView({
   preview,
   campaignPath,
   confirmAction,
   testAction,
+  saveAction,
+  rewriteAction,
   footer,
 }: {
   preview: CampaignPreview;
   campaignPath: string;
   confirmAction?: () => Promise<AiActionState>;
   testAction: (segment: string, step: number, index: number) => () => Promise<TestSendState>;
+  /** Edit and "Write again" beside each email (owner, 2026-12-28). */
+  saveAction: MessageAction;
+  rewriteAction: MessageAction;
   /** DISC-LAUNCH-P0-01.1: what ends the page instead of "This looks right": the guided flow's
    * Start, which confirms the preview and activates in one press. */
   footer?: ReactNode;
@@ -145,13 +152,26 @@ export function CampaignPreviewView({
                   </p>
                 ) : null}
                 <p className="whitespace-pre-wrap break-words border-t pt-2 text-sm">{line.email.text}</p>
-                <TestSendButton action={testAction(line.segment, preview.step, preview.index)} />
               </>
             ) : (
               <p className="text-sm">
                 <span className="font-medium">{line.email.company}</span> would be {isTask ? "passed over for this step" : "skipped"}. {line.email.reason}.
               </p>
             )}
+            {line.email ? (
+              <div className="flex flex-wrap items-start gap-2">
+                {line.email.ok && line.email.kind === "email" ? <TestSendButton action={testAction(line.segment, preview.step, preview.index)} /> : null}
+                {line.template ? (
+                  <MessageActions
+                    template={line.template}
+                    task={isTask}
+                    saveAction={saveAction}
+                    rewriteAction={rewriteAction}
+                    note={line.prospects > 1 ? `All ${line.prospects} prospects in this line of work get this text.` : undefined}
+                  />
+                ) : null}
+              </div>
+            ) : null}
           </article>
         ))}
       </section>
