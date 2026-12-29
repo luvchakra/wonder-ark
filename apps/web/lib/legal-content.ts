@@ -181,6 +181,7 @@ export const privacySections = (): LegalSection[] => [
 - **Where you came from:** When you create an account, we save what kind of place you came from (such as a search engine, a social network or one of our own links), the name of that link and the first page you opened. We use this to see which of our posts and pages help people find us. Until you join, it stays in your browser tab. We don't use a cookie for it, we don't save your IP address with it, and it is deleted with your account.
 - **Waitlist:** if you ask to join our waitlist, your email address and the date. We use it only to tell you when sign-up opens, and we delete it when you ask us to at ${emailLink()}, or when we no longer need it for that.
 - **Pilot invite:** if you sign up with a pilot invite link, we note which link you used.
+- **Feedback and complaints:** We read what you send us there. Your words, without your name or contact details added, also go into the ticket system of WonderApps, which runs ${brandName()}. They are stored in India, seen only by its administrators, and removed after 12 months, or sooner if you delete your account or ask us to at ${emailLink()}. An AI tool may read them to help fix the problem.
 - **Technical information:** your IP address, browser and device type, and logs of requests and errors, which our hosting providers record so the Service can run securely.`,
   },
   {
@@ -207,7 +208,7 @@ We do not sell personal data, we do not show advertising in the Service, and we 
   {
     id: "sharing",
     title: "Who we share it with",
-    body: `We share personal data only with service providers who help us run the Service, under contracts that require them to protect it and use it only for that purpose:
+    body: `Your feedback and complaints also go to WonderApps, and an AI tool may read them, as described under "What we collect". We share all other personal data only with service providers who help us run the Service, under contracts that require them to protect it and use it only for that purpose:
 
 - **Database and storage provider** — database, authentication and file storage (hosted in Mumbai, India)
 - **Hosting provider** — application hosting and content delivery

@@ -376,7 +376,7 @@ LinkedIn and have no password, **Email me a link** lets you set one.
 you a copy of the personal data WonderArk holds about you as a person, as a
 JSON file: your sign-in details (including which sign-in methods you use),
 profile, account and business memberships, any employee records that name
-you, the Terms and Privacy versions you accepted, the feedback you sent, what kind of place you came
+you, the Terms and Privacy versions you accepted, the feedback and complaints you sent, what kind of place you came
 from when you signed up, and the actions recorded under your name (up
 to the 5,000 most recent).
 Records you created *for a business* — its customers, invoices, prospects and
@@ -397,10 +397,12 @@ The avatar menu also has **Get Help** (these guides — signed-in only) and **Lo
 **Log Out** signs you out of this browser only; your other devices stay signed
 in. Changing or resetting your password signs out all your other devices.
 
-**Feedback.** Press **Feedback** in the bar at the top of any page in the app (on a phone it is
-the speech-bubble icon with a plus, and **Feedback** at the bottom of the menu), write what works, what doesn't or what's missing, and press **Send feedback**. It goes to the
+**Feedback / complaints.** Press **Feedback / complaints** in the bar at the top of any page in the
+app (on a phone it is the speech-bubble icon with a plus, and **Feedback / complaints** at the bottom
+of the menu). Choose **Feedback** or **Complaint**, write your message, and press **Send feedback** or
+**Send complaint**. It goes to the
 WonderArk team with your name, email, the business and the page you were on. You can send up to
-ten an hour. If the button isn't there, feedback is turned off at the moment.
+ten an hour. If the button isn't there, it is turned off at the moment.
 
 **Avatar menu → Appearance** switches between **Light**, **Dark** and
 **System** (follows your device). The choice is saved on the device you set
@@ -477,8 +479,8 @@ see "Coming soon". Give each link a name and, if you like, a last day and a limi
 when it appears, because it isn't shown again. **Switch off** stops new people joining with it;
 people who already joined keep their access.
 
-**Feedback** lists what users sent with the **Feedback** button, newest first, with who sent it,
-their business and the page. **Turn off feedback** removes the button for everyone the next time
+**Feedback / complaints** lists what users sent with the **Feedback / complaints** button, newest
+first, each marked Feedback or Complaint, with who sent it, their business and the page. **Turn off feedback** removes the button for everyone the next time
 a page loads and refuses new messages at once; what was already sent stays. **Turn on feedback**
 brings it back. Both need a reason and appear in Audit Search.
 

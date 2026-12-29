@@ -1,6 +1,7 @@
 import { createAdminClient } from "../db/admin";
 import { platformSender, sendPlatformEmail } from "../email/platform-mailer";
 import { renderEmailHtml, renderEmailText } from "../email/render";
+import { handOverFeedbackQuietly } from "../feedback/tickets";
 import { brandName } from "../lib/brand";
 import { isPlatformAdminEmail } from "../rbac/platform-admin-emails";
 import { SITE_URL } from "../site";
@@ -35,7 +36,8 @@ export async function deleteAccount(user: { id: string; email: string }): Promis
   return { ok: false, error: "Your account couldn't be deleted. Nothing was changed. Try again in a few minutes." };
 }
 
-/** After the account is gone: the confirmation email, any waitlist entry, then the profile photos. None can bring
+/** After the account is gone: the confirmation email, any waitlist entry, the text of
+ * their feedback tickets, then the profile photos. None can bring
  * the account back, so a failure is logged and nothing more. */
 export async function cleanUpDeletedAccount(input: { id: string; email: string; plan: DeletionPlan }): Promise<void> {
   try {
@@ -51,6 +53,8 @@ export async function cleanUpDeletedAccount(input: { id: string; email: string; 
   } catch {
     console.error("[delete-account] waitlist entry not removed");
   }
+  // PLATFORM-P1-19.3: deleting the account marked their messages to be forgotten.
+  await handOverFeedbackQuietly();
   try {
     const avatars = createAdminClient().storage.from("avatars");
     const { data } = await avatars.list(input.id, { limit: 1000 });

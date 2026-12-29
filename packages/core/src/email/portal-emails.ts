@@ -71,7 +71,7 @@ const FIXED_EMAILS: readonly (PortalEmail & { fixed: string })[] = [
 ];
 
 /** The key, on the live site only. Anywhere else nothing is asked, listed or counted. */
-function portalKey(): string | null {
+export function portalKey(): string | null {
   return process.env.VERCEL_ENV === "production" ? process.env.PORTAL_EMAIL_KEY || null : null;
 }
 

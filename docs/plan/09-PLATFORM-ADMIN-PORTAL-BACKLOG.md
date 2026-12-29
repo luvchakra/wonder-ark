@@ -2221,6 +2221,21 @@ that turns it off for everyone (`platform.feedback_settings`, audited). On by de
 A message carries the sender, the business and the page's path, never a query string. Ten an hour
 per person. It is part of the sender's own data download. Nothing is emailed to admins.
 
+## PLATFORM-P1-19.2 — Complaints as well as feedback (owner, 2026-12-29)
+
+"Make it feedback/complaints." The button, its box and the portal page are now **Feedback /
+complaints**. The sender chooses Feedback or Complaint, and `platform.user_feedback.kind` keeps the
+choice. The switch, the hourly limit and the data download cover both.
+
+## PLATFORM-P1-19.3 — Messages become customer tickets (owner, 2026-12-29)
+
+"Once that is submitted, create a ticket in the system." After saving a message and thanking its
+sender, the live server hands it to the WonderApps ticket system
+(`packages/core/src/feedback/tickets.ts`), with no name, email or business. The daily health job
+retries for a week, then alerts. Deleting an account has the ticket system drop the text; WonderArk
+itself never deletes a message. `/platform/feedback/<id>` is where a ticket links back to. Built
+switched off: `platform.feedback_settings.tickets_enabled`. Operations: `docs/ops/deployment-setup.md`.
+
 ## PLATFORM-P1-20.1 — Free to use until 31 March 2027 (owner, 2026-12-25)
 
 "Mention clearly that the application is free for use till 31st March 2027, and after that any

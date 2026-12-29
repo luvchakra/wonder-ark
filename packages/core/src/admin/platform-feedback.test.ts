@@ -7,7 +7,7 @@ vi.mock("../rbac/platform-admin", () => ({ requireSuperadmin: h.requireSuperadmi
 vi.mock("../db/admin", () => ({ createAdminClient: h.createAdminClient }));
 vi.mock("../db/server", () => ({ createClient: async () => ({ rpc: h.rpc }) }));
 
-const { listFeedback, setFeedbackEnabled } = await import("./platform-feedback");
+const { getFeedback, listFeedback, setFeedbackEnabled } = await import("./platform-feedback");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -20,8 +20,8 @@ describe("listFeedback", () => {
     const tables: Record<string, unknown> = {
       feedback_settings: { enabled: true },
       user_feedback: [
-        { id: "f1", user_id: "u1", business_id: "b1", message: "Hi", page: "/acme", created_at: "2026-12-25T00:00:00Z" },
-        { id: "f2", user_id: null, business_id: null, message: "Bye", page: null, created_at: "2026-12-24T00:00:00Z" },
+        { id: "f1", kind: "complaint", user_id: "u1", business_id: "b1", message: "Hi", page: "/acme", created_at: "2026-12-25T00:00:00Z", ticket_number: "ARK-95" },
+        { id: "f2", kind: "feedback", user_id: null, business_id: null, message: "Bye", page: null, created_at: "2026-12-24T00:00:00Z", ticket_number: null },
       ],
       user_profiles: [{ id: "u1", full_name: "Ravi", email: "ravi@example.in" }],
       businesses: [{ id: "b1", name: "Acme" }],
@@ -29,9 +29,9 @@ describe("listFeedback", () => {
     h.createAdminClient.mockReturnValue(createFakeSupabase({ query: (call) => ({ data: tables[call.table], error: null, count: 2 }) }));
     const result = await listFeedback();
     expect(result).toMatchObject({ enabled: true, total: 2 });
-    expect(result.entries.map((e) => [e.sender, e.businessName])).toEqual([
-      [{ name: "Ravi", email: "ravi@example.in" }, "Acme"],
-      [null, null],
+    expect(result.entries.map((e) => [e.kind, e.sender, e.businessName, e.ticket])).toEqual([
+      ["complaint", { name: "Ravi", email: "ravi@example.in" }, "Acme", "ARK-95"],
+      ["feedback", null, null, null],
     ]);
   });
 
@@ -41,10 +41,18 @@ describe("listFeedback", () => {
   });
 });
 
+describe("getFeedback", () => {
+  it("finds nothing for an address that isn't a message's id, without asking the database", async () => {
+    expect(await getFeedback("not-an-id")).toBeNull();
+    expect(h.createAdminClient).not.toHaveBeenCalled();
+  });
+});
+
 describe("a non-superadmin", () => {
   it("can neither read feedback nor turn it off", async () => {
     h.requireSuperadmin.mockRejectedValue(new Error("Forbidden"));
     await expect(listFeedback()).rejects.toThrow("Forbidden");
+    await expect(getFeedback("11111111-1111-4111-8111-111111111111")).rejects.toThrow("Forbidden");
     await expect(setFeedbackEnabled({ enabled: false, reason: "x" })).rejects.toThrow("Forbidden");
     expect(h.createAdminClient).not.toHaveBeenCalled();
     expect(h.rpc).not.toHaveBeenCalled();

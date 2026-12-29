@@ -59,8 +59,8 @@ export async function buildPersonalDataExport(userId: string): Promise<Record<st
         .eq("user_id", userId)
         .order("accepted_at", { ascending: false }),
     ),
-    // PLATFORM-P1-19.1: the feedback they sent about the app.
-    rows(platform.from("user_feedback").select("message, page, created_at").eq("user_id", userId).order("created_at", { ascending: false })),
+    // PLATFORM-P1-19.1: the feedback and complaints they sent about the app.
+    rows(platform.from("user_feedback").select("kind, message, page, created_at").eq("user_id", userId).order("created_at", { ascending: false })),
     // ARK-84: where they came from when they signed up.
     rows(platform.from("member_sources").select("source, medium, campaign, landing, created_at").eq("user_id", userId)),
     // PLATFORM-P1-21.2: the waitlist knows an address, not an account.

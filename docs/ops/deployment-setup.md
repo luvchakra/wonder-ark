@@ -255,5 +255,18 @@ the platform admins, as before. The daily health check also sends the portal the
 
 `PORTAL_EMAIL_KEY` is set for Production only, and the portal keeps only its SHA-256. To replace
 it, set a new random value, redeploy, and give the portal the new hash. Without it, alerts go to
-the platform admins. These addresses never decide who may open the admin portal; that stays
+the platform admins, and feedback stays in WonderArk only. These addresses never decide who may open the admin portal; that stays
 `PLATFORM_ADMIN_EMAILS` and `platform.admins`.
+
+## Feedback as WonderApps tickets (PLATFORM-P1-19.3)
+
+With the same `PORTAL_EMAIL_KEY`, the live site turns each new message from **Feedback / complaints**
+into a customer ticket. It sends the message's id, kind, text and time, and a link to it in Platform
+Admin. It is off until someone runs, on the live database:
+`update platform.feedback_settings set tickets_enabled = true;`
+Set it to `false` to stop. Messages sent while it is off never become tickets, and deletions waiting
+to be passed on wait too. Every day the health job checks
+the connection and logs `[feedback-tickets] connection: ok`. The Privacy Policy ("What
+we collect") describes this, so change both together. When someone asks us to remove a message from
+the ticket system, run this with the id from its page in Platform Admin, and the next hand-over does it:
+`update platform.user_feedback set ticket_state = 'forget', ticket_state_at = now() where id = '<id>' and ticket_state in ('waiting', 'sent', 'failed');`
