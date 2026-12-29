@@ -36,8 +36,12 @@ create table if not exists auth.users (
   id uuid primary key default gen_random_uuid(),
   email text unique,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
+  raw_app_meta_data jsonb,
+  phone text,
   created_at timestamptz default now(),
   email_confirmed_at timestamptz,
+  last_sign_in_at timestamptz,
+  banned_until timestamptz,
   deleted_at timestamptz
 );
 -- Where Supabase keeps each sign-in; only what platform.refuse_session_while_closed reads.
