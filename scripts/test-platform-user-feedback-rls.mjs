@@ -7,7 +7,9 @@
  *     and keeps the old ones;
  *   - ten an hour per person;
  *   - PLATFORM-P1-19.2 (20261229040000): a message is feedback or a complaint, under the same
- *     rules, and the older three-argument call still works, as feedback.
+ *     rules, and the older three-argument call still works, as feedback;
+ *   - PLATFORM-P1-19.3 (20261229050000): only messages sent while tickets are switched on wait
+ *     to be handed over, and deleting an account marks what was handed over to be forgotten.
  */
 import { join } from "node:path";
 import { withTestDatabase } from "./lib/rls-test-harness.mjs";
@@ -80,6 +82,20 @@ async function main() {
       psqlAs(BOB, send("mine"));
       psql(`update platform.user_feedback set created_at = now() - interval '2 hours' where user_id = '${ALICE}'`);
       psqlAs(ALICE, send("an hour later"));
+
+      console.log("Tickets...");
+      const states = (user) => psql(`select string_agg(message || ':' || ticket_state, ',' order by message) from platform.user_feedback where user_id ${user}`);
+      assertEqual(psql(`select count(*) from platform.user_feedback where ticket_state <> 'none'`), "0", "off by default, so nothing waits to be handed over");
+      assertThrows(() => psqlAs(ZOE, `update platform.feedback_settings set tickets_enabled = true`), "a superadmin's own session can't switch it on");
+      psql(`update platform.feedback_settings set tickets_enabled = true`);
+      psqlAs(BOB, send("new"));
+      psqlAs(BOB, send("handed over"));
+      psql(`update platform.user_feedback set ticket_state = 'sent' where message = 'handed over'`);
+      assertEqual(states(`= '${BOB}'`), "handed over:sent,mine:none,new:waiting", "only messages sent after it was switched on wait");
+      psql(`update platform.user_feedback set business_id = null where user_id = '${BOB}'`);
+      assertEqual(states(`= '${BOB}'`), "handed over:sent,mine:none,new:waiting", "nothing else marks a message to be forgotten");
+      psql(`delete from core.accounts where id in (select account_id from core.account_members where user_id = '${BOB}'); delete from auth.users where id = '${BOB}'`);
+      assertEqual(states("is null"), "handed over:forget,mine:none,new:forget", "deleting the account marks them to be forgotten");
 
       console.log("\nAll user feedback checks passed.");
     },

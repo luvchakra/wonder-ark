@@ -1,8 +1,8 @@
 import Link from "@cofounderai/core/navigation/link";
 import { FEEDBACK_PAGE_SIZE, listFeedback } from "@cofounderai/core/admin/platform-feedback";
-import { Badge } from "@cofounderai/core/ui/badge";
 import { Button } from "@cofounderai/core/ui/button";
 import { ReasonActionDialog } from "../../reason-action-dialog";
+import { FeedbackCard } from "./feedback-card";
 import { setFeedbackEnabledAction } from "./actions";
 
 /**
@@ -50,21 +50,8 @@ export default async function PlatformFeedbackPage({ searchParams }: { searchPar
       ) : (
         <ul className="flex flex-col gap-3">
           {entries.map((entry) => (
-            <li key={entry.id} className="flex flex-col gap-2 rounded-2xl border border-zinc-800 p-4">
-              <Badge variant={entry.kind === "complaint" ? "destructive" : "secondary"} className="self-start">
-                {entry.kind === "complaint" ? "Complaint" : "Feedback"}
-              </Badge>
-              <p className="text-sm break-words whitespace-pre-wrap text-zinc-100">{entry.message}</p>
-              <p className="text-xs break-words text-zinc-400">
-                {[
-                  entry.sender ? [entry.sender.name, entry.sender.email].filter(Boolean).join(", ") || "Unknown user" : "Deleted account",
-                  entry.businessName,
-                  `${new Date(entry.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              {entry.page ? <p className="font-mono text-xs break-all text-zinc-500">{entry.page}</p> : null}
+            <li key={entry.id}>
+              <FeedbackCard entry={entry} />
             </li>
           ))}
         </ul>

@@ -2227,8 +2227,14 @@ per person. It is part of the sender's own data download. Nothing is emailed to 
 complaints**. The sender chooses Feedback or Complaint, and `platform.user_feedback.kind` keeps the
 choice. The switch, the hourly limit and the data download cover both.
 
-Still to come: every message also becomes a customer ticket in the WonderApps ticket system, once
-its hand-over is specified.
+## PLATFORM-P1-19.3 — Messages become customer tickets (owner, 2026-12-29)
+
+"Once that is submitted, create a ticket in the system." After saving a message and thanking its
+sender, the live server hands it to the WonderApps ticket system
+(`packages/core/src/feedback/tickets.ts`), with no name, email or business. The daily health job
+retries for a week, then alerts. Deleting an account has the ticket system drop the text; WonderArk
+itself never deletes a message. `/platform/feedback/<id>` is where a ticket links back to. Built
+switched off: `platform.feedback_settings.tickets_enabled`. Operations: `docs/ops/deployment-setup.md`.
 
 ## PLATFORM-P1-20.1 — Free to use until 31 March 2027 (owner, 2026-12-25)
 

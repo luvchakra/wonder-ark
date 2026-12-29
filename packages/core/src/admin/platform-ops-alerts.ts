@@ -1,6 +1,7 @@
 import { createAdminClient } from "../db/admin";
 import { emailOperators, operatorEmails } from "../email/operator-email";
 import { publishPortalEmails } from "../email/portal-emails";
+import { feedbackTicketAlerts } from "../feedback/tickets";
 import { requireSuperadmin } from "../rbac/platform-admin";
 import { SITE_URL } from "../site";
 import { crashesStillOpen } from "./crash-alerts";
@@ -32,7 +33,7 @@ async function emailAlert(alert: OpenedAlert, to: string[]): Promise<string | nu
 }
 
 export async function runOpsAlertCheck(): Promise<OpsAlertRunResult> {
-  const alerts: OpsAlert[] = [...evaluateAlerts(await collectHealthSnapshot()), ...(await crashesStillOpen())];
+  const alerts: OpsAlert[] = [...evaluateAlerts(await collectHealthSnapshot()), ...(await crashesStillOpen()), ...(await feedbackTicketAlerts())];
   const platform = createAdminClient({ schema: "platform" });
 
   const { data, error } = await platform.rpc("record_ops_alerts", { p_alerts: alerts });
