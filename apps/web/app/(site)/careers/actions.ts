@@ -2,13 +2,13 @@
 
 import { parseApplicationInput, type ApplicationFieldErrors } from "@cofounderai/core/careers/application-input";
 import type { ApplicationStatus } from "@cofounderai/core/careers/format";
-import { careerApplicationStatus, failureMessage, submitCareerApplication } from "@cofounderai/core/careers/wonderjobs";
+import { careerApplicationStatus, failureMessage, submitCareerApplication } from "@cofounderai/core/careers/wonderworks";
 import { careersRateLimited } from "@/lib/careers-rate-limit";
 
 /**
  * PLATFORM-P1-13.1 -- the public Careers forms. The browser posts here (a server action,
  * so Next's same-origin check applies); this server validates, rate-limits per address and
- * only then calls WonderJobs, which stores the application and sends every email. Nothing
+ * only then calls WonderWorks, which stores the application and sends every email. Nothing
  * submitted is stored or logged here.
  */
 

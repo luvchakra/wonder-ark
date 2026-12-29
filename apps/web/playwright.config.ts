@@ -35,7 +35,7 @@ if (refused) throw new Error(`Refusing to run E2E: ${refused}`);
 /** Seeding the e2e-qa fixtures needs the service-role key AND the explicit
  * E2E_ALLOW_FIXTURES=1 "this project is safe to seed" switch (support/tenants.ts). Without
  * both, every spec that needs a seeded account reports BLOCKED (its project isn't run)
- * instead of failing or faking a pass -- the WonderJobs approach; the signed-out specs
+ * instead of failing or faking a pass -- the WonderWorks approach; the signed-out specs
  * still run. */
 const adminAvailable = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.E2E_ALLOW_FIXTURES === "1",

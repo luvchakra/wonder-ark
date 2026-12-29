@@ -1,5 +1,5 @@
 /**
- * PLATFORM-P1-13.1 -- the Careers pages' states, rendered to HTML with WonderJobs mocked:
+ * PLATFORM-P1-13.1 -- the Careers pages' states, rendered to HTML with WonderWorks mocked:
  * empty, unavailable and not set up (the reason for admins only), real jobs and nothing
  * else, the consent line with and without a retention period, the JSON-LD, and the
  * status page's noindex / no-referrer metadata.
@@ -15,8 +15,8 @@ const mocks = vi.hoisted(() => ({
   careersRateLimited: vi.fn(),
 }));
 
-vi.mock("@cofounderai/core/careers/wonderjobs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@cofounderai/core/careers/wonderjobs")>();
+vi.mock("@cofounderai/core/careers/wonderworks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@cofounderai/core/careers/wonderworks")>();
   return {
     failureMessage: actual.failureMessage,
     listCareerJobs: mocks.listCareerJobs,
@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 
 describe("/careers", () => {
-  it("lists only the jobs WonderJobs returned, each linking to its page", async () => {
+  it("lists only the jobs WonderWorks returned, each linking to its page", async () => {
     mocks.listCareerJobs.mockResolvedValue({ ok: true, data: { site: { name: null, retentionMonths: 12 }, jobs: [JOB] } });
     const page = await html(CareersPage());
     expect(page).toContain("Field engineer");
@@ -87,7 +87,7 @@ describe("/careers", () => {
     expect(admin).toContain("/platform/careers");
   });
 
-  it("says WonderJobs is unavailable and offers to try again", async () => {
+  it("says WonderWorks is unavailable and offers to try again", async () => {
     mocks.listCareerJobs.mockResolvedValue({ ok: false, kind: "unavailable" });
     const page = await html(CareersPage());
     expect(page).toContain("Careers is unavailable right now");
@@ -121,7 +121,7 @@ describe("/careers/[id]", () => {
     expect(ld).not.toContain("<script>");
   });
 
-  it("leaves the retention period out when WonderJobs gives none", async () => {
+  it("leaves the retention period out when WonderWorks gives none", async () => {
     mocks.getCareerJob.mockResolvedValue({ ok: true, data: { site: { name: null, retentionMonths: null }, job: JOB } });
     const page = await html(jobPage.default(props));
     expect(page).toContain("to consider me for this and similar roles.");
@@ -143,7 +143,7 @@ describe("/careers/status", () => {
     expect(statusPage.metadata.referrer).toBe("no-referrer");
   });
 
-  it("shows the application and Withdraw when WonderJobs allows it", async () => {
+  it("shows the application and Withdraw when WonderWorks allows it", async () => {
     mocks.careerApplicationStatus.mockResolvedValue({
       ok: true,
       data: {

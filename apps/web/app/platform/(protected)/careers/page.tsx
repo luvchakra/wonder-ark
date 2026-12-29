@@ -4,7 +4,7 @@ import { getCareersKeyStatus } from "@cofounderai/core/careers/connection";
 import { CareersKeyControls } from "./careers-key-controls";
 
 /**
- * PLATFORM-P1-13.2 -- the WonderJobs career-site key behind the public /careers pages.
+ * PLATFORM-P1-13.2 -- the WonderWorks career-site key behind the public /careers pages.
  * A singleton setting, not a list, so no table/mobile-card split applies. The key is shown
  * only as a mask; saves and clears are recorded in Audit Search.
  */
@@ -16,7 +16,7 @@ export default async function PlatformCareersPage() {
     status.source === "saved"
       ? `Saved here${status.updatedAt ? ` · updated ${new Date(status.updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC` : ""}`
       : status.source === "environment"
-        ? "From the WONDERJOBS_CAREERS_KEY environment variable"
+        ? "From the WONDERWORKS_CAREERS_KEY environment variable"
         : "Not set -- the careers page says it isn't set up yet";
 
   return (
@@ -24,7 +24,7 @@ export default async function PlatformCareersPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Careers</h1>
         <p className="text-sm text-zinc-400">
-          WonderJobs runs the jobs and applications behind{" "}
+          WonderWorks runs the jobs and applications behind{" "}
           <Link href="/careers" className="underline hover:text-zinc-200">
             /careers
           </Link>
@@ -45,7 +45,7 @@ export default async function PlatformCareersPage() {
         <span className="text-xs uppercase tracking-wide text-zinc-500">Careers page address</span>
         <code className="break-all text-zinc-100">{careersAddress}</code>
         <p className="text-xs text-zinc-500">
-          In WonderJobs: Hiring → Jobs → Career sites → Add a career site → &quot;On our own website&quot;. Enter this address, then paste the key shown there (it starts with wjcs_ and is shown once).
+          In WonderWorks: Hiring → Jobs → Career sites → Add a career site → &quot;On our own website&quot;. Enter this address, then paste the key shown there (it starts with wjcs_ and is shown once).
         </p>
       </div>
     </div>

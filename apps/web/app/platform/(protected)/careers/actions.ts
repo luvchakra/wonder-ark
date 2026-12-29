@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { clearCareersKey, saveCareersKey } from "@cofounderai/core/careers/connection";
-import { testWonderJobsConnection, type ConnectionTest } from "@cofounderai/core/careers/wonderjobs";
+import { testWonderWorksConnection, type ConnectionTest } from "@cofounderai/core/careers/wonderworks";
 import { requireSuperadmin } from "@cofounderai/core/rbac/platform-admin";
 
 /**
@@ -25,5 +25,5 @@ export async function clearCareersKeyAction(): Promise<{ ok: true } | { ok: fals
 
 export async function testCareersConnectionAction(): Promise<ConnectionTest> {
   await requireSuperadmin();
-  return testWonderJobsConnection();
+  return testWonderWorksConnection();
 }

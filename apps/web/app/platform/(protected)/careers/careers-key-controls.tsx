@@ -25,7 +25,7 @@ import {
 } from "@cofounderai/core/ui/dialog";
 import { Label } from "@cofounderai/core/ui/label";
 import { PasswordInput } from "@cofounderai/core/ui/password-input";
-import type { ConnectionTest } from "@cofounderai/core/careers/wonderjobs";
+import type { ConnectionTest } from "@cofounderai/core/careers/wonderworks";
 import { clearCareersKeyAction, saveCareersKeyAction, testCareersConnectionAction } from "./actions";
 
 // Same hardcoded-dark-chrome overrides every other `/platform` form uses.
@@ -38,14 +38,14 @@ function describeTest(result: ConnectionTest): { tone: "ok" | "bad"; text: strin
     case "connected":
       return { tone: "ok", text: `Connected · ${result.jobs} open ${result.jobs === 1 ? "job" : "jobs"}` };
     case "wrong_key":
-      return { tone: "bad", text: "Wrong key -- WonderJobs answered 401." };
+      return { tone: "bad", text: "Wrong key -- WonderWorks answered 401." };
     case "not_configured":
       return {
         tone: "bad",
-        text: result.reason === "no_key" ? "No key is set." : "WONDERJOBS_BASE_URL isn't an https *.wonderapps.biz address.",
+        text: result.reason === "no_key" ? "No key is set." : "WONDERWORKS_BASE_URL isn't an https *.wonderapps.biz address.",
       };
     default:
-      return { tone: "bad", text: "Unavailable -- WonderJobs couldn't be reached. Try again shortly." };
+      return { tone: "bad", text: "Unavailable -- WonderWorks couldn't be reached. Try again shortly." };
   }
 }
 
@@ -167,7 +167,7 @@ export function CareersKeyControls({ saved, configured }: { saved: boolean; conf
               <AlertDialogHeader>
                 <AlertDialogTitle>Clear the career-site key?</AlertDialogTitle>
                 <AlertDialogDescription className="text-zinc-400">
-                  The careers page then uses WONDERJOBS_CAREERS_KEY if it is set, and otherwise says careers isn&apos;t set up yet.
+                  The careers page then uses WONDERWORKS_CAREERS_KEY if it is set, and otherwise says careers isn&apos;t set up yet.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

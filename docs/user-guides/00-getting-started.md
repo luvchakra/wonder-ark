@@ -516,9 +516,9 @@ its previous rollout, or turns it off when there is none, without a code change.
 reason and are recorded in the flag's history.
 
 The public **Careers** page (`/careers`, linked from the site footer) lists open positions
-and takes applications. WonderJobs runs everything behind it — the jobs, the applications,
+and takes applications. WonderWorks runs everything behind it — the jobs, the applications,
 the emails to applicants and the hiring team, decisions and deletion — and WonderArk stores
-no applicant's details. To connect it, register `https://<your address>/careers` in WonderJobs
+no applicant's details. To connect it, register `https://<your address>/careers` in WonderWorks
 (Hiring → Jobs → Career sites → Add a career site → "On our own website"), then paste the
 career-site key it shows (it starts with `wjcs_`) on **Platform → Careers** and press
 **Test connection**. The key is stored encrypted and shown only as `wjcs_••••••••` plus its

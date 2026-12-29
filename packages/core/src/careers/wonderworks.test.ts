@@ -5,18 +5,18 @@ const { resolveCareersKey } = vi.hoisted(() => ({ resolveCareersKey: vi.fn() }))
 vi.mock("./connection", () => ({ resolveCareersKey }));
 
 const {
-  WONDERJOBS_TIMEOUT_MS,
+  WONDERWORKS_TIMEOUT_MS,
   careerApplicationStatus,
   failureMessage,
   getCareerJob,
   listCareerJobs,
-  resetWonderJobsClientState,
+  resetWonderWorksClientState,
   submitCareerApplication,
-  testWonderJobsConnection,
-  wonderJobsBaseUrl,
-} = await import("./wonderjobs");
+  testWonderWorksConnection,
+  wonderWorksBaseUrl,
+} = await import("./wonderworks");
 
-/** PLATFORM-P1-13.1 -- the server-only WonderJobs client. WonderJobs is always mocked. */
+/** PLATFORM-P1-13.1 -- the server-only WonderWorks client. WonderWorks is always mocked. */
 
 const KEY = "wjcs_test_secret_key_abcd1234";
 
@@ -53,13 +53,13 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
-  resetWonderJobsClientState();
+  resetWonderWorksClientState();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   resolveCareersKey.mockResolvedValue({ state: "ok", key: KEY, source: "saved" });
   vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
-  delete process.env.WONDERJOBS_BASE_URL;
+  delete process.env.WONDERWORKS_BASE_URL;
 });
 
 afterEach(() => {
@@ -73,27 +73,27 @@ function lastHeaders(): Record<string, string> {
 }
 
 describe("base URL", () => {
-  it("is fixed to jobs.wonderapps.biz by default", () => {
-    expect(wonderJobsBaseUrl(undefined)).toBe("https://jobs.wonderapps.biz");
+  it("is fixed to works.wonderapps.biz by default", () => {
+    expect(wonderWorksBaseUrl(undefined)).toBe("https://works.wonderapps.biz");
   });
 
   it("accepts an https *.wonderapps.biz override and keeps only its origin", () => {
-    expect(wonderJobsBaseUrl("https://jobs-test.wonderapps.biz/some/path")).toBe("https://jobs-test.wonderapps.biz");
+    expect(wonderWorksBaseUrl("https://works-test.wonderapps.biz/some/path")).toBe("https://works-test.wonderapps.biz");
   });
 
   it.each([
-    "http://jobs.wonderapps.biz",
+    "http://works.wonderapps.biz",
     "https://wonderapps.biz.evil.example",
-    "https://evil.example/jobs.wonderapps.biz",
-    "https://user:pass@jobs.wonderapps.biz",
-    "https://jobs.wonderapps.biz:8443",
+    "https://evil.example/works.wonderapps.biz",
+    "https://user:pass@works.wonderapps.biz",
+    "https://works.wonderapps.biz:8443",
     "not a url",
   ])("rejects %s", (override) => {
-    expect(wonderJobsBaseUrl(override)).toBeNull();
+    expect(wonderWorksBaseUrl(override)).toBeNull();
   });
 
   it("refuses to call anything when the override is rejected", async () => {
-    process.env.WONDERJOBS_BASE_URL = "https://evil.example";
+    process.env.WONDERWORKS_BASE_URL = "https://evil.example";
     expect(await listCareerJobs()).toEqual({ ok: false, kind: "not_configured", reason: "bad_base_url" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -105,12 +105,12 @@ describe("requests", () => {
     const result = await listCareerJobs();
     expect(result.ok).toBe(true);
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe("https://jobs.wonderapps.biz/api/careers/v1/jobs");
+    expect(url).toBe("https://works.wonderapps.biz/api/careers/v1/jobs");
     expect(lastHeaders().authorization).toBe(`Bearer ${KEY}`);
     expect(init?.cache).toBe("no-store");
   });
 
-  it("reports not configured, without calling WonderJobs, when there is no key", async () => {
+  it("reports not configured, without calling WonderWorks, when there is no key", async () => {
     resolveCareersKey.mockResolvedValue({ state: "missing" });
     expect(await listCareerJobs()).toEqual({ ok: false, kind: "not_configured", reason: "no_key" });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -142,7 +142,7 @@ describe("requests", () => {
         }),
     );
     const pending = getCareerJob("job_1");
-    await vi.advanceTimersByTimeAsync(WONDERJOBS_TIMEOUT_MS - 1);
+    await vi.advanceTimersByTimeAsync(WONDERWORKS_TIMEOUT_MS - 1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(await pending).toEqual({ ok: false, kind: "unavailable" });
@@ -177,7 +177,7 @@ describe("status codes", () => {
   it("maps 401 to a wrong key", async () => {
     fetchMock.mockImplementation(async () => json(401, { error: "Invalid key" }));
     expect(await getCareerJob("job_1")).toEqual({ ok: false, kind: "unauthorized" });
-    expect(await testWonderJobsConnection()).toEqual({ state: "wrong_key" });
+    expect(await testWonderWorksConnection()).toEqual({ state: "wrong_key" });
   });
 
   it("maps 404 to a closed position", async () => {
@@ -187,7 +187,7 @@ describe("status codes", () => {
     expect(result.ok ? "" : failureMessage(result)).toBe("This position is no longer open.");
   });
 
-  it("passes on 400 and 409 messages as WonderJobs wrote them", async () => {
+  it("passes on 400 and 409 messages as WonderWorks wrote them", async () => {
     fetchMock.mockResolvedValueOnce(json(400, { error: "Résumé link must be https." }));
     const bad = await submitCareerApplication("job_1", APPLICATION);
     expect(bad).toEqual({ ok: false, kind: "bad_request", message: "Résumé link must be https." });
@@ -278,13 +278,13 @@ describe("application status", () => {
     const result = await careerApplicationStatus(TOKEN, "view");
     expect(result.ok && result.data.statusLabel).toBe("In review");
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(String(url)).toBe("https://jobs.wonderapps.biz/api/careers/v1/applications/status");
+    expect(String(url)).toBe("https://works.wonderapps.biz/api/careers/v1/applications/status");
     expect(String(url)).not.toContain(TOKEN);
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({ token: TOKEN, action: "view" });
   });
 
-  it("never calls WonderJobs with a malformed token", async () => {
+  it("never calls WonderWorks with a malformed token", async () => {
     expect(await careerApplicationStatus("../../x?y")).toEqual({ ok: false, kind: "not_found" });
     expect(await careerApplicationStatus("")).toEqual({ ok: false, kind: "not_found" });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -300,11 +300,11 @@ describe("application status", () => {
 describe("test connection", () => {
   it("reports the job count when connected", async () => {
     fetchMock.mockResolvedValue(json(200, { site: null, jobs: [JOB, { ...JOB, id: "job_2" }] }));
-    expect(await testWonderJobsConnection()).toEqual({ state: "connected", jobs: 2 });
+    expect(await testWonderWorksConnection()).toEqual({ state: "connected", jobs: 2 });
   });
 
   it("reports unavailable on a 5xx", async () => {
     fetchMock.mockResolvedValue(json(503, {}));
-    expect(await testWonderJobsConnection()).toEqual({ state: "unavailable" });
+    expect(await testWonderWorksConnection()).toEqual({ state: "unavailable" });
   });
 });

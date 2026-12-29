@@ -24,7 +24,7 @@ let platform: FakeSupabase;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  delete process.env.WONDERJOBS_CAREERS_KEY;
+  delete process.env.WONDERWORKS_CAREERS_KEY;
   requireSuperadmin.mockResolvedValue(undefined);
   platform = createFakeSupabase();
   createClient.mockResolvedValue(platform);
@@ -91,7 +91,7 @@ describe("masked on read", () => {
   });
 
   it("falls back to the environment variable, still masked", async () => {
-    process.env.WONDERJOBS_CAREERS_KEY = KEY;
+    process.env.WONDERWORKS_CAREERS_KEY = KEY;
     platform = createFakeSupabase({ rpc: () => ({ data: [], error: null }) });
     createClient.mockResolvedValue(platform);
     const status = await getCareersKeyStatus();
@@ -109,12 +109,12 @@ describe("masked on read", () => {
 describe("resolving the key for a call", () => {
   it("prefers the saved key over the environment", async () => {
     createAdminClient.mockReturnValue(createFakeSupabase({ query: () => ({ data: { encrypted_key: encryptApiKey(KEY) }, error: null }) }));
-    expect(await resolveCareersKey({ WONDERJOBS_CAREERS_KEY: "wjcs_env_key_00000000" })).toEqual({ state: "ok", key: KEY, source: "saved" });
+    expect(await resolveCareersKey({ WONDERWORKS_CAREERS_KEY: "wjcs_env_key_00000000" })).toEqual({ state: "ok", key: KEY, source: "saved" });
   });
 
   it("uses the environment variable only when the database has no key", async () => {
     createAdminClient.mockReturnValue(createFakeSupabase({ query: () => ({ data: null, error: null }) }));
-    expect(await resolveCareersKey({ WONDERJOBS_CAREERS_KEY: "wjcs_env_key_00000000" })).toEqual({
+    expect(await resolveCareersKey({ WONDERWORKS_CAREERS_KEY: "wjcs_env_key_00000000" })).toEqual({
       state: "ok",
       key: "wjcs_env_key_00000000",
       source: "environment",
@@ -124,7 +124,7 @@ describe("resolving the key for a call", () => {
 
   it("does not fall back to the environment when the database read fails", async () => {
     createAdminClient.mockReturnValue(createFakeSupabase({ query: () => ({ data: null, error: { code: "57014" } }) }));
-    expect(await resolveCareersKey({ WONDERJOBS_CAREERS_KEY: "wjcs_env_key_00000000" })).toEqual({ state: "unreadable" });
+    expect(await resolveCareersKey({ WONDERWORKS_CAREERS_KEY: "wjcs_env_key_00000000" })).toEqual({ state: "unreadable" });
   });
 
   it("treats a key encrypted under another secret as unreadable", async () => {

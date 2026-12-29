@@ -1,7 +1,7 @@
 /**
- * PLATFORM-P1-13.1 -- the shapes WonderJobs' career-site API returns, and how the public
+ * PLATFORM-P1-13.1 -- the shapes WonderWorks' career-site API returns, and how the public
  * Careers pages word them. Browser-safe: no key, no fetch, nothing server-only, so the
- * pages and their client components can share it with `wonderjobs.ts`.
+ * pages and their client components can share it with `wonderworks.ts`.
  */
 
 export type CareerWorkMode = "remote" | "hybrid" | "onsite";
@@ -15,7 +15,7 @@ export type CareerJob = {
   salaryMin: number | null;
   salaryMax: number | null;
   currency: string | null;
-  /** Plain text from WonderJobs -- untrusted data, rendered as text, never as HTML. */
+  /** Plain text from WonderWorks -- untrusted data, rendered as text, never as HTML. */
   description: string;
   skills: string[];
   company: string | null;
@@ -24,7 +24,7 @@ export type CareerJob = {
 
 export type CareerSite = {
   name: string | null;
-  /** How long WonderJobs keeps an application after its last update; null when unset. */
+  /** How long WonderWorks keeps an application after its last update; null when unset. */
   retentionMonths: number | null;
 };
 
@@ -55,7 +55,7 @@ export function workModeLabel(mode: CareerWorkMode | null): string | null {
   return mode ? WORK_MODE_LABELS[mode] : null;
 }
 
-/** "full_time" -> "Full-time"; an unknown type is shown as WonderJobs wrote it, tidied. */
+/** "full_time" -> "Full-time"; an unknown type is shown as WonderWorks wrote it, tidied. */
 export function jobTypeLabel(jobType: string | null): string | null {
   if (!jobType) return null;
   return JOB_TYPE_LABELS[jobType] ?? jobType.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -85,7 +85,7 @@ export function descriptionParagraphs(text: string): string[] {
     .filter(Boolean);
 }
 
-/** The consent line on the apply form. With no retention period from WonderJobs, the
+/** The consent line on the apply form. With no retention period from WonderWorks, the
  * period is left out rather than invented. */
 export function consentText(brandName: string, retentionMonths: number | null): string {
   const base = `I agree that ${brandName} stores my application to consider me for this and similar roles`;

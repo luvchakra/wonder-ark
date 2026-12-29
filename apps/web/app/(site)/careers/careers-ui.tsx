@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import Link from "@cofounderai/core/navigation/link";
 import { jobTypeLabel, salaryLabel, workModeLabel, type CareerJob } from "@cofounderai/core/careers/format";
-import type { WonderJobsFailure } from "@cofounderai/core/careers/wonderjobs";
+import type { WonderWorksFailure } from "@cofounderai/core/careers/wonderworks";
 
 /**
  * PLATFORM-P1-13.1 -- the pieces the three Careers pages share. Every job value here came
- * from WonderJobs and is rendered as text (React escapes it), never as HTML.
+ * from WonderWorks and is rendered as text (React escapes it), never as HTML.
  */
 
 export function CareersShell({ children }: { children: ReactNode }) {
@@ -81,24 +81,24 @@ export function SkillChips({ skills }: { skills: string[] }) {
 }
 
 /** What the admin note says for a failure, or null when there is nothing an admin can fix. */
-export function adminReason(failure: WonderJobsFailure): ReactNode | null {
+export function adminReason(failure: WonderWorksFailure): ReactNode | null {
   const settings = (
     <Link href="/platform/careers" className="font-medium text-landing-accent underline-offset-2 hover:underline">
       Platform → Careers
     </Link>
   );
   if (failure.kind === "not_configured" && failure.reason === "no_key") {
-    return <>No WonderJobs career-site key is saved and WONDERJOBS_CAREERS_KEY isn&apos;t set. Add the key in {settings}.</>;
+    return <>No WonderWorks career-site key is saved and WONDERWORKS_CAREERS_KEY isn&apos;t set. Add the key in {settings}.</>;
   }
   if (failure.kind === "not_configured") {
-    return <>WONDERJOBS_BASE_URL isn&apos;t an https *.wonderapps.biz address, so nothing is called. Remove or fix it.</>;
+    return <>WONDERWORKS_BASE_URL isn&apos;t an https *.wonderapps.biz address, so nothing is called. Remove or fix it.</>;
   }
-  if (failure.kind === "unauthorized") return <>WonderJobs rejected the career-site key (401). Check it in {settings}.</>;
+  if (failure.kind === "unauthorized") return <>WonderWorks rejected the career-site key (401). Check it in {settings}.</>;
   return null;
 }
 
 /** The page-level state for a failed read: set-up, busy or unavailable. */
-export function FailureNotice({ failure, isAdmin, retryHref }: { failure: WonderJobsFailure; isAdmin: boolean; retryHref: string }) {
+export function FailureNotice({ failure, isAdmin, retryHref }: { failure: WonderWorksFailure; isAdmin: boolean; retryHref: string }) {
   const adminNote = isAdmin ? adminReason(failure) : null;
   if (failure.kind === "not_configured") {
     return <CareersNotice title="Careers isn't set up yet" adminNote={adminNote} />;

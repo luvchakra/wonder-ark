@@ -9,7 +9,7 @@
  * breaks while values are moved over.
  *
  * Not here: the AI provider keys (the AI Providers page), the payment providers' keys
- * (Billing → Providers) and the WonderJobs career-site key (Careers) already have audited,
+ * (Billing → Providers) and the WonderWorks career-site key (Careers) already have audited,
  * encrypted homes of their own on the portal.
  *
  * Pure data, no server import: the page's client components read the labels from here.

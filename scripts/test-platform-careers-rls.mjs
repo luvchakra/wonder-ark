@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * RLS + behaviour test for PLATFORM-P1-13.1 / PLATFORM-P1-13.2 (the public Careers pages'
- * WonderJobs connection, 20261021100000_platform_careers_connection.sql).
+ * WonderWorks connection, 20261021100000_platform_careers_connection.sql).
  *
  * What this proves:
  *   - the career-site key's table is unreachable from anon and authenticated (superadmins
