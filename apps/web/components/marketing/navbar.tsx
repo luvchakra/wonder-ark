@@ -21,7 +21,7 @@ const NAV_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#faq", label: "Questions" },
   { href: "/pricing", label: "Pricing" },
-  // PLATFORM-P1-13.1: open positions, from WonderJobs.
+  // PLATFORM-P1-13.1: open positions, from WonderWorks.
   { href: "/careers", label: "Careers" },
 ];
 

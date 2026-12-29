@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@cofounderai/core/navigation/link";
-import { careerApplicationStatus, failureMessage } from "@cofounderai/core/careers/wonderjobs";
+import { careerApplicationStatus, failureMessage } from "@cofounderai/core/careers/wonderworks";
 import { careersRateLimited } from "@/lib/careers-rate-limit";
 import { CareersNotice, CareersShell } from "../careers-ui";
 import { WithdrawForm } from "./withdraw-form";
@@ -20,8 +20,8 @@ type Props = { searchParams: Promise<{ t?: string | string[] }> };
 const NOT_FOUND_TITLE = "We couldn't find that application. Use the link in your email.";
 
 /**
- * PLATFORM-P1-13.1 -- an applicant's own status, from the link in WonderJobs' email. The
- * token is read here, on this app's server, and sent to WonderJobs in a request body --
+ * PLATFORM-P1-13.1 -- an applicant's own status, from the link in WonderWorks' email. The
+ * token is read here, on this app's server, and sent to WonderWorks in a request body --
  * never in a URL this server requests.
  */
 export default async function ApplicationStatusPage({ searchParams }: Props) {

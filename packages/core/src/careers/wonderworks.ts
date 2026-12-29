@@ -6,30 +6,30 @@ import type { ApplicationInput } from "./application-input";
 import type { ApplicationStatus, CareerJob, CareerSite } from "./format";
 
 /**
- * PLATFORM-P1-13.1 -- the server-only client for WonderJobs' career-site API
- * (https://jobs.wonderapps.biz/api/careers/v1). WonderJobs owns the jobs, the
+ * PLATFORM-P1-13.1 -- the server-only client for WonderWorks' career-site API
+ * (https://works.wonderapps.biz/api/careers/v1). WonderWorks owns the jobs, the
  * applications, every email, reminders, decisions and deletion; this app shows its data
  * and forwards what an applicant submits, and stores none of it.
  *
  * - `import "server-only"` makes a client bundle that reaches this file fail the build; the
  *   key is read from `connection.ts` on the server immediately before each call and only
  *   ever leaves this process in the Authorization header.
- * - The base URL is fixed. `WONDERJOBS_BASE_URL` may point at another https
+ * - The base URL is fixed. `WONDERWORKS_BASE_URL` may point at another https
  *   `*.wonderapps.biz` host (tests, staging); anything else is refused, not followed.
  * - 8 s timeout per attempt. A GET is retried once on a network error or a 5xx; a POST is
- *   never retried (WonderJobs may already have acted). A 429 is "busy": nothing more is
+ *   never retried (WonderWorks may already have acted). A 429 is "busy": nothing more is
  *   sent until its retry-after has passed.
  * - Every request is no-store. Only the job list is cached, in memory, for 60 s.
  * - Logs carry the operation, the job id, the status code and the time taken -- never a
  *   body, an email, a token or the key.
  */
 
-export const WONDERJOBS_BASE_URL = "https://jobs.wonderapps.biz";
-export const WONDERJOBS_TIMEOUT_MS = 8_000;
+export const WONDERWORKS_BASE_URL = "https://works.wonderapps.biz";
+export const WONDERWORKS_TIMEOUT_MS = 8_000;
 const JOBS_CACHE_MS = 60_000;
 const DEFAULT_RETRY_AFTER_S = 30;
 
-export type WonderJobsFailure =
+export type WonderWorksFailure =
   | { ok: false; kind: "not_configured"; reason: "no_key" | "bad_base_url" }
   | { ok: false; kind: "unauthorized" }
   | { ok: false; kind: "not_found" }
@@ -38,10 +38,10 @@ export type WonderJobsFailure =
   | { ok: false; kind: "busy"; retryAfterSeconds: number }
   | { ok: false; kind: "unavailable" };
 
-export type WonderJobsResult<T> = { ok: true; data: T } | WonderJobsFailure;
+export type WonderWorksResult<T> = { ok: true; data: T } | WonderWorksFailure;
 
-/** What a person is told for each failure. 400 and 409 carry WonderJobs' own message. */
-export function failureMessage(failure: WonderJobsFailure): string {
+/** What a person is told for each failure. 400 and 409 carry WonderWorks' own message. */
+export function failureMessage(failure: WonderWorksFailure): string {
   switch (failure.kind) {
     case "bad_request":
     case "conflict":
@@ -57,10 +57,10 @@ export function failureMessage(failure: WonderJobsFailure): string {
   }
 }
 
-/** The WonderJobs origin to call, or null when an override is not an https *.wonderapps.biz host. */
-export function wonderJobsBaseUrl(override: string | undefined = process.env.WONDERJOBS_BASE_URL): string | null {
+/** The WonderWorks origin to call, or null when an override is not an https *.wonderapps.biz host. */
+export function wonderWorksBaseUrl(override: string | undefined = process.env.WONDERWORKS_BASE_URL): string | null {
   const raw = override?.trim();
-  if (!raw) return WONDERJOBS_BASE_URL;
+  if (!raw) return WONDERWORKS_BASE_URL;
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
@@ -72,7 +72,7 @@ export function wonderJobsBaseUrl(override: string | undefined = process.env.WON
 }
 
 // ---------------------------------------------------------------------------------------
-// Response shapes. WonderJobs' data is untrusted input like any other: parsed, bounded,
+// Response shapes. WonderWorks' data is untrusted input like any other: parsed, bounded,
 // and a job that doesn't fit is dropped rather than shown half-broken.
 // ---------------------------------------------------------------------------------------
 
@@ -152,18 +152,18 @@ const statusSchema = z.object({
 
 type Raw = { status: number; body: unknown; retryAfter: string | null };
 
-/** Set by a 429; until then nothing is sent and callers are told WonderJobs is busy. */
+/** Set by a 429; until then nothing is sent and callers are told WonderWorks is busy. */
 let busyUntil = 0;
 let jobsCache: { cacheKey: string; expiresAt: number; value: { site: CareerSite; jobs: CareerJob[] } } | null = null;
 
 /** Test hook: forget the job-list cache and any 429 back-off. */
-export function resetWonderJobsClientState(): void {
+export function resetWonderWorksClientState(): void {
   busyUntil = 0;
   jobsCache = null;
 }
 
 function log(op: string, jobId: string | null, status: number | "timeout" | "network", startedAt: number): void {
-  console.info("careers: wonderjobs", { op, jobId, status, ms: Date.now() - startedAt });
+  console.info("careers: wonderworks", { op, jobId, status, ms: Date.now() - startedAt });
 }
 
 function retryAfterSeconds(header: string | null): number {
@@ -178,7 +178,7 @@ function retryAfterSeconds(header: string | null): number {
 /** One attempt, body included, inside the timeout. Throws on a network error or timeout. */
 async function attempt(url: string, init: RequestInit): Promise<Raw> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), WONDERJOBS_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), WONDERWORKS_TIMEOUT_MS);
   try {
     const res = await fetch(url, { ...init, signal: controller.signal, cache: "no-store", redirect: "error" });
     const raw = await res.text();
@@ -203,12 +203,12 @@ function peopleMessage(body: unknown, fallback: string): string {
 
 type Request = { op: string; method: "GET" | "POST"; path: string; jobId?: string | null; body?: unknown };
 
-type Connection = { base: string; key: string } | Extract<WonderJobsFailure, { kind: "not_configured" | "unavailable" }>;
+type Connection = { base: string; key: string } | Extract<WonderWorksFailure, { kind: "not_configured" | "unavailable" }>;
 
 async function connection(): Promise<Connection> {
-  const base = wonderJobsBaseUrl();
+  const base = wonderWorksBaseUrl();
   if (!base) {
-    console.error("careers: WONDERJOBS_BASE_URL is not an https *.wonderapps.biz address; refusing to call it");
+    console.error("careers: WONDERWORKS_BASE_URL is not an https *.wonderapps.biz address; refusing to call it");
     return { ok: false, kind: "not_configured", reason: "bad_base_url" };
   }
   const resolved = await resolveCareersKey();
@@ -217,7 +217,7 @@ async function connection(): Promise<Connection> {
   return { base, key: resolved.key };
 }
 
-async function send(conn: { base: string; key: string }, req: Request): Promise<WonderJobsResult<Raw>> {
+async function send(conn: { base: string; key: string }, req: Request): Promise<WonderWorksResult<Raw>> {
   if (Date.now() < busyUntil) {
     return { ok: false, kind: "busy", retryAfterSeconds: Math.ceil((busyUntil - Date.now()) / 1000) };
   }
@@ -265,7 +265,7 @@ async function send(conn: { base: string; key: string }, req: Request): Promise<
   return { ok: false, kind: "unavailable" };
 }
 
-async function call(req: Request): Promise<WonderJobsResult<Raw>> {
+async function call(req: Request): Promise<WonderWorksResult<Raw>> {
   const conn = await connection();
   if ("ok" in conn) return conn;
   return send(conn, req);
@@ -278,7 +278,7 @@ const JOB_ID = /^[A-Za-z0-9_-]{1,128}$/;
 // ---------------------------------------------------------------------------------------
 
 /** The open jobs linked to this career site. Cached in memory for up to 60 s per key. */
-export async function listCareerJobs(): Promise<WonderJobsResult<{ site: CareerSite; jobs: CareerJob[] }>> {
+export async function listCareerJobs(): Promise<WonderWorksResult<{ site: CareerSite; jobs: CareerJob[] }>> {
   const conn = await connection();
   if ("ok" in conn) return conn;
   const cacheKey = createHash("sha256").update(`${conn.base}\n${conn.key}`).digest("hex");
@@ -292,7 +292,7 @@ export async function listCareerJobs(): Promise<WonderJobsResult<{ site: CareerS
   return { ok: true, data: value };
 }
 
-export async function getCareerJob(id: string): Promise<WonderJobsResult<{ site: CareerSite; job: CareerJob }>> {
+export async function getCareerJob(id: string): Promise<WonderWorksResult<{ site: CareerSite; job: CareerJob }>> {
   if (!JOB_ID.test(id)) return { ok: false, kind: "not_found" };
   const result = await call({ op: "get_job", method: "GET", path: `/jobs/${encodeURIComponent(id)}`, jobId: id });
   if (!result.ok) return result;
@@ -303,10 +303,10 @@ export async function getCareerJob(id: string): Promise<WonderJobsResult<{ site:
 }
 
 /**
- * Forwards an application. Success only on a 200 that says `ok: true` -- WonderJobs has
+ * Forwards an application. Success only on a 200 that says `ok: true` -- WonderWorks has
  * then stored it and emailed the applicant and the hiring team. Never retried.
  */
-export async function submitCareerApplication(jobId: string, input: ApplicationInput): Promise<WonderJobsResult<{ id: string | null }>> {
+export async function submitCareerApplication(jobId: string, input: ApplicationInput): Promise<WonderWorksResult<{ id: string | null }>> {
   if (!JOB_ID.test(jobId)) return { ok: false, kind: "not_found" };
   const result = await call({
     op: "apply",
@@ -330,7 +330,7 @@ const TOKEN = /^[A-Za-z0-9._~-]{8,512}$/;
 export async function careerApplicationStatus(
   token: string,
   action: "view" | "withdraw" = "view",
-): Promise<WonderJobsResult<ApplicationStatus>> {
+): Promise<WonderWorksResult<ApplicationStatus>> {
   if (!TOKEN.test(token)) return { ok: false, kind: "not_found" };
   const result = await call({ op: `status_${action}`, method: "POST", path: "/applications/status", body: { token, action } });
   if (!result.ok) return result;
@@ -346,7 +346,7 @@ export type ConnectionTest =
   | { state: "unavailable" };
 
 /** The console's "Test connection": one uncached GET /jobs with the key in use. */
-export async function testWonderJobsConnection(): Promise<ConnectionTest> {
+export async function testWonderWorksConnection(): Promise<ConnectionTest> {
   const result = await call({ op: "test_connection", method: "GET", path: "/jobs" });
   if (result.ok) return { state: "connected", jobs: parseJobs(result.data.body).length };
   if (result.kind === "unauthorized") return { state: "wrong_key" };

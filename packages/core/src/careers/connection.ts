@@ -6,17 +6,17 @@ import { decryptApiKey, encryptApiKey } from "../crypto/api-key";
 import { requireSuperadmin } from "../rbac/platform-admin";
 
 /**
- * PLATFORM-P1-13.2 -- the WonderJobs career-site key (wjcs_...), set by a superadmin on
+ * PLATFORM-P1-13.2 -- the WonderWorks career-site key (wjcs_...), set by a superadmin on
  * /platform/careers without a redeploy. Stored encrypted (`platform.careers_connection`,
  * migration 20261021100000) and never read back to a browser: the console only ever sees
  * a mask built from the last four characters. Saves and clears go through superadmin-
  * checked SQL functions that record who and when in `platform.audit_log`, with the last
  * four characters only.
  *
- * `WONDERJOBS_CAREERS_KEY` is the fallback when the database has no key.
+ * `WONDERWORKS_CAREERS_KEY` is the fallback when the database has no key.
  */
 
-export const CAREERS_KEY_ENV = "WONDERJOBS_CAREERS_KEY";
+export const CAREERS_KEY_ENV = "WONDERWORKS_CAREERS_KEY";
 
 export function maskCareersKey(last4: string): string {
   return `wjcs_••••••••${last4}`;
@@ -84,7 +84,7 @@ export type ResolvedCareersKey =
   | { state: "unreadable" };
 
 /**
- * The key to call WonderJobs with, read with the service role immediately before the call.
+ * The key to call WonderWorks with, read with the service role immediately before the call.
  * Server-only; never returned to a page or an action's result.
  */
 export async function resolveCareersKey(env: Record<string, string | undefined> = process.env): Promise<ResolvedCareersKey> {

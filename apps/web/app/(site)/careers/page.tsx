@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "@cofounderai/core/navigation/link";
 import { ArrowRight } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
-import { listCareerJobs } from "@cofounderai/core/careers/wonderjobs";
+import { listCareerJobs } from "@cofounderai/core/careers/wonderworks";
 import { CareersNotice, CareersShell, FailureNotice, JobFacts, SkillChips } from "./careers-ui";
 import { viewerIsPlatformAdmin } from "./viewer";
 
@@ -16,13 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Read per request: the job list comes from WonderJobs (no-store, cached in memory for at
+// Read per request: the job list comes from WonderWorks (no-store, cached in memory for at
 // most 60 s by the client), and admins are told why careers isn't working.
 export const dynamic = "force-dynamic";
 
 /**
- * PLATFORM-P1-13.1 -- the open jobs WonderJobs has linked to this career site. Nothing
- * here is sample data: with no jobs the page says so, and when WonderJobs can't be read
+ * PLATFORM-P1-13.1 -- the open jobs WonderWorks has linked to this career site. Nothing
+ * here is sample data: with no jobs the page says so, and when WonderWorks can't be read
  * the page says that instead.
  */
 export default async function CareersPage() {

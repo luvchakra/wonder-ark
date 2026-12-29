@@ -585,7 +585,7 @@ Holding every provider key in WonderWorks means WonderWorks passes provider data
 1. **Who pays for paid lookups, and what does each WonderArk business get?** Free tiers will not stretch across tenants: [Hunter's free plan is 50 credits a month](https://help.hunter.io/en/articles/6001212-plans-overview) and [Apollo's is 900 a year](https://www.enrich.so/blog/apollo-pricing-breakdown), for the whole platform. The spec defaults to 50 paid units per business per month and a platform cap. Set the real numbers, and decide whether paid lookups belong to a WonderArk plan tier.
 2. **Which countries does open-data collection cover after India?**
 3. **Where does the public sign-up page live?** The spec uses WonderArk's existing public routes. A custom domain per business would be a later feature.
-4. **Should your own apps push sign-ups in directly?** WonderHome, WonderJobs and Wonder Creator could send their waitlists to WonderArk through a keyed endpoint. It is left out of this week; say if you want it added after B5.
+4. **Should your own apps push sign-ups in directly?** WonderHome, WonderWorks and Wonder Creator could send their waitlists to WonderArk through a keyed endpoint. It is left out of this week; say if you want it added after B5.
 
 Figures in this section come from pages found by search on 11 Nov 2026, not from the vendors' own pricing pages. Confirm them before budgeting.
 

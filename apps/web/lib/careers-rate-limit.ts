@@ -13,7 +13,7 @@ import { createAdminClient } from "@cofounderai/core/db/admin";
  * encryption secret so the hash can't be reversed by trying every IPv4 address.
  *
  * This throttles abuse; it is not an authorization check. If the counter can't be reached
- * the request goes through (WonderJobs applies its own limit and answers 429).
+ * the request goes through (WonderWorks applies its own limit and answers 429).
  */
 
 export type CareersRateBucket = "apply" | "status";
