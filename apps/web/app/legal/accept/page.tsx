@@ -2,7 +2,7 @@ import Link from "@cofounderai/core/navigation/link";
 import { redirect } from "next/navigation";
 import { FileCheck } from "lucide-react";
 import { createClient } from "@cofounderai/core/db/server";
-import { LEGAL_DOCUMENT_LABELS, getPendingLegalAcceptances } from "@cofounderai/core/privacy/legal-acceptance";
+import { LEGAL_DOCUMENT_LABELS, canBeIgnored, getPendingLegalAcceptances } from "@cofounderai/core/privacy/legal-acceptance";
 import { formatDate } from "@cofounderai/core/lib/format";
 import { WonderArkLogo } from "@cofounderai/core/shell/wonderark-logo";
 import { AcceptLegalButton } from "./accept-legal-button";
@@ -21,7 +21,8 @@ export default async function AcceptLegalPage() {
   if (!claims?.claims) redirect("/login");
 
   const pending = await getPendingLegalAcceptances();
-  if (pending.length === 0) redirect("/dashboard");
+  // An updated Privacy Policy alone is asked about in a bar inside the app instead.
+  if (pending.length === 0 || canBeIgnored(pending)) redirect("/dashboard");
   // A document they never accepted is named in full, so the short update line is only for updates.
   const updated = pending.every((p) => p.ever_accepted);
 

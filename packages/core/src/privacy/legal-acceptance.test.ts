@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pendingAcceptances, type LegalStatusRow } from "./legal-acceptance";
+import { canBeIgnored, pendingAcceptances, type LegalStatusRow } from "./legal-acceptance";
 
 // PLATFORM-P1-09.4: who is asked to accept what.
 const row = (over: Partial<LegalStatusRow>): LegalStatusRow => ({
@@ -31,5 +31,27 @@ describe("pendingAcceptances", () => {
 
   it("asks nothing when nothing is published", () => {
     expect(pendingAcceptances([])).toEqual([]);
+  });
+});
+
+describe("canBeIgnored", () => {
+  const privacyUpdate = row({ document: "privacy", ever_accepted: true });
+
+  it("lets people ignore an updated Privacy Policy", () => {
+    expect(canBeIgnored([privacyUpdate])).toBe(true);
+  });
+
+  it("doesn't let people ignore new Terms, alone or with a new Privacy Policy", () => {
+    expect(canBeIgnored([row({ ever_accepted: true })])).toBe(false);
+    expect(canBeIgnored([row({ ever_accepted: true }), privacyUpdate])).toBe(false);
+  });
+
+  it("doesn't let people ignore a first acceptance of either document", () => {
+    expect(canBeIgnored([row({ document: "privacy" })])).toBe(false);
+    expect(canBeIgnored([row({}), privacyUpdate])).toBe(false);
+  });
+
+  it("has nothing to ignore when nothing is pending", () => {
+    expect(canBeIgnored([])).toBe(false);
   });
 });

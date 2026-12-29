@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { createClient } from "@cofounderai/core/db/server";
-import { getPendingLegalAcceptances } from "@cofounderai/core/privacy/legal-acceptance";
+import { canBeIgnored, getPendingLegalAcceptances } from "@cofounderai/core/privacy/legal-acceptance";
 import { getHostBusiness, getRequestHost } from "@/lib/org-host";
 import { isFeedbackEnabled } from "@cofounderai/core/feedback/submit";
 import { getAnnouncementsByBusiness } from "@cofounderai/core/announcements/active";
@@ -33,6 +33,7 @@ import { getAlerts as getFsmAlerts } from "@cofounderai/module-fsm/contract/inde
 import { getAlerts as getCrmAlerts } from "@cofounderai/module-crm/contract/index";
 import { getAlerts as getGstAlerts } from "@cofounderai/module-gst/contract/index";
 import { DashboardChrome } from "@/components/dashboard/dashboard-chrome";
+import { PrivacyUpdateBar } from "@/components/legal/privacy-update-bar";
 import { createBusinessAction, createBusinessFromWebsiteAction } from "@/app/(dashboard)/dashboard/actions";
 
 /** Signed-in pages are never indexed or followed by any crawler (AI or search). */
@@ -186,7 +187,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       return [];
     }),
   ]);
-  if (pendingLegal.length > 0) redirect("/legal/accept");
+  // An updated Privacy Policy alone shows as a bar they can ignore; the rest must be accepted.
+  const privacyUpdate = canBeIgnored(pendingLegal) ? pendingLegal[0] : null;
+  if (pendingLegal.length > 0 && !privacyUpdate) redirect("/legal/accept");
 
   // PLATFORM-P1-10.1/10.2: on an organization's address, a paused organization (suspended, or
   // disabled by its owner) is closed to everyone (owner decision 2026-10-13: hidden and
@@ -266,6 +269,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       feedbackEnabled={feedbackEnabled}
     >
       {children}
+      {privacyUpdate ? <PrivacyUpdateBar userId={user.id} versionId={privacyUpdate.version_id} /> : null}
     </DashboardChrome>
   );
 }

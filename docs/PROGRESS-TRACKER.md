@@ -416,7 +416,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-09.1` | Terms & Privacy Version | ✅ Done | `apps/web/app/platform/(protected)/legal/actions.ts` +11 |
 | `PLATFORM-P1-09.2` | Cookie / Consent Configuration | ✅ Done | `apps/web/app/platform/(protected)/legal/page.tsx` +3 |
 | `PLATFORM-P1-09.3` | Legal Link Management | ✅ Done | `supabase/migrations/20260911020000_platform_login_branding.sql` |
-| `PLATFORM-P1-09.4` | Policy Acceptance Tracking | ✅ Done | `apps/web/app/(auth)/actions.test.ts` +15 |
+| `PLATFORM-P1-09.4` | Policy Acceptance Tracking | ✅ Done | `apps/web/app/(auth)/actions.test.ts` +16 |
 
 ### Platform Security Controls
 

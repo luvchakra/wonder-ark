@@ -32,6 +32,13 @@ export function pendingAcceptances(rows: LegalStatusRow[]): LegalStatusRow[] {
   return rows.filter((r) => !r.accepted && (r.requires_acceptance || !r.ever_accepted));
 }
 
+/** An updated Privacy Policy on its own is only asked about, in a bar people can ignore (owner,
+ * 2026-12-29). Anything else -- new Terms, or a first acceptance of either document -- must be
+ * accepted on the full page before going on. */
+export function canBeIgnored(pending: LegalStatusRow[]): boolean {
+  return pending.length > 0 && pending.every((p) => p.document === "privacy" && p.ever_accepted);
+}
+
 export async function getMyLegalStatus(): Promise<LegalStatusRow[]> {
   const supabase = await createClient({ schema: "platform" });
   const { data, error } = await supabase.rpc("my_legal_status");

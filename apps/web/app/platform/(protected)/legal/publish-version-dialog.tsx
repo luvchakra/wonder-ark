@@ -96,8 +96,10 @@ export function PublishVersionDialog({ defaultDocument }: { defaultDocument: "te
           <label className="flex items-start gap-2 text-sm text-zinc-200">
             <Checkbox checked={requiresAcceptance} onCheckedChange={(c) => setRequiresAcceptance(c === true)} className="mt-0.5" />
             <span>
-              Users must accept it
-              <span className="block text-xs text-zinc-400">Everyone is asked on their next visit. Leave off for a typo fix.</span>
+              {document === "terms" ? "Users must accept it" : "Ask users to agree to it"}
+              <span className="block text-xs text-zinc-400">
+                {document === "terms" ? "Everyone is asked on their next visit." : "Everyone sees a bar on their next visit, and can say no."} Leave off for a typo fix.
+              </span>
             </span>
           </label>
           {error ? (
