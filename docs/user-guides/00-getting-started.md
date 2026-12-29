@@ -432,8 +432,8 @@ chips in the business switcher.
 An address nobody uses shows "No organization at this address"; a paused organization's
 address says so and refuses sign-in.
 
-When WonderArk updates its Terms or Privacy Policy, you're asked to accept the new version
-("We've updated our terms", **I agree**) before continuing. Platform notices for your
+When WonderArk updates its Terms or Privacy Policy, one line says so and links
+to the new text. Press **I agree** to continue, or **Sign out instead**. Platform notices for your
 business — information, maintenance, warnings — appear as a banner at the top.
 
 ## 13. Connecting an AI agent (MCP server)
