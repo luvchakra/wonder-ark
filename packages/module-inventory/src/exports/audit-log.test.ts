@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.listAuditLogForBusiness.mockResolvedValue([ENTRY]);
   mocks.listAuditLogForExport.mockResolvedValue([ENTRY, { ...ENTRY, id: "e2", actor_id: null, before: null, after: { quantity: 5, reason: "cycle count" }, action: "stock.adjusted", entity_type: "stock_movement" }]);
-  mocks.listAuditActors.mockResolvedValue([{ id: "u1", name: "Kunal" }]);
+  mocks.listAuditActors.mockResolvedValue([{ id: "u1", name: "Rohan" }]);
 });
 
 describe("inventory.audit-log (EXP-INV-12)", () => {
@@ -61,7 +61,7 @@ describe("inventory.audit-log (EXP-INV-12)", () => {
     const workbook = await inventoryAuditLogExport.load(exportContext({ scope: "all" }), parseAuditFilters(requestParams()));
     expect(headers(workbook, "Audit Log")).toEqual(["Timestamp", "Actor", "Entity", "Action", "Entity ID", "Summary"]);
     const [first, second] = rowsOf(workbook, "Audit Log");
-    expect(first).toMatchObject({ Actor: "Kunal", Entity: "Document", Action: "Document status changed", "Entity ID": "doc-1", Summary: "status: draft -> approved, api_key changed, config changed" });
+    expect(first).toMatchObject({ Actor: "Rohan", Entity: "Document", Action: "Document status changed", "Entity ID": "doc-1", Summary: "status: draft -> approved, api_key changed, config changed" });
     expect(second).toMatchObject({ Actor: "System", Entity: "Stock Movement", Action: "Stock adjusted", Summary: "quantity: 5, reason: cycle count" });
     const text = serialized(workbook);
     for (const secret of ["sk_live", "nested-secret"]) expect(text).not.toContain(secret);

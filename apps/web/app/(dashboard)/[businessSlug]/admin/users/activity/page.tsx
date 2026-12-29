@@ -27,7 +27,7 @@ const FILTERS = [
 
 const RELEVANT = /^(member|role|ownership)\./;
 
-/** Sentence form for this feed ("Kunal changed the role of Priya"); the audit page's own
+/** Sentence form for this feed ("Rohan changed the role of Priya"); the audit page's own
  * noun labels live in core/audit/format.ts. */
 const VERB: Record<string, string> = {
   "member.invited": "invited",

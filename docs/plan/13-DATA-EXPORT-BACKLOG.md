@@ -211,11 +211,11 @@ Example:
 If CRM Opportunities is filtered to:
 
 ```text
-Owner = Kunal
+Owner = Rohan
 Stage = Qualified
 ```
 
-the export must contain all Qualified opportunities owned by Kunal, not merely the 25 currently rendered rows.
+the export must contain all Qualified opportunities owned by Rohan, not merely the 25 currently rendered rows.
 
 ---
 

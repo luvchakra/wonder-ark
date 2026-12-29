@@ -43,7 +43,7 @@ function followUp(overrides: Record<string, unknown>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.listEmployeeOptions.mockResolvedValue([{ id: "emp-1", full_name: "Kunal", email: null }]);
+  mocks.listEmployeeOptions.mockResolvedValue([{ id: "emp-1", full_name: "Rohan", email: null }]);
   mocks.listFollowUpQueueForExport.mockResolvedValue([
     followUp({ id: "f1", partyName: "Asha", source: "whatsapp", channel: "whatsapp", priority: "high", owner_id: "emp-1", due_at: new Date(Date.now() - 5 * DAY).toISOString() }),
     followUp({ id: "f2", reviewSummary: "★★☆☆☆ review from Ravi", source: null, channel: "google_business_profile" }),
@@ -87,7 +87,7 @@ describe("crm.follow-ups (EXP-CRM-07)", () => {
     expect(headers(workbook, "Follow-ups")).toEqual(["Contact", "Context", "Source", "Channel", "Priority", "Due", "Overdue", "Owner", "Status", "Completed"]);
     const rows = rowsOf(workbook, "Follow-ups");
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toMatchObject({ Contact: "Asha", Source: "WhatsApp", Channel: "WhatsApp", Priority: "High", Overdue: true, Owner: "Kunal", Status: "Pending", Completed: null });
+    expect(rows[0]).toMatchObject({ Contact: "Asha", Source: "WhatsApp", Channel: "WhatsApp", Priority: "High", Overdue: true, Owner: "Rohan", Status: "Pending", Completed: null });
     expect(rows[1]).toMatchObject({ Contact: "★★☆☆☆ review from Ravi", Context: "", Source: "", Channel: "Google Business Profile", Owner: "Unassigned" });
     expect(rows[2]).toMatchObject({ Contact: "Meera", Context: "Waitlist: Drill", Source: "Referral" });
   });

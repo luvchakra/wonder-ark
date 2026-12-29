@@ -46,7 +46,7 @@ const LEADS = [
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.listLeadsForExport.mockResolvedValue(LEADS);
-  mocks.listEmployeeOptions.mockResolvedValue([{ id: "emp-1", full_name: "Kunal", email: "kunal@example.com" }]);
+  mocks.listEmployeeOptions.mockResolvedValue([{ id: "emp-1", full_name: "Rohan", email: "rohan@example.com" }]);
   mocks.listPartiesForExport.mockResolvedValue(
     new Map([
       ["party-1", { id: "party-1", name: "Acme Pvt Ltd", kind: "company", email: "buy@acme.test", phone: "+91 98" }],
@@ -81,7 +81,7 @@ describe("crm.leads (EXP-CRM-02)", () => {
       Email: "buy@acme.test",
       Source: "Existing customer",
       Status: "Qualified",
-      Owner: "Kunal",
+      Owner: "Rohan",
     });
     expect(second).toMatchObject({ Contact: "Asha", Company: "", Email: "", Phone: "", Source: "WhatsApp", Status: "New", Owner: "Unassigned" });
   });

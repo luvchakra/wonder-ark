@@ -315,7 +315,7 @@ Example:
 │ Finance                  ›  │
 │                             │
 │ ─────────────────────────── │
-│ KC  Kunal Chakraborty       │
+│ RM  Rohan Mehta             │
 └─────────────────────────────┘
 ```
 

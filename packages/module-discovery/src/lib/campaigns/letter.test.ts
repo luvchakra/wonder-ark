@@ -45,6 +45,6 @@ describe("asLetter (DISC-CAMP-P0-03.3)", () => {
 describe("oneName", () => {
   it("signs once when the sender is the business, and keeps two different names", () => {
     expect(oneName("Best regards,\nWonderApps\nWonder Apps")).toBe("Best regards,\nWonder Apps");
-    expect(oneName("Best regards,\nKunal\nWonder Apps")).toBe("Best regards,\nKunal\nWonder Apps");
+    expect(oneName("Best regards,\nRohan\nWonder Apps")).toBe("Best regards,\nRohan\nWonder Apps");
   });
 });

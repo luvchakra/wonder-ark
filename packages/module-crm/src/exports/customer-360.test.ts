@@ -64,7 +64,7 @@ beforeEach(() => {
     calculatedAt: "2026-09-24T00:00:00Z",
     signals: [{ key: "k", label: "Discovery buying signals", points: 10, maxPoints: 20, evidence: "2 signals" }],
   });
-  mocks.listEmployeeOptions.mockResolvedValue([{ id: "emp-1", full_name: "Kunal", email: null }]);
+  mocks.listEmployeeOptions.mockResolvedValue([{ id: "emp-1", full_name: "Rohan", email: null }]);
   mocks.listRelationshipTimeline.mockResolvedValue([
     { id: "t1", source: "crm.interaction", occurredAt: "2026-09-20T00:00:00Z", label: "Received whatsapp message", detail: "Hello", detailHref: null },
   ]);
@@ -117,7 +117,7 @@ describe("crm.customer-360 (EXP-CRM-10)", () => {
       Type: "Company",
       "Lifecycle status": "Qualified",
       Source: "Referral",
-      Owner: "Kunal",
+      Owner: "Rohan",
       "Buying intent score": 64,
       "Buying intent source": "Rule-based score",
       "Outstanding balance": 1000,
