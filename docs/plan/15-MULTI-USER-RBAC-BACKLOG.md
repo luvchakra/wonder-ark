@@ -7,7 +7,7 @@ WonderArk must support multiple users accessing the same business with different
 A user may belong to multiple businesses and have a different role in each:
 
 ```text
-Kunal
+Rohan
 ├── Meridian HomeTech → Owner
 ├── Acme Services     → Admin
 └── Beta Consulting   → Finance Manager
@@ -687,7 +687,7 @@ Do not create a separate global user-management subsystem.
 ├─────────────────────────────────────────────────────────────┤
 │ User          Role                 Status       Actions      │
 │──────────────────────────────────────────────────────────────│
-│ Kunal         Owner                Active       •••          │
+│ Rohan         Owner                Active       •••          │
 │ Priya         Marketing Manager    Active       •••          │
 │ Amit          Accountant           Active       •••          │
 │ Rahul         Viewer               Suspended    •••          │

@@ -58,7 +58,7 @@ describe("fsm.opportunities (EXP-FSM-04)", () => {
   });
 
   it("reads the resolved business, ignoring any tenant id in the request", async () => {
-    const filters = fsmOpportunitiesExport.parseFilters!(new URLSearchParams("businessId=biz-b&owner=kunal"));
+    const filters = fsmOpportunitiesExport.parseFilters!(new URLSearchParams("businessId=biz-b&owner=rohan"));
     expect(filters).toEqual({});
     await fsmOpportunitiesExport.load(context, filters);
     expect(listOpportunitiesForExport).toHaveBeenCalledWith("biz-a");

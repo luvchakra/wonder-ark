@@ -63,7 +63,7 @@ describe("platform.audit (EXP-ADMIN-01)", () => {
     severity: "high",
     reason: "Rotated key",
     performedBy: "u1",
-    performedByLabel: "Kunal",
+    performedByLabel: "Rohan",
     performedAt: "2026-09-25T05:00:00Z",
     before: { api_key: SECRET },
     after: { api_key: SECRET },
@@ -88,7 +88,7 @@ describe("platform.audit (EXP-ADMIN-01)", () => {
     const workbook = await platformAuditExport.load(context(), {});
     const csv = await csvOf(workbook);
     expect(csv.split("\r\n")[0]).toBe("﻿Performed at,Performed by,Action,Resource type,Resource,Resource ID,Risk level,Reason");
-    expect(csv).toContain("Kunal,Updated,AI Provider,OpenAI,p1,High,Rotated key");
+    expect(csv).toContain("Rohan,Updated,AI Provider,OpenAI,p1,High,Rotated key");
     expect(csv).not.toContain(SECRET);
   });
 
@@ -132,7 +132,7 @@ describe("platform.config-history (EXP-ADMIN-06)", () => {
   it("exports version metadata for every configuration, never the values", async () => {
     mocks.listConfigResourceInstances.mockResolvedValue([{ id: "i1", label: "OpenAI" }]);
     mocks.listConfigVersions.mockResolvedValue([
-      { version: 1, eventId: "e", action: "updated", reason: "rotate", performedBy: "Kunal", performedAt: "2026-09-25T05:00:00Z", before: { key: SECRET }, after: { key: SECRET }, isCurrent: true, instanceId: "i1" },
+      { version: 1, eventId: "e", action: "updated", reason: "rotate", performedBy: "Rohan", performedAt: "2026-09-25T05:00:00Z", before: { key: SECRET }, after: { key: SECRET }, isCurrent: true, instanceId: "i1" },
     ]);
     const workbook = await platformConfigHistoryExport.load(context(), { type: null });
     expect(mocks.listConfigVersions).toHaveBeenCalledTimes(2);

@@ -53,7 +53,7 @@ const STAGES = [
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.listStages.mockResolvedValue(STAGES);
-  mocks.listEmployeeOptions.mockResolvedValue([{ id: "emp-1", full_name: "Kunal", email: null }]);
+  mocks.listEmployeeOptions.mockResolvedValue([{ id: "emp-1", full_name: "Rohan", email: null }]);
   mocks.listPartiesForExport.mockResolvedValue(new Map([["party-1", { id: "party-1", name: "Ravi", kind: "person", email: null, phone: null }]]));
   mocks.listOpportunitiesForExport.mockResolvedValue([
     opp({
@@ -110,7 +110,7 @@ describe("crm.opportunities (EXP-CRM-03)", () => {
       Currency: "INR",
       Probability: 0.25,
       "Expected close date": "2026-10-31",
-      Owner: "Kunal",
+      Owner: "Rohan",
       Source: "Referral",
       "Fulfillment requirement": "Service only",
     });
