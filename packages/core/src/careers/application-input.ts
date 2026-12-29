@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * PLATFORM-P1-13.1 -- the apply form's server-side validation, run before anything is
- * forwarded to WonderJobs (which validates again and is the system of record). Trims every
+ * forwarded to WonderWorks (which validates again and is the system of record). Trims every
  * field, applies the form's own length limits, and accepts only https links.
  */
 

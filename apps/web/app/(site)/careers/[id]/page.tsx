@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { brandName } from "@cofounderai/core/lib/brand";
 import { SITE_URL } from "@cofounderai/core/site";
 import { consentText, descriptionParagraphs } from "@cofounderai/core/careers/format";
-import { getCareerJob } from "@cofounderai/core/careers/wonderjobs";
+import { getCareerJob } from "@cofounderai/core/careers/wonderworks";
 import { CareersNotice, CareersShell, FailureNotice, JobFacts, SkillChips } from "../careers-ui";
 import { viewerIsPlatformAdmin } from "../viewer";
 import { ApplyForm } from "./apply-form";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
 
-// One WonderJobs read per request, shared by the metadata and the page.
+// One WonderWorks read per request, shared by the metadata and the page.
 const loadJob = cache((id: string) => getCareerJob(id));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -36,9 +36,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * PLATFORM-P1-13.1 -- one open position: its description (WonderJobs' plain text, rendered
+ * PLATFORM-P1-13.1 -- one open position: its description (WonderWorks' plain text, rendered
  * as text), a Share button and the Apply form. The form posts to this app's own server
- * action; the browser never talks to WonderJobs.
+ * action; the browser never talks to WonderWorks.
  */
 export default async function CareerJobPage({ params }: Props) {
   await loadBrand();

@@ -18,8 +18,8 @@ import { withdrawApplicationAction, type WithdrawState } from "../actions";
 
 /**
  * PLATFORM-P1-13.1 -- the applicant's status, and Withdraw (with a confirmation) when
- * WonderJobs says it's still possible. Withdrawing posts the token to this app's own server
- * action; the status shown afterwards is what WonderJobs returned, not a guess.
+ * WonderWorks says it's still possible. Withdrawing posts the token to this app's own server
+ * action; the status shown afterwards is what WonderWorks returned, not a guess.
  */
 export function WithdrawForm({ token, application: initial }: { token: string; application: ApplicationStatus }) {
   const [state, dispatch, pending] = useActionState<WithdrawState, FormData>(withdrawApplicationAction, { status: "idle" });

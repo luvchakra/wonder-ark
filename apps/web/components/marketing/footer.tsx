@@ -20,7 +20,7 @@ const COLUMNS = (signInOpen: boolean): { title: string; links: [string, string][
   {
     title: "Company",
     links: [
-      // PLATFORM-P1-13.1: open positions, from WonderJobs.
+      // PLATFORM-P1-13.1: open positions, from WonderWorks.
       ["Careers", "/careers"],
       ["Email us", `mailto:${contactEmail()}`],
       // PLATFORM-P1-21.1: the header's Log In is greyed out then, so admins and pilot users get in from here.

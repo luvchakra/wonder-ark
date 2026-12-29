@@ -1,7 +1,7 @@
 /**
- * PLATFORM-P1-13.1 -- the public apply and withdraw actions. WonderJobs is mocked: these
+ * PLATFORM-P1-13.1 -- the public apply and withdraw actions. WonderWorks is mocked: these
  * prove what reaches it (validated input only, nothing from a bot, nothing once the
- * address is over its limit) and that "sent" appears only when WonderJobs said so.
+ * address is over its limit) and that "sent" appears only when WonderWorks said so.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,8 +11,8 @@ const { submitCareerApplication, careerApplicationStatus, careersRateLimited } =
   careersRateLimited: vi.fn(),
 }));
 
-vi.mock("@cofounderai/core/careers/wonderjobs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@cofounderai/core/careers/wonderjobs")>();
+vi.mock("@cofounderai/core/careers/wonderworks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@cofounderai/core/careers/wonderworks")>();
   return { failureMessage: actual.failureMessage, submitCareerApplication, careerApplicationStatus };
 });
 vi.mock("@/lib/careers-rate-limit", () => ({ careersRateLimited }));
@@ -65,20 +65,20 @@ describe("applyForJobAction", () => {
     expect(careersRateLimited).not.toHaveBeenCalled();
   });
 
-  it("stops at the per-address limit without calling WonderJobs", async () => {
+  it("stops at the per-address limit without calling WonderWorks", async () => {
     careersRateLimited.mockResolvedValue(true);
     const result = await applyForJobAction({ status: "idle" }, form(VALID));
     expect(result.status).toBe("error");
     expect(submitCareerApplication).not.toHaveBeenCalled();
   });
 
-  it("reports sent only when WonderJobs accepted it", async () => {
+  it("reports sent only when WonderWorks accepted it", async () => {
     submitCareerApplication.mockResolvedValue({ ok: false, kind: "unavailable" });
     const result = await applyForJobAction({ status: "idle" }, form(VALID));
     expect(result).toMatchObject({ status: "error", message: "Your application couldn't be sent. Please try again in a few minutes." });
   });
 
-  it("shows 400 and 409 messages as WonderJobs wrote them", async () => {
+  it("shows 400 and 409 messages as WonderWorks wrote them", async () => {
     submitCareerApplication.mockResolvedValue({ ok: false, kind: "conflict", message: "You've already applied for this job." });
     expect(await applyForJobAction({ status: "idle" }, form(VALID))).toMatchObject({ status: "error", message: "You've already applied for this job." });
     submitCareerApplication.mockResolvedValue({ ok: false, kind: "bad_request", message: "Phone looks wrong." });
@@ -102,7 +102,7 @@ describe("withdrawApplicationAction", () => {
     canWithdraw: false,
   };
 
-  it("withdraws with the token from the form and shows what WonderJobs returned", async () => {
+  it("withdraws with the token from the form and shows what WonderWorks returned", async () => {
     careerApplicationStatus.mockResolvedValue({ ok: true, data: APPLICATION });
     const result = await withdrawApplicationAction({ status: "idle" }, form({ token: "wjst_token_1234567890" }));
     expect(result).toEqual({ status: "withdrawn", application: APPLICATION });

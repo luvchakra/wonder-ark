@@ -11,8 +11,8 @@ import { applyForJobAction, type ApplyState, type ApplyValues } from "../actions
 
 /**
  * PLATFORM-P1-13.1 -- the apply form. It posts to this app's own server action, which
- * validates, rate-limits and forwards the application to WonderJobs. "Application sent"
- * appears only after WonderJobs answered 200; a 400 or 409 message is shown as WonderJobs
+ * validates, rate-limits and forwards the application to WonderWorks. "Application sent"
+ * appears only after WonderWorks answered 200; a 400 or 409 message is shown as WonderWorks
  * wrote it, next to nothing else.
  */
 

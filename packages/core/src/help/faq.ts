@@ -526,9 +526,9 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "For administrators",
-    question: "How do I connect the Careers page to WonderJobs?",
+    question: "How do I connect the Careers page to WonderWorks?",
     answer:
-      "Register this deployment's /careers address in WonderJobs as a career site \"On our own website\", then paste the wjcs_ key it shows on Platform → Careers and press Test connection. Until a key is set, the Careers page tells visitors it isn't set up yet.",
+      "Register this deployment's /careers address in WonderWorks as a career site \"On our own website\", then paste the wjcs_ key it shows on Platform → Careers and press Test connection. Until a key is set, the Careers page tells visitors it isn't set up yet.",
     guideSlug: "getting-started",
     sectionId: "the-superadmin-platform-portal",
   },

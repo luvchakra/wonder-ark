@@ -58,7 +58,7 @@ describe("parseApplicationInput", () => {
 });
 
 describe("consentText", () => {
-  it("names the retention period WonderJobs gives", () => {
+  it("names the retention period WonderWorks gives", () => {
     expect(consentText("WonderArk", 12)).toBe(
       "I agree that WonderArk stores my application to consider me for this and similar roles, and deletes it 12 months after its last update.",
     );

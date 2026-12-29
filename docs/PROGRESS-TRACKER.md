@@ -479,7 +479,7 @@ Source: [`docs/plan/09-PLATFORM-ADMIN-PORTAL-BACKLOG.md`](./plan/09-PLATFORM-ADM
 | `PLATFORM-P1-12.7` | WhatsApp reply drafts over MCP | ✅ Done | `apps/web/app/api/mcp/route.ts` +6 |
 | `PLATFORM-P1-11.3` | MCP entity types | ✅ Done | `apps/web/lib/mcp/server.test.ts` +1 |
 
-### Careers via WonderJobs (added 2026-10-21)
+### Careers via WonderWorks (added 2026-10-21)
 
 | ID | Story | Status | Evidence / note |
 |---|---|---|---|

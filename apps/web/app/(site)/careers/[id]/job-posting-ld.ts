@@ -1,6 +1,6 @@
 import type { CareerJob } from "@cofounderai/core/careers/format";
 
-/** PLATFORM-P1-13.1 -- schema.org JobPosting for a job page, from WonderJobs' own fields only. */
+/** PLATFORM-P1-13.1 -- schema.org JobPosting for a job page, from WonderWorks' own fields only. */
 
 const EMPLOYMENT_TYPE: Record<string, string> = {
   full_time: "FULL_TIME",

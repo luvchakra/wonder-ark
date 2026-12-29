@@ -41,7 +41,7 @@ export type AuditResourceType =
   | "business_notes"
   | "organization_plan"
   | "organization_profile"
-  // PLATFORM-P1-13.2 -- the WonderJobs career-site key saved or cleared, written by
+  // PLATFORM-P1-13.2 -- the WonderWorks career-site key saved or cleared, written by
   // platform.set_careers_key()/clear_careers_key() (last four characters only).
   | "careers_connection"
   // PLATFORM-P1-14.1 -- a platform key set, replaced or removed, written by
