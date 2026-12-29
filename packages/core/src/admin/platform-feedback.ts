@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createAdminClient } from "../db/admin";
 import { createClient } from "../db/server";
+import type { FeedbackKind } from "../feedback/submit";
 import { requireSuperadmin } from "../rbac/platform-admin";
 
 /**
@@ -12,6 +13,7 @@ export const FEEDBACK_PAGE_SIZE = 50;
 
 export type FeedbackEntry = {
   id: string;
+  kind: FeedbackKind;
   message: string;
   page: string | null;
   createdAt: string;
@@ -20,7 +22,7 @@ export type FeedbackEntry = {
   businessName: string | null;
 };
 
-type FeedbackRow = { id: string; user_id: string | null; business_id: string | null; message: string; page: string | null; created_at: string };
+type FeedbackRow = { id: string; kind: FeedbackKind; user_id: string | null; business_id: string | null; message: string; page: string | null; created_at: string };
 
 export async function listFeedback(page = 1): Promise<{ enabled: boolean; total: number; entries: FeedbackEntry[] }> {
   await requireSuperadmin();
@@ -32,7 +34,7 @@ export async function listFeedback(page = 1): Promise<{ enabled: boolean; total:
     platform.from("user_feedback").select("id", { count: "exact", head: true }),
     platform
       .from("user_feedback")
-      .select("id, user_id, business_id, message, page, created_at")
+      .select("id, kind, user_id, business_id, message, page, created_at")
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, from + FEEDBACK_PAGE_SIZE - 1),
@@ -58,6 +60,7 @@ export async function listFeedback(page = 1): Promise<{ enabled: boolean; total:
     total: count.count ?? 0,
     entries: rows.map((r) => ({
       id: r.id,
+      kind: r.kind,
       message: r.message,
       page: r.page,
       createdAt: r.created_at,

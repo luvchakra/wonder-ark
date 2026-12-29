@@ -20,8 +20,8 @@ describe("listFeedback", () => {
     const tables: Record<string, unknown> = {
       feedback_settings: { enabled: true },
       user_feedback: [
-        { id: "f1", user_id: "u1", business_id: "b1", message: "Hi", page: "/acme", created_at: "2026-12-25T00:00:00Z" },
-        { id: "f2", user_id: null, business_id: null, message: "Bye", page: null, created_at: "2026-12-24T00:00:00Z" },
+        { id: "f1", kind: "complaint", user_id: "u1", business_id: "b1", message: "Hi", page: "/acme", created_at: "2026-12-25T00:00:00Z" },
+        { id: "f2", kind: "feedback", user_id: null, business_id: null, message: "Bye", page: null, created_at: "2026-12-24T00:00:00Z" },
       ],
       user_profiles: [{ id: "u1", full_name: "Ravi", email: "ravi@example.in" }],
       businesses: [{ id: "b1", name: "Acme" }],
@@ -29,9 +29,9 @@ describe("listFeedback", () => {
     h.createAdminClient.mockReturnValue(createFakeSupabase({ query: (call) => ({ data: tables[call.table], error: null, count: 2 }) }));
     const result = await listFeedback();
     expect(result).toMatchObject({ enabled: true, total: 2 });
-    expect(result.entries.map((e) => [e.sender, e.businessName])).toEqual([
-      [{ name: "Ravi", email: "ravi@example.in" }, "Acme"],
-      [null, null],
+    expect(result.entries.map((e) => [e.kind, e.sender, e.businessName])).toEqual([
+      ["complaint", { name: "Ravi", email: "ravi@example.in" }, "Acme"],
+      ["feedback", null, null],
     ]);
   });
 

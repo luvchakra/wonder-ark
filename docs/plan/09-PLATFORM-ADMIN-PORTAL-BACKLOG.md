@@ -2221,6 +2221,15 @@ that turns it off for everyone (`platform.feedback_settings`, audited). On by de
 A message carries the sender, the business and the page's path, never a query string. Ten an hour
 per person. It is part of the sender's own data download. Nothing is emailed to admins.
 
+## PLATFORM-P1-19.2 — Complaints as well as feedback (owner, 2026-12-29)
+
+"Make it feedback/complaints." The button, its box and the portal page are now **Feedback /
+complaints**. The sender chooses Feedback or Complaint, and `platform.user_feedback.kind` keeps the
+choice. The switch, the hourly limit and the data download cover both.
+
+Still to come: every message also becomes a customer ticket in the WonderApps ticket system, once
+its hand-over is specified.
+
 ## PLATFORM-P1-20.1 — Free to use until 31 March 2027 (owner, 2026-12-25)
 
 "Mention clearly that the application is free for use till 31st March 2027, and after that any

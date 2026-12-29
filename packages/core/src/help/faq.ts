@@ -566,9 +566,9 @@ export const FAQ: FaqEntry[] = [
   },
   {
     category: "Day to day",
-    question: "How do I send feedback about WonderArk?",
+    question: "How do I send feedback or a complaint about WonderArk?",
     answer:
-      "Press Feedback in the bar at the top of the page (on a phone it is also at the bottom of the menu), write your message and press Send feedback. It goes to the WonderArk team with your name, your email, the business and the page you were on. If you don't see the button, feedback is turned off at the moment.",
+      "Press Feedback / complaints in the bar at the top of the page (on a phone it is also at the bottom of the menu), choose Feedback or Complaint, write your message and press Send. It goes to the WonderArk team with your name, your email, the business and the page you were on. If you don't see the button, it is turned off at the moment.",
     guideSlug: "getting-started",
     sectionId: "your-profile-your-data-and-appearance",
   },

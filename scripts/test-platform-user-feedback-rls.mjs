@@ -5,7 +5,9 @@
  *   - no user, superadmin included, reads or writes the messages directly;
  *   - only a superadmin turns feedback off, with a reason, audited; off refuses new messages
  *     and keeps the old ones;
- *   - ten an hour per person.
+ *   - ten an hour per person;
+ *   - PLATFORM-P1-19.2 (20261229040000): a message is feedback or a complaint, under the same
+ *     rules, and the older three-argument call still works, as feedback.
  */
 import { join } from "node:path";
 import { withTestDatabase } from "./lib/rls-test-harness.mjs";
@@ -15,7 +17,8 @@ const ALICE = "99999999-9999-9999-9999-99999999fb01"; // a customer
 const BOB = "99999999-9999-9999-9999-99999999fb02"; // another customer
 const ZOE = "99999999-9999-9999-9999-99999999fb03"; // platform superadmin
 
-const send = (message, page = "'/acme/crm'", business = "null") => `select platform.submit_feedback('${message}', ${page}, ${business})`;
+const send = (message, page = "'/acme/crm'", business = "null", kind = "feedback") =>
+  `select platform.submit_feedback('${message}', ${page}, ${business}, '${kind}')`;
 
 async function main() {
   await withTestDatabase({
@@ -31,17 +34,24 @@ async function main() {
       const bobBusiness = businessOf(BOB, "Bob FB");
 
       console.log("Sending...");
-      psqlAs(ALICE, send("  Love it  ", "'/acme/crm'", `'${aliceBusiness}'`));
+      psqlAs(ALICE, send("  Love it  ", "'/acme/crm'", `'${aliceBusiness}'`, "complaint"));
       assertEqual(
-        psql(`select user_id || '|' || business_id || '|' || message || '|' || page from platform.user_feedback`),
-        `${ALICE}|${aliceBusiness}|Love it|/acme/crm`,
-        "stored as the sender, with their business and page",
+        psql(`select user_id || '|' || business_id || '|' || message || '|' || page || '|' || kind from platform.user_feedback`),
+        `${ALICE}|${aliceBusiness}|Love it|/acme/crm|complaint`,
+        "stored as the sender, with their business, page and kind",
       );
       assertThrows(() => psqlAs(ALICE, send("x", "'/x'", `'${bobBusiness}'`)), "another customer's business is refused");
       assertThrows(() => psqlAs(ALICE, send("   ")), "a blank message is refused");
       assertThrows(() => psqlAs(ALICE, send("x".repeat(2001))), "an over-long message is refused");
       assertThrows(() => psqlAs(ALICE, send("x", "'/x?token=1'")), "a query string is refused");
+      assertThrows(() => psqlAs(ALICE, send("x", "'/x'", "null", "praise")), "an unknown kind is refused");
       assertThrows(() => psql(`set local role anon; ${send("x")}`), "signed-out visitors can't send");
+      const older = (business) => `select platform.submit_feedback('older app', '/x', ${business})`;
+      assertThrows(() => psql(`set local role anon; ${older("null")}`), "nor through the older call");
+      assertThrows(() => psqlAs(BOB, older(`'${aliceBusiness}'`)), "the older call keeps the same rules");
+      psqlAs(BOB, older("null"));
+      assertEqual(psql(`select user_id || '|' || kind from platform.user_feedback where message = 'older app'`), `${BOB}|feedback`, "the older call is saved as feedback");
+      psql(`delete from platform.user_feedback where message = 'older app'`);
 
       console.log("Reading and writing directly...");
       for (const [who, user] of [["the sender", ALICE], ["a superadmin's own session", ZOE]]) {

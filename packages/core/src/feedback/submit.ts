@@ -5,11 +5,15 @@ import { createClient } from "../db/server";
  * PLATFORM-P1-19.1: feedback about the app from a signed-in user. The database decides who may
  * send (platform.submit_feedback: signed in, switched on, own business, ten an hour); this
  * validates the text and turns its refusals into something a person can read.
+ * PLATFORM-P1-19.2: each message is either feedback or a complaint, as its sender chose.
  */
+export const FEEDBACK_KINDS = ["feedback", "complaint"] as const;
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 export const FEEDBACK_MAX_LENGTH = 2000;
 
 const feedbackSchema = z.object({
-  message: z.string().trim().min(1, "Write your feedback first.").max(FEEDBACK_MAX_LENGTH, `Keep it to ${FEEDBACK_MAX_LENGTH} characters.`),
+  kind: z.enum(FEEDBACK_KINDS, "Choose feedback or complaint."),
+  message: z.string().trim().min(1, "Write your message first.").max(FEEDBACK_MAX_LENGTH, `Keep it to ${FEEDBACK_MAX_LENGTH} characters.`),
   page: z
     .string()
     .transform((v) => v.split(/[?#]/)[0]!.slice(0, 300))
@@ -27,12 +31,13 @@ export async function submitFeedback(input: SubmitFeedbackInput): Promise<Submit
     p_message: parsed.data.message,
     p_page: parsed.data.page,
     p_business_id: parsed.data.businessId,
+    p_kind: parsed.data.kind,
   });
   if (!error) return { ok: true };
-  if (error.code === "FB001") return { ok: false, error: "Feedback is turned off right now." };
-  if (error.code === "FB002") return { ok: false, error: "You've sent a lot of feedback this hour. Try again later." };
+  if (error.code === "FB001") return { ok: false, error: "Feedback and complaints are turned off right now." };
+  if (error.code === "FB002") return { ok: false, error: "You've sent a lot of messages this hour. Try again later." };
   console.error("Feedback not saved:", error.code);
-  return { ok: false, error: "Your feedback wasn't sent. Try again." };
+  return { ok: false, error: "Your message wasn't sent. Try again." };
 }
 
 /** Whether to show the Feedback button. Hidden when the switch can't be read: a button that
