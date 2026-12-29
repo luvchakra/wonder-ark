@@ -11,4 +11,4 @@ import { brand } from "@cofounderai/core/lib/brand";
 /** Set on Platform admin → Branding (BRAND-14). */
 export const contactEmail = () => brand().supportEmail;
 export const WEBSITE_URL = "https://ark.wonderapps.biz";
-export const LEGAL_LAST_UPDATED = "28 December 2026";
+export const LEGAL_LAST_UPDATED = "29 December 2026";

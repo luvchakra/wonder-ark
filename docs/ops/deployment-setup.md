@@ -224,7 +224,7 @@ Everything else is set on the Platform Admin portal (Keys, AI Providers, Billing
 ## Where new members come from (ARK-84)
 
 Each new account's source is saved once in `platform.member_sources`. The WonderApps portal reads
-totals only, from `wonderapps_dashboard.new_members_by_source`, with its own read-only login. Keep
+the totals from `wonderapps_dashboard.new_members_by_source`, with its own read-only login. Keep
 the `wonderapps_dashboard` schema out of Supabase's exposed API schemas.
 
 To leave one of our own test accounts out of the totals, add its id, never its email address:
@@ -236,6 +236,11 @@ addresses in `wonderapps_dashboard.own_addresses` (typed into the live database 
 business counts while one real person is in it. WonderApps' script `leave-out-own-accounts.sql` hides
 those rows from the portal's login in every table it reads. Run it again when that login can read a new
 table. Done when `wonderapps_dashboard.left_out_check` is empty.
+
+**The Users page.** `wonderapps_dashboard.users_list` gives the portal one row per real account: name,
+email, dates, plan, status, and facts and counts under `details`. It follows the same list, so our own
+and test accounts never appear. Unlike the totals, it holds personal data: only the portal's login may
+read it. Never add secrets, IP addresses, or anything people write or keep in the app.
 
 One table is marked by hand, once, after the first run. It holds an account's AI keys, which are only
 counted for real businesses:
