@@ -178,7 +178,7 @@ export const privacySections = (): LegalSection[] => [
 - **Messages sent through the Service:** emails you send from ${brandName()} and the replies they receive, and — if you connect them — messages from channels such as WhatsApp, Instagram or Facebook.
 - **Payment details:** when you buy something, our payment provider collects your card or bank details. We receive only the payment status, amount and reference numbers — never your full card number.
 - **AI provider keys:** if you connect your own AI provider API key, we store it encrypted.
-- **Where you came from:** When you create an account, we save what kind of place you came from (such as a search engine, a social network or one of our own links), the name of that link and the first page you opened. We use this only to see which of our posts and pages help people find us, both in total and next to your account in the private list of accounts that only we can open. Until you join, it stays in your browser tab. We don't use a cookie for it, we don't save your IP address with it, and it is deleted with your account.
+- **Where you came from:** When you create an account, we save what kind of place you came from (such as a search engine, a social network or one of our own links), the name of that link and the first page you opened. We use this to see which of our posts and pages help people find us. Until you join, it stays in your browser tab. We don't use a cookie for it, we don't save your IP address with it, and it is deleted with your account.
 - **Waitlist:** if you ask to join our waitlist, your email address and the date. We use it only to tell you when sign-up opens, and we delete it when you ask us to at ${emailLink()}, or when we no longer need it for that.
 - **Pilot invite:** if you sign up with a pilot invite link, we note which link you used.
 - **Technical information:** your IP address, browser and device type, and logs of requests and errors, which our hosting providers record so the Service can run securely.`,
@@ -193,6 +193,7 @@ export const privacySections = (): LegalSection[] => [
 - send service messages, such as sign-up confirmation, password resets, security notices and messages you ask the Service to send;
 - process payments and keep billing and tax records;
 - provide support and respond to your requests;
+- keep a private list of who uses the Service, with names, emails, account details and where they came from;
 - monitor, protect and improve the Service, including preventing fraud and abuse;
 - meet our legal obligations.
 
